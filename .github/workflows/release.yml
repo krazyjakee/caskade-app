@@ -51,12 +51,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
         run: |
           missing=""
           [ -n "$ANDROID_KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_B64"
           [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
           [ -n "$ANDROID_KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
           [ -n "$ANDROID_KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          [ -n "$ANDROID_SIGNING_CERT_SHA256" ] || missing="$missing ANDROID_SIGNING_CERT_SHA256"
           if [ -n "$missing" ]; then
             echo "::error title=Android signing secrets missing::Set repository secret(s):$missing. See docs/RELEASING.md."
             exit 1
@@ -201,9 +203,17 @@ jobs:
       - name: Build signed APK and AAB
         env:
           CASKADE_SKIP_RUST_BUILD: "1"
+          ANDROID_REQUIRE_RELEASE_SIGNING: "true"
         run: |
           flutter build apk --release
           flutter build appbundle --release
+
+      - name: Verify Android signatures and pinned upload certificate
+        env:
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          ./scripts/verify-android-signing.sh build/app/outputs/flutter-apk/app-release.apk
+          ./scripts/verify-android-signing.sh build/app/outputs/bundle/release/app-release.aab
 
       - name: Verify native Rust libraries are bundled in APK and AAB
         run: |
@@ -306,12 +316,23 @@ jobs:
           CASKADE_USE_PREBUILT_XCFRAMEWORK: "1"
         run: flutter build ipa --release --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
 
-      - name: Verify native Rust framework is bundled in IPA
+      - name: Verify native Rust framework and code signature in IPA
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
         run: |
           set -euo pipefail
           IPA_PATH="$(find build/ios/ipa -name '*.ipa' | head -n1)"
           test -n "$IPA_PATH"
           unzip -l "$IPA_PATH" | grep -q "Payload/Runner.app/Frameworks/caskade_companion_bridge.framework/caskade_companion_bridge"
+          VERIFY_DIR="$RUNNER_TEMP/ipa-verify"
+          rm -rf "$VERIFY_DIR"
+          mkdir -p "$VERIFY_DIR"
+          unzip -q "$IPA_PATH" -d "$VERIFY_DIR"
+          test -f "$VERIFY_DIR/Payload/Runner.app/embedded.mobileprovision"
+          codesign --verify --deep --strict --verbose=2 "$VERIFY_DIR/Payload/Runner.app"
+          TEAM="$(codesign -dvv "$VERIFY_DIR/Payload/Runner.app" 2>&1 | sed -n 's/^TeamIdentifier=//p' | head -n1)"
+          test "$TEAM" = "$IOS_TEAM_ID"
+          rm -rf "$VERIFY_DIR"
 
       - name: Clean up signing keychain and credentials
         if: always()

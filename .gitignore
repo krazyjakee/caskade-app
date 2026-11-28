@@ -47,10 +47,13 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Android signing properties (never commit)
+# Signing credentials and keystores (never commit)
 /android/key.properties
 *.jks
 *.keystore
+*.p12
+*.p8
+*.mobileprovision
 
 # Rust FFI bridge build artifacts
 /rust/target/

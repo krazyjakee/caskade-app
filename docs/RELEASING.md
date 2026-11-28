@@ -10,9 +10,9 @@ Nothing reaches users until you publish the draft release (or explicitly opt in 
    - Checks the tag format (`vX.Y.Z` or `vX.Y.Z-suffix`), verifies required Android and iOS signing secrets are configured, and runs `scripts/check-release-metadata.py` to confirm `pubspec.yaml`, `rust/Cargo.toml`, bundle ID (`dev.caskade.app`), display name (`Caskade`), and `caskade://` URL scheme all match.
    - Creates a **draft** GitHub release with notes extracted from `CHANGELOG.md` (`scripts/changelog-notes.py`) and refuses to overwrite an already-published release.
 2. **`build-android`** (`ubuntu-latest`, `contents: read`):
-   - Runs `flutter analyze --fatal-infos` and `flutter test`, decodes the release keystore into `$RUNNER_TEMP`, builds a signed Google Play App Bundle (`.aab`) and a signed universal APK (`.apk`), then removes the temporary keystore.
+   - Runs `flutter analyze --fatal-infos` and `flutter test`, decodes the release keystore into `$RUNNER_TEMP`, enforces `ANDROID_REQUIRE_RELEASE_SIGNING=true` in Gradle (never falling back to a debug key), builds a signed Google Play App Bundle (`.aab`) and a signed universal APK (`.apk`), verifies both signatures and pins their certificate SHA-256 against `ANDROID_SIGNING_CERT_SHA256` via `scripts/verify-android-signing.sh`, then removes the temporary keystore.
 3. **`build-ios`** (`macos-15`, `contents: read`):
-   - Runs `flutter analyze --fatal-infos` and `flutter test`, imports the Apple Distribution certificate and provisioning profile into a temporary keychain, builds a signed `.ipa`, and deletes the temporary keychain in `if: always()`.
+   - Runs `flutter analyze --fatal-infos` and `flutter test`, imports the Apple Distribution certificate and provisioning profile into a temporary keychain, builds a signed `.ipa`, verifies `embedded.mobileprovision`, `codesign --verify --deep --strict`, and `TeamIdentifier == IOS_TEAM_ID`, and deletes the temporary keychain in `if: always()`.
 4. **`publish-draft`** (`ubuntu-latest`, `contents: write`):
    - Renames artifacts (`caskade-companion-<version>.apk`, `.aab`, `.ipa`), computes `SHA256SUMS`, and uploads everything to the draft release.
 5. **`verify`** (`ubuntu-latest`, `contents: read`):
@@ -24,16 +24,35 @@ To test builds on any commit without tags or signing secrets, run the **bundles*
 
 ## One-time secrets setup
 
-Configure these repository secrets under **Settings → Secrets and variables → Actions** in `krazyjakee/caskade-app`:
+Configure these repository secrets under **Settings → Secrets and variables → Actions** in `krazyjakee/caskade-app`, or populate them in one command with `scripts/bootstrap-signing.sh`.
+
+### Bootstrapping from an existing Apple / Play developer account
+
+If you already ship another Flutter app (for example Daccord) under the same Apple Developer team and Google Play Console:
+
+- **Reused team-wide:** your Apple Developer Team ID (`IOS_TEAM_ID`), App Store Connect API key (`AuthKey_<ID>.p8` + `ASC_ISSUER_ID`), existing Apple Distribution certificate (reused automatically by `fastlane cert`), and Google Play service-account JSON (once granted access to `dev.caskade.app` in Play Console → Users and permissions).
+- **Per-app for `dev.caskade.app`:** register `dev.caskade.app` in Apple Developer Portal / App Store Connect, mint a dedicated iOS App Store provisioning profile, and generate a dedicated Android upload keystore enrolled in Play App Signing.
+
+```sh
+# 1. iOS + App Store Connect secrets (run on macOS with fastlane, gh, openssl):
+ASC_ISSUER_ID=<uuid> IOS_TEAM_ID=<10char> \
+  ./scripts/bootstrap-signing.sh ios /path/to/AuthKey_XXXXXXXXXX.p8
+
+# 2. Android upload keystore + Play service account (Linux or macOS with keytool, gh):
+./scripts/bootstrap-signing.sh android /secure/backup/caskade-upload.jks \
+  --generate \
+  --play-sa /path/to/play-service-account.json
+```
 
 ### Android signing
 
 | Secret | Description |
 | --- | --- |
-| `ANDROID_KEYSTORE_B64` | Base64-encoded PKCS12/JKS upload keystore (`base64 -w0 upload-keystore.jks`). |
+| `ANDROID_KEYSTORE_B64` | Base64-encoded PKCS12/JKS upload keystore (`base64 -w0 caskade-upload.jks`). |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password. |
-| `ANDROID_KEY_ALIAS` | Upload key alias inside the keystore. |
+| `ANDROID_KEY_ALIAS` | Upload key alias inside the keystore (default `upload`). |
 | `ANDROID_KEY_PASSWORD` | Password for the upload key alias. |
+| `ANDROID_SIGNING_CERT_SHA256` | SHA-256 fingerprint (64 hex chars, colons optional) pinning the upload key verified by `scripts/verify-android-signing.sh`. |
 
 ### iOS signing
 
