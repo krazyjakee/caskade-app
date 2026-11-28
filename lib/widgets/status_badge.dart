@@ -13,14 +13,12 @@ class LinkStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final (color, icon) = switch (link) {
-      LinkQuality.lan => (CaskadeTokens.statusInstalled, Icons.wifi_rounded),
-      LinkQuality.direct => (CaskadeTokens.accentAlt, Icons.bolt_rounded),
-      LinkQuality.relay => (CaskadeTokens.warning, Icons.sync_alt_rounded),
-      LinkQuality.offline => (
-        CaskadeTokens.statusMissing,
-        Icons.link_off_rounded,
-      ),
+      LinkQuality.lan => (palette.statusInstalled, Icons.wifi_rounded),
+      LinkQuality.direct => (palette.accentAlt, Icons.bolt_rounded),
+      LinkQuality.relay => (palette.warning, Icons.sync_alt_rounded),
+      LinkQuality.offline => (palette.statusMissing, Icons.link_off_rounded),
     };
     return _PillBadge(color: color, icon: icon, label: link.label);
   }
@@ -34,23 +32,21 @@ class GameStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final (color, icon) = switch (status) {
       GameStatus.installed => (
-        CaskadeTokens.statusInstalled,
+        palette.statusInstalled,
         Icons.check_circle_outline_rounded,
       ),
       GameStatus.available => (
-        CaskadeTokens.statusAvailable,
+        palette.statusAvailable,
         Icons.download_outlined,
       ),
       GameStatus.emulated => (
-        CaskadeTokens.statusEmulated,
+        palette.statusEmulated,
         Icons.sports_esports_outlined,
       ),
-      GameStatus.missing => (
-        CaskadeTokens.statusMissing,
-        Icons.help_outline_rounded,
-      ),
+      GameStatus.missing => (palette.statusMissing, Icons.help_outline_rounded),
     };
     return _PillBadge(color: color, icon: icon, label: status.label);
   }
@@ -64,9 +60,8 @@ class StartingStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = awaitingConfirmation
-        ? CaskadeTokens.warning
-        : CaskadeTokens.accentAlt;
+    final palette = CaskadePalette.of(context);
+    final color = awaitingConfirmation ? palette.warning : palette.accentAlt;
     final icon = awaitingConfirmation
         ? Icons.desktop_windows_rounded
         : Icons.hourglass_top_rounded;
@@ -80,8 +75,9 @@ class StoppingStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _PillBadge(
-      color: CaskadeTokens.danger,
+    final palette = CaskadePalette.of(context);
+    return _PillBadge(
+      color: palette.danger,
       icon: Icons.stop_circle_outlined,
       label: 'Stopping…',
     );
@@ -101,12 +97,15 @@ class _PillBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        color: color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+        borderRadius: BorderRadius.circular(palette.radiusControl),
+        border: Border.all(
+          color: color.withValues(alpha: palette.isDark ? 0.35 : 0.42),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

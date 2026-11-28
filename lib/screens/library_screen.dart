@@ -40,6 +40,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final controller = widget.controller;
     final instance = controller.activeInstance;
     final pendingLaunch = controller.activePendingLaunch;
@@ -49,22 +50,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
         instance.link.isReachable &&
         !controller.isLaunching &&
         !controller.isStoppingGame;
+    final horizontalPad = palette.isCompact ? 12.0 : 16.0;
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _searchController,
                   onChanged: controller.setSearchQuery,
+                  style: TextStyle(color: palette.fg),
                   decoration: InputDecoration(
                     hintText: 'Search games, platforms, or genres',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: CaskadeTokens.fgMuted,
+                      color: palette.fgMuted,
                     ),
                     suffixIcon: controller.searchQuery.isNotEmpty
                         ? IconButton(
@@ -73,10 +76,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               _searchController.clear();
                               controller.setSearchQuery('');
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
                               size: 18,
-                              color: CaskadeTokens.fgMuted,
+                              color: palette.fgMuted,
                             ),
                           )
                         : null,
@@ -88,7 +91,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 tooltip: 'Sort library',
                 initialValue: controller.sort,
                 onSelected: controller.setSort,
-                color: CaskadeTokens.surfaceOverlay,
+                color: palette.surfaceOverlay,
                 itemBuilder: (context) => [
                   for (final sort in LibrarySort.values)
                     PopupMenuItem(
@@ -101,11 +104,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 : Icons.sort_rounded,
                             size: 16,
                             color: sort == controller.sort
-                                ? CaskadeTokens.accentAlt
-                                : CaskadeTokens.fgMuted,
+                                ? palette.accentAlt
+                                : palette.fgMuted,
                           ),
                           const SizedBox(width: 8),
-                          Text(sort.label),
+                          Text(sort.label, style: TextStyle(color: palette.fg)),
                         ],
                       ),
                     ),
@@ -114,16 +117,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   height: 48,
                   width: 48,
                   decoration: BoxDecoration(
-                    color: CaskadeTokens.surfaceOverlay,
-                    borderRadius: BorderRadius.circular(
-                      CaskadeTokens.radiusControl,
-                    ),
-                    border: Border.all(color: CaskadeTokens.borderStrong),
+                    color: palette.surfaceOverlay,
+                    borderRadius: BorderRadius.circular(palette.radiusInput),
+                    border: Border.all(color: palette.borderStrong),
                   ),
-                  child: const Icon(
-                    Icons.sort_rounded,
-                    color: CaskadeTokens.fg,
-                  ),
+                  child: Icon(Icons.sort_rounded, color: palette.fg),
                 ),
               ),
             ],
@@ -133,7 +131,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: horizontalPad),
             itemCount: LibraryFilter.values.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
@@ -150,28 +148,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         if (pendingLaunch != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 2),
             child: LaunchWaitBanner(pendingLaunch: pendingLaunch),
           ),
         const SizedBox(height: 8),
         Expanded(
           child: games.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       'No games match that filter.',
-                      style: TextStyle(
-                        color: CaskadeTokens.fgMuted,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: palette.fgMuted, fontSize: 14),
                     ),
                   ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    4,
+                    horizontalPad,
+                    24,
+                  ),
                   itemCount: games.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) =>
+                      SizedBox(height: palette.listItemSpacing),
                   itemBuilder: (context, index) {
                     final game = games[index];
                     final isRunning = instance?.runningGameId == game.id;
@@ -232,6 +233,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       builder: (sheetContext) => ListenableBuilder(
         listenable: widget.controller,
         builder: (sheetContext, _) {
+          final palette = CaskadePalette.of(sheetContext);
           final controller = widget.controller;
           final instance = controller.activeInstance;
           final pendingLaunch = controller.activePendingLaunch;
@@ -266,9 +268,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       Expanded(
                         child: Text(
                           game.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: CaskadeTokens.fontDisplay,
-                            color: CaskadeTokens.fg,
+                            color: palette.fg,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                           ),
@@ -292,10 +294,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       if (game.releaseYear != null) '${game.releaseYear}',
                       game.formattedPlaytime,
                     ].join(' · '),
-                    style: const TextStyle(
-                      color: CaskadeTokens.fgMuted,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: palette.fgMuted, fontSize: 13),
                   ),
                   if (game.genres.isNotEmpty) ...[
                     const SizedBox(height: 10),
@@ -310,14 +309,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: CaskadeTokens.surfaceBase,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: CaskadeTokens.border),
+                              color: palette.surfaceBase,
+                              borderRadius: BorderRadius.circular(
+                                palette.radiusCard.clamp(2.0, 10.0),
+                              ),
+                              border: Border.all(color: palette.border),
                             ),
                             child: Text(
                               genre,
-                              style: const TextStyle(
-                                color: CaskadeTokens.fgMuted,
+                              style: TextStyle(
+                                color: palette.fgMuted,
                                 fontSize: 12,
                               ),
                             ),
@@ -329,8 +330,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     const SizedBox(height: 12),
                     Text(
                       game.summary,
-                      style: const TextStyle(
-                        color: CaskadeTokens.fg,
+                      style: TextStyle(
+                        color: palette.fg,
                         fontSize: 14,
                         height: 1.45,
                       ),
@@ -353,8 +354,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     color: awaitingConfirmation
-                                        ? CaskadeTokens.warning
-                                        : CaskadeTokens.accentAlt,
+                                        ? palette.warning
+                                        : palette.accentAlt,
                                   ),
                                 ),
                                 label: const Text('Starting…'),
@@ -363,19 +364,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ? OutlinedButton.icon(
                                 onPressed: null,
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: CaskadeTokens.danger,
+                                  foregroundColor: palette.danger,
                                   side: BorderSide(
-                                    color: CaskadeTokens.danger.withValues(
+                                    color: palette.danger.withValues(
                                       alpha: 0.55,
                                     ),
                                   ),
                                 ),
-                                icon: const SizedBox(
+                                icon: SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: CaskadeTokens.danger,
+                                    color: palette.danger,
                                   ),
                                 ),
                                 label: const Text('Stopping…'),
@@ -396,9 +397,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   await controller.stopRunningGame();
                                 },
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: CaskadeTokens.danger,
+                                  foregroundColor: palette.danger,
                                   side: BorderSide(
-                                    color: CaskadeTokens.danger.withValues(
+                                    color: palette.danger.withValues(
                                       alpha: 0.55,
                                     ),
                                   ),
@@ -437,8 +438,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ? Icons.star_rounded
                               : Icons.star_outline_rounded,
                           color: game.favourite
-                              ? CaskadeTokens.warning
-                              : CaskadeTokens.fgMuted,
+                              ? palette.warning
+                              : palette.fgMuted,
                         ),
                       ),
                     ],

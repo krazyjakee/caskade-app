@@ -17,21 +17,22 @@ class DevicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final activeId = controller.activeInstance?.id;
     final paired = controller.pairedInstances;
     final nearby = controller.nearbyInstances;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: palette.screenPadding,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Paired devices',
                 style: TextStyle(
                   fontFamily: CaskadeTokens.fontDisplay,
-                  color: CaskadeTokens.fg,
+                  color: palette.fg,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -48,12 +49,12 @@ class DevicesScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: palette.listItemSpacing),
         if (paired.isEmpty)
-          const HudPanel(
+          HudPanel(
             child: Text(
               'No paired devices yet. Pair with a nearby Caskade computer below, or paste a pairing link.',
-              style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+              style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
           )
         else
@@ -68,40 +69,43 @@ class DevicesScreen extends StatelessWidget {
                   : null,
               onForget: () => _confirmForget(context, device),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: palette.listItemSpacing),
           ],
-        const SizedBox(height: 16),
-        const Text(
+        SizedBox(height: palette.sectionSpacing),
+        Text(
           'Nearby on your network',
           style: TextStyle(
             fontFamily: CaskadeTokens.fontDisplay,
-            color: CaskadeTokens.fg,
+            color: palette.fg,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Found automatically over local mDNS. Both devices show a 6-digit code to confirm.',
-          style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 12),
+          style: TextStyle(color: palette.fgMuted, fontSize: 12),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: palette.listItemSpacing),
         if (nearby.isEmpty)
-          const HudPanel(
+          HudPanel(
             child: Text(
               'Looking for nearby Caskade instances…',
-              style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+              style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
           )
         else
           for (final device in nearby) ...[
             HudPanel(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: palette.isCompact ? 12 : 14,
+                vertical: palette.isCompact ? 10 : 12,
+              ),
               child: Row(
                 children: [
                   Icon(
                     _iconForKind(device.kind),
-                    color: CaskadeTokens.accentAlt,
+                    color: palette.accentAlt,
                     size: 22,
                   ),
                   const SizedBox(width: 12),
@@ -111,16 +115,16 @@ class DevicesScreen extends StatelessWidget {
                       children: [
                         Text(
                           device.name,
-                          style: const TextStyle(
-                            color: CaskadeTokens.fg,
+                          style: TextStyle(
+                            color: palette.fg,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
                           '${device.kind.label} · ${device.os.label}',
-                          style: const TextStyle(
-                            color: CaskadeTokens.fgMuted,
+                          style: TextStyle(
+                            color: palette.fgMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -138,32 +142,36 @@ class DevicesScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: palette.listItemSpacing),
           ],
-        const SizedBox(height: 16),
-        const Text(
+        SizedBox(height: palette.sectionSpacing),
+        Text(
           'About & legal',
           style: TextStyle(
-            color: CaskadeTokens.fg,
+            fontFamily: CaskadeTokens.fontDisplay,
+            color: palette.fg,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: palette.listItemSpacing),
         HudPanel(
           padding: EdgeInsets.zero,
           child: InkWell(
             onTap: () => _openAboutScreen(context),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: palette.isCompact ? 12 : 14,
+                vertical: palette.isCompact ? 11 : 14,
+              ),
               child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
-                    color: CaskadeTokens.accentAlt,
+                    color: palette.accentAlt,
                     size: 22,
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,16 +179,16 @@ class DevicesScreen extends StatelessWidget {
                         Text(
                           'About Caskade Companion',
                           style: TextStyle(
-                            color: CaskadeTokens.fg,
+                            color: palette.fg,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Version, privacy policy, and open-source licences',
                           style: TextStyle(
-                            color: CaskadeTokens.fgMuted,
+                            color: palette.fgMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -189,7 +197,7 @@ class DevicesScreen extends StatelessWidget {
                   ),
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: CaskadeTokens.fgMuted,
+                    color: palette.fgMuted,
                     size: 20,
                   ),
                 ],
@@ -248,25 +256,29 @@ class DevicesScreen extends StatelessWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Forget ${device.name}?'),
-        content: Text(
-          'This ends the pairing with ${device.name}. Nothing on either device is deleted, and you can pair again later.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final palette = CaskadePalette.of(dialogContext);
+        return AlertDialog(
+          title: Text('Forget ${device.name}?'),
+          content: Text(
+            'This ends the pairing with ${device.name}. Nothing on either device is deleted, and you can pair again later.',
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: CaskadeTokens.danger,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
             ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Forget'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.danger,
+                foregroundColor: accessibleForegroundFor(palette.danger),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Forget'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed ?? false) {
       await controller.forgetInstance(device.id);
@@ -293,9 +305,10 @@ class _PairedDeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
       highlighted: isActive,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -303,9 +316,7 @@ class _PairedDeviceCard extends StatelessWidget {
             children: [
               Icon(
                 _iconForKind(device.kind),
-                color: isActive
-                    ? CaskadeTokens.accentAlt
-                    : CaskadeTokens.fgMuted,
+                color: isActive ? palette.accentAlt : palette.fgMuted,
                 size: 22,
               ),
               const SizedBox(width: 10),
@@ -315,18 +326,15 @@ class _PairedDeviceCard extends StatelessWidget {
                   children: [
                     Text(
                       device.name,
-                      style: const TextStyle(
-                        color: CaskadeTokens.fg,
+                      style: TextStyle(
+                        color: palette.fg,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       '${device.kind.label} · ${device.os.label} · ${device.activeAccount}',
-                      style: const TextStyle(
-                        color: CaskadeTokens.fgMuted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -338,8 +346,8 @@ class _PairedDeviceCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Playing ${device.runningGameTitle}',
-              style: const TextStyle(
-                color: CaskadeTokens.accentAlt,
+              style: TextStyle(
+                color: palette.accentAlt,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -365,16 +373,18 @@ class _PairedDeviceCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: CaskadeTokens.accent.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(
-                      CaskadeTokens.radiusControl,
+                    color: palette.accent.withValues(
+                      alpha: palette.isDark ? 0.2 : 0.14,
                     ),
+                    borderRadius: BorderRadius.circular(palette.radiusControl),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Active',
                     style: TextStyle(
                       fontFamily: CaskadeTokens.fontMono,
-                      color: CaskadeTokens.accentAlt,
+                      color: palette.isDark
+                          ? palette.accentAlt
+                          : palette.accent,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -401,9 +411,9 @@ class _PairedDeviceCard extends StatelessWidget {
               OutlinedButton(
                 onPressed: onForget,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: CaskadeTokens.danger,
+                  foregroundColor: palette.danger,
                   side: BorderSide(
-                    color: CaskadeTokens.danger.withValues(alpha: 0.45),
+                    color: palette.danger.withValues(alpha: 0.45),
                   ),
                   minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 12),

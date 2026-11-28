@@ -26,6 +26,7 @@ class NowPlayingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final instance = controller.activeInstance;
     if (instance == null) {
       return _EmptyNoDevices(onOpenDevices: onOpenDevices);
@@ -58,7 +59,7 @@ class NowPlayingScreen extends StatelessWidget {
         .toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: palette.screenPadding,
       children: [
         _InstanceBanner(
           instance: instance,
@@ -69,10 +70,10 @@ class NowPlayingScreen extends StatelessWidget {
               : null,
         ),
         if (pendingLaunch != null) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: palette.listItemSpacing),
           LaunchWaitBanner(pendingLaunch: pendingLaunch),
         ],
-        const SizedBox(height: 16),
+        SizedBox(height: palette.sectionSpacing),
         if (heroGame != null)
           _HeroCard(
             instance: instance,
@@ -87,17 +88,20 @@ class NowPlayingScreen extends StatelessWidget {
             onStop: () => _confirmStop(context, heroGame.title, instance.name),
             onOpenRemote: onOpenRemote,
           ),
-        const SizedBox(height: 16),
+        SizedBox(height: palette.sectionSpacing),
         HudPanel(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: EdgeInsets.symmetric(
+            horizontal: palette.isCompact ? 12 : 14,
+            vertical: palette.isCompact ? 8 : 10,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Instance controls',
                 style: TextStyle(
                   fontFamily: CaskadeTokens.fontDisplay,
-                  color: CaskadeTokens.fgMuted,
+                  color: palette.fgMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.4,
@@ -106,10 +110,10 @@ class NowPlayingScreen extends StatelessWidget {
               const SizedBox(height: 8),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
+                title: Text(
                   'Console mode',
                   style: TextStyle(
-                    color: CaskadeTokens.fg,
+                    color: palette.fg,
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
                   ),
@@ -118,10 +122,7 @@ class NowPlayingScreen extends StatelessWidget {
                   instance.consoleMode
                       ? 'Fullscreen pad layout active on ${instance.name}'
                       : 'Desktop window layout active on ${instance.name}',
-                  style: const TextStyle(
-                    color: CaskadeTokens.fgMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
                 ),
                 value: instance.consoleMode,
                 onChanged: instance.link.isReachable
@@ -131,10 +132,10 @@ class NowPlayingScreen extends StatelessWidget {
               const Divider(height: 16),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
+                title: Text(
                   'Active session controls',
                   style: TextStyle(
-                    color: CaskadeTokens.fg,
+                    color: palette.fg,
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
                   ),
@@ -148,8 +149,8 @@ class NowPlayingScreen extends StatelessWidget {
                     color:
                         controller.activeSessionControlsEnabled &&
                             controller.activeSessionPermissionDenied
-                        ? CaskadeTokens.warning
-                        : CaskadeTokens.fgMuted,
+                        ? palette.warning
+                        : palette.fgMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -185,23 +186,24 @@ class NowPlayingScreen extends StatelessWidget {
           ),
         ),
         if (shelfGames.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          const Text(
+          SizedBox(height: palette.isCompact ? 16 : 22),
+          Text(
             'Recently Played',
             style: TextStyle(
               fontFamily: CaskadeTokens.fontDisplay,
-              color: CaskadeTokens.fg,
+              color: palette.fg,
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: palette.listItemSpacing),
           SizedBox(
-            height: 138,
+            height: palette.isCompact ? 128 : 138,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: shelfGames.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              separatorBuilder: (_, _) =>
+                  SizedBox(width: palette.listItemSpacing),
               itemBuilder: (context, index) {
                 final game = shelfGames[index];
                 return _ShelfCard(
@@ -248,21 +250,25 @@ class _InstanceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: palette.isCompact ? 12 : 14,
+        vertical: palette.isCompact ? 10 : 12,
+      ),
       child: Row(
         children: [
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: CaskadeTokens.surfaceOverlay,
-              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
-              border: Border.all(color: CaskadeTokens.borderStrong),
+              color: palette.surfaceOverlay,
+              borderRadius: BorderRadius.circular(palette.radiusInput),
+              border: Border.all(color: palette.borderStrong),
             ),
             child: Icon(
               _iconForKind(instance.kind),
-              color: CaskadeTokens.accentAlt,
+              color: palette.accentAlt,
               size: 22,
             ),
           ),
@@ -278,8 +284,8 @@ class _InstanceBanner extends StatelessWidget {
                         instance.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: CaskadeTokens.fg,
+                        style: TextStyle(
+                          color: palette.fg,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -293,14 +299,18 @@ class _InstanceBanner extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: CaskadeTokens.accent.withValues(alpha: 0.2),
+                          color: palette.accent.withValues(
+                            alpha: palette.isDark ? 0.2 : 0.14,
+                          ),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Demo',
                           style: TextStyle(
                             fontFamily: CaskadeTokens.fontMono,
-                            color: CaskadeTokens.accentAlt,
+                            color: palette.isDark
+                                ? palette.accentAlt
+                                : palette.accent,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -312,10 +322,7 @@ class _InstanceBanner extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${instance.os.label} · Signed in as ${instance.activeAccount}',
-                  style: const TextStyle(
-                    color: CaskadeTokens.fgMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -333,7 +340,7 @@ class _InstanceBanner extends StatelessWidget {
           else
             InkWell(
               onTap: onOpenDevices,
-              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+              borderRadius: BorderRadius.circular(palette.radiusControl),
               child: LinkStatusBadge(link: instance.link),
             ),
         ],
@@ -369,6 +376,7 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final eyebrow = isStarting
         ? 'STARTING'
         : isStopping
@@ -377,19 +385,17 @@ class _HeroCard extends StatelessWidget {
         ? 'NOW PLAYING'
         : 'CONTINUE PLAYING';
     final eyebrowColor = isStarting
-        ? (awaitingHostConfirmation
-              ? CaskadeTokens.warning
-              : CaskadeTokens.accentAlt)
+        ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
         : isStopping
-        ? CaskadeTokens.danger
+        ? palette.danger
         : isRunning
-        ? CaskadeTokens.accentAlt
-        : CaskadeTokens.fgMuted;
+        ? palette.accentAlt
+        : palette.fgMuted;
 
     return HudPanel(
       highlighted: isRunning || isStarting,
       showCorners: true,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(palette.isCompact ? 14 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -413,9 +419,9 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             game.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: CaskadeTokens.fontDisplay,
-              color: CaskadeTokens.fg,
+              color: palette.fg,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
@@ -423,7 +429,7 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${game.platform} · ${game.source} · ${game.formattedPlaytime}',
-            style: const TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           if (game.summary.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -431,14 +437,14 @@ class _HeroCard extends StatelessWidget {
               game.summary,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: CaskadeTokens.fgMuted,
+              style: TextStyle(
+                color: palette.fgMuted,
                 fontSize: 13,
                 height: 1.35,
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          SizedBox(height: palette.sectionSpacing),
           Row(
             children: [
               if (isStarting)
@@ -451,8 +457,8 @@ class _HeroCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: awaitingHostConfirmation
-                            ? CaskadeTokens.warning
-                            : CaskadeTokens.accentAlt,
+                            ? palette.warning
+                            : palette.accentAlt,
                       ),
                     ),
                     label: const Text('Starting…'),
@@ -470,18 +476,18 @@ class _HeroCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: isStopping ? null : onStop,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: CaskadeTokens.danger,
+                    foregroundColor: palette.danger,
                     side: BorderSide(
-                      color: CaskadeTokens.danger.withValues(alpha: 0.55),
+                      color: palette.danger.withValues(alpha: 0.55),
                     ),
                   ),
                   icon: isStopping
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: CaskadeTokens.danger,
+                            color: palette.danger,
                           ),
                         )
                       : const Icon(Icons.stop_rounded, size: 18),
@@ -516,10 +522,11 @@ class _ShelfCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return SizedBox(
       width: 186,
       child: HudPanel(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(palette.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -527,8 +534,8 @@ class _ShelfCard extends StatelessWidget {
               game.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: CaskadeTokens.fg,
+              style: TextStyle(
+                color: palette.fg,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -538,10 +545,7 @@ class _ShelfCard extends StatelessWidget {
               '${game.platform} · ${game.formattedPlaytime}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: CaskadeTokens.fgMuted,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: palette.fgMuted, fontSize: 12),
             ),
             const Spacer(),
             SizedBox(
@@ -570,6 +574,7 @@ class _EmptyNoDevices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -579,27 +584,27 @@ class _EmptyNoDevices extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.devices_other_rounded,
                 size: 40,
-                color: CaskadeTokens.accentAlt,
+                color: palette.accentAlt,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Pair with your Caskade PC',
                 style: TextStyle(
                   fontFamily: CaskadeTokens.fontDisplay,
-                  color: CaskadeTokens.fg,
+                  color: palette.fg,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Connect directly over your home network to browse your library, launch games, and drive console mode from your phone.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: CaskadeTokens.fgMuted,
+                  color: palette.fgMuted,
                   fontSize: 13,
                   height: 1.4,
                 ),

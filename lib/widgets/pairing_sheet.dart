@@ -19,6 +19,7 @@ class CodePairingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -28,9 +29,9 @@ class CodePairingSheet extends StatelessWidget {
           children: [
             Text(
               'Pair with ${session.deviceName}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: CaskadeTokens.fontDisplay,
-                color: CaskadeTokens.fg,
+                color: palette.fg,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
@@ -38,25 +39,24 @@ class CodePairingSheet extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Check that ${session.deviceName} (${session.os.label}) shows the same 6-digit code before confirming.',
-              style: const TextStyle(
-                color: CaskadeTokens.fgMuted,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: palette.fgMuted, fontSize: 14),
             ),
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20),
               decoration: BoxDecoration(
-                color: CaskadeTokens.surfaceBase,
-                borderRadius: BorderRadius.circular(CaskadeTokens.radiusPanel),
+                color: palette.surfaceBase,
+                borderRadius: BorderRadius.circular(palette.radiusPanel),
                 border: Border.all(
-                  color: CaskadeTokens.accentAlt.withValues(alpha: 0.45),
+                  color: palette.accentAlt.withValues(alpha: 0.45),
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
                 session.formattedCode,
-                style: CaskadeTheme.pairingCodeStyle,
+                style: CaskadeTheme.pairingCodeStyle.copyWith(
+                  color: palette.accentAlt,
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -124,15 +124,16 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return AlertDialog(
       title: const Text('Pair with link'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Paste a single-use pairing link from Settings → Devices in Caskade.',
-            style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -140,11 +141,11 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
             autofocus: true,
             maxLines: 3,
             minLines: 1,
-            style: CaskadeTheme.monoStyle,
+            style: CaskadeTheme.monoStyle.copyWith(color: palette.fg),
             decoration: InputDecoration(
               hintText: 'caskade://pair?t=caskadepair…',
               hintStyle: CaskadeTheme.monoStyle.copyWith(
-                color: CaskadeTokens.fgSubtle,
+                color: palette.fgSubtle,
               ),
               errorText: _error,
             ),

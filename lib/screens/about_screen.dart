@@ -86,37 +86,40 @@ class _AboutScreenState extends State<AboutScreen> {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _DocumentSheet(
-        title: 'Privacy policy',
-        subtitle: app.privacyPolicyUrl.isEmpty
-            ? 'Zero telemetry · Zero cloud'
-            : app.privacyPolicyUrl,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final section in caskadePrivacyPolicySections) ...[
-              Text(
-                section.heading,
-                style: const TextStyle(
-                  color: CaskadeTokens.fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+      builder: (sheetContext) {
+        final palette = CaskadePalette.of(sheetContext);
+        return _DocumentSheet(
+          title: 'Privacy policy',
+          subtitle: app.privacyPolicyUrl.isEmpty
+              ? 'Zero telemetry · Zero cloud'
+              : app.privacyPolicyUrl,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final section in caskadePrivacyPolicySections) ...[
+                Text(
+                  section.heading,
+                  style: TextStyle(
+                    color: palette.fg,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                section.body,
-                style: const TextStyle(
-                  color: CaskadeTokens.fgMuted,
-                  fontSize: 13,
-                  height: 1.45,
+                const SizedBox(height: 6),
+                Text(
+                  section.body,
+                  style: TextStyle(
+                    color: palette.fgMuted,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
             ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -124,18 +127,17 @@ class _AboutScreenState extends State<AboutScreen> {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _DocumentSheet(
-        title: '${app.license} licence',
-        subtitle: app.name,
-        child: SelectableText(
-          app.licenseText,
-          style: const TextStyle(
-            color: CaskadeTokens.fg,
-            fontSize: 13,
-            height: 1.5,
+      builder: (sheetContext) {
+        final palette = CaskadePalette.of(sheetContext);
+        return _DocumentSheet(
+          title: '${app.license} licence',
+          subtitle: app.name,
+          child: SelectableText(
+            app.licenseText,
+            style: TextStyle(color: palette.fg, fontSize: 13, height: 1.5),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -151,6 +153,7 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final error = _loadError;
     if (error != null) {
       return Center(
@@ -160,16 +163,16 @@ class _AboutScreenState extends State<AboutScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
-                  color: CaskadeTokens.danger,
+                  color: palette.danger,
                   size: 28,
                 ),
                 const SizedBox(height: 10),
                 Text(
                   error,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: CaskadeTokens.fg, fontSize: 13),
+                  style: TextStyle(color: palette.fg, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -192,35 +195,37 @@ class _AboutScreenState extends State<AboutScreen> {
     final dartCount = bundle.countForEcosystem(NoticeEcosystem.dart);
     final rustCount = bundle.countForEcosystem(NoticeEcosystem.rust);
     final fontCount = bundle.countForEcosystem(NoticeEcosystem.font);
+    final horizontalPad = palette.isCompact ? 12.0 : 16.0;
 
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 0),
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _AppIdentityPanel(app: bundle.app),
-                const SizedBox(height: 14),
+                SizedBox(height: palette.sectionSpacing),
                 _PrivacySummaryPanel(
                   onOpenFullPolicy: () =>
                       _openPrivacyPolicySheet(context, bundle.app),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: palette.sectionSpacing),
                 _AppLicencePanel(
                   app: bundle.app,
                   onOpenLicence: () =>
                       _openMitLicenceSheet(context, bundle.app),
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: palette.isCompact ? 16 : 22),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Third-party licences',
                         style: TextStyle(
-                          color: CaskadeTokens.fg,
+                          fontFamily: CaskadeTokens.fontDisplay,
+                          color: palette.fg,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -228,10 +233,7 @@ class _AboutScreenState extends State<AboutScreen> {
                     ),
                     Text(
                       '${entries.length} of ${bundle.allPackages.length}',
-                      style: const TextStyle(
-                        color: CaskadeTokens.fgMuted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -239,12 +241,12 @@ class _AboutScreenState extends State<AboutScreen> {
                 TextField(
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
-                  style: const TextStyle(color: CaskadeTokens.fg, fontSize: 14),
+                  style: TextStyle(color: palette.fg, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Search packages, crates, or licences',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: CaskadeTokens.fgMuted,
+                      color: palette.fgMuted,
                       size: 20,
                     ),
                     suffixIcon: _query.isEmpty
@@ -255,9 +257,9 @@ class _AboutScreenState extends State<AboutScreen> {
                               _searchController.clear();
                               setState(() => _query = '');
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: CaskadeTokens.fgMuted,
+                              color: palette.fgMuted,
                               size: 18,
                             ),
                           ),
@@ -304,7 +306,7 @@ class _AboutScreenState extends State<AboutScreen> {
         ),
         if (entries.isEmpty)
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 28),
             sliver: SliverToBoxAdapter(
               child: HudPanel(
                 child: Text(
@@ -313,20 +315,18 @@ class _AboutScreenState extends State<AboutScreen> {
                           fontCount == 0
                       ? 'No bundled font licences are included in this build. Any bundled font families will appear here automatically.'
                       : 'No matching third-party licences.',
-                  style: const TextStyle(
-                    color: CaskadeTokens.fgMuted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: palette.fgMuted, fontSize: 13),
                 ),
               ),
             ),
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 28),
             sliver: SliverList.separated(
               itemCount: entries.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              separatorBuilder: (context, index) =>
+                  SizedBox(height: palette.listItemSpacing),
               itemBuilder: (context, index) {
                 final entry = entries[index];
                 final expanded = _expandedKeys.contains(entry.key);
@@ -353,6 +353,7 @@ class _AppIdentityPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
       highlighted: true,
       showCorners: true,
@@ -361,23 +362,24 @@ class _AppIdentityPanel extends StatelessWidget {
         children: [
           Text(
             app.name,
-            style: const TextStyle(
-              color: CaskadeTokens.fg,
+            style: TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
+              color: palette.fg,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Local-first companion for your Caskade library',
-            style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           const SizedBox(height: 10),
           Text(
             app.formattedVersion,
-            style: const TextStyle(
-              color: CaskadeTokens.accentAlt,
+            style: TextStyle(
+              color: palette.accentAlt,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -387,15 +389,15 @@ class _AppIdentityPanel extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              const _StatusPill(
+              _StatusPill(
                 icon: Icons.verified_user_outlined,
                 label: 'No telemetry',
-                color: CaskadeTokens.statusInstalled,
+                color: palette.statusInstalled,
               ),
               _StatusPill(
                 icon: Icons.gavel_rounded,
                 label: '${app.license} licence',
-                color: CaskadeTokens.accentAlt,
+                color: palette.accentAlt,
               ),
             ],
           ),
@@ -412,22 +414,23 @@ class _PrivacySummaryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.shield_outlined,
-                color: CaskadeTokens.statusInstalled,
+                color: palette.statusInstalled,
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'Privacy policy',
                 style: TextStyle(
-                  color: CaskadeTokens.fg,
+                  color: palette.fg,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -435,10 +438,10 @@ class _PrivacySummaryPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             caskadePrivacyPolicySummary,
             style: TextStyle(
-              color: CaskadeTokens.fgMuted,
+              color: palette.fgMuted,
               fontSize: 13,
               height: 1.45,
             ),
@@ -463,22 +466,23 @@ class _AppLicencePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.description_outlined,
-                color: CaskadeTokens.accentAlt,
+                color: palette.accentAlt,
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'Licence',
                 style: TextStyle(
-                  color: CaskadeTokens.fg,
+                  color: palette.fg,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -488,8 +492,8 @@ class _AppLicencePanel extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             '${app.name} is open-source software released under the ${app.license} licence.',
-            style: const TextStyle(
-              color: CaskadeTokens.fgMuted,
+            style: TextStyle(
+              color: palette.fgMuted,
               fontSize: 13,
               height: 1.45,
             ),
@@ -498,10 +502,7 @@ class _AppLicencePanel extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               app.repository,
-              style: const TextStyle(
-                color: CaskadeTokens.fgSubtle,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: palette.fgSubtle, fontSize: 12),
             ),
           ],
           const SizedBox(height: 12),
@@ -531,6 +532,7 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final pkg = entry.package;
     final title = pkg.version.isEmpty ? pkg.name : '${pkg.name} ${pkg.version}';
     return HudPanel(
@@ -551,8 +553,8 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
-                            color: CaskadeTokens.fg,
+                          style: TextStyle(
+                            color: palette.fg,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -560,8 +562,8 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           entry.license,
-                          style: const TextStyle(
-                            color: CaskadeTokens.fgMuted,
+                          style: TextStyle(
+                            color: palette.fgMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -572,14 +574,14 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                   _StatusPill(
                     icon: _ecosystemIcon(pkg.ecosystem),
                     label: pkg.ecosystem.badgeLabel,
-                    color: _ecosystemColor(pkg.ecosystem),
+                    color: _ecosystemColor(pkg.ecosystem, palette),
                   ),
                   const SizedBox(width: 6),
                   Icon(
                     expanded
                         ? Icons.expand_less_rounded
                         : Icons.expand_more_rounded,
-                    color: CaskadeTokens.fgMuted,
+                    color: palette.fgMuted,
                     size: 20,
                   ),
                 ],
@@ -587,7 +589,7 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
             ),
           ),
           if (expanded) ...[
-            const Divider(height: 1, color: CaskadeTokens.border),
+            Divider(height: 1, color: palette.border),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
@@ -597,8 +599,8 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                     for (final line in pkg.copyright)
                       Text(
                         line,
-                        style: const TextStyle(
-                          color: CaskadeTokens.fg,
+                        style: TextStyle(
+                          color: palette.fg,
                           fontSize: 12,
                           height: 1.4,
                         ),
@@ -608,18 +610,15 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                   if (pkg.repository.isNotEmpty) ...[
                     Text(
                       pkg.repository,
-                      style: const TextStyle(
-                        color: CaskadeTokens.accentAlt,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: palette.accentAlt, fontSize: 12),
                     ),
                     const SizedBox(height: 8),
                   ],
                   if (pkg.notice != null) ...[
                     Text(
                       pkg.notice!,
-                      style: const TextStyle(
-                        color: CaskadeTokens.fgMuted,
+                      style: TextStyle(
+                        color: palette.fgMuted,
                         fontSize: 12,
                         height: 1.4,
                       ),
@@ -629,8 +628,8 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                   for (final item in licenseTexts) ...[
                     Text(
                       item.term,
-                      style: const TextStyle(
-                        color: CaskadeTokens.fg,
+                      style: TextStyle(
+                        color: palette.fg,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -640,16 +639,16 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: CaskadeTokens.surfaceOverlay,
+                        color: palette.surfaceOverlay,
                         borderRadius: BorderRadius.circular(
-                          CaskadeTokens.radiusControl,
+                          palette.radiusInput,
                         ),
-                        border: Border.all(color: CaskadeTokens.border),
+                        border: Border.all(color: palette.border),
                       ),
                       child: SelectableText(
                         item.text,
-                        style: const TextStyle(
-                          color: CaskadeTokens.fgMuted,
+                        style: TextStyle(
+                          color: palette.fgMuted,
                           fontSize: 11,
                           height: 1.45,
                         ),
@@ -680,11 +679,12 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+        color: color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+        borderRadius: BorderRadius.circular(palette.radiusControl),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
@@ -719,6 +719,7 @@ class _DocumentSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return SafeArea(
       top: false,
       child: DraggableScrollableSheet(
@@ -740,8 +741,9 @@ class _DocumentSheet extends StatelessWidget {
                         children: [
                           Text(
                             title,
-                            style: const TextStyle(
-                              color: CaskadeTokens.fg,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                             ),
@@ -750,8 +752,8 @@ class _DocumentSheet extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               subtitle,
-                              style: const TextStyle(
-                                color: CaskadeTokens.fgMuted,
+                              style: TextStyle(
+                                color: palette.fgMuted,
                                 fontSize: 12,
                               ),
                             ),
@@ -762,15 +764,12 @@ class _DocumentSheet extends StatelessWidget {
                     IconButton(
                       tooltip: 'Close',
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: CaskadeTokens.fgMuted,
-                      ),
+                      icon: Icon(Icons.close_rounded, color: palette.fgMuted),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: CaskadeTokens.border),
+              Divider(height: 1, color: palette.border),
               Expanded(
                 child: SingleChildScrollView(
                   controller: scrollController,
@@ -795,11 +794,11 @@ IconData _ecosystemIcon(NoticeEcosystem ecosystem) {
   };
 }
 
-Color _ecosystemColor(NoticeEcosystem ecosystem) {
+Color _ecosystemColor(NoticeEcosystem ecosystem, CaskadePalette palette) {
   return switch (ecosystem) {
-    NoticeEcosystem.dart => CaskadeTokens.accentAlt,
-    NoticeEcosystem.rust => CaskadeTokens.statusAvailable,
-    NoticeEcosystem.font => CaskadeTokens.statusEmulated,
-    NoticeEcosystem.other => CaskadeTokens.fgMuted,
+    NoticeEcosystem.dart => palette.accentAlt,
+    NoticeEcosystem.rust => palette.statusAvailable,
+    NoticeEcosystem.font => palette.statusEmulated,
+    NoticeEcosystem.other => palette.fgMuted,
   };
 }

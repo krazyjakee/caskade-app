@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'platform/active_session_controls.dart';
+import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/now_playing_screen.dart';
 import 'screens/remote_screen.dart';
+import 'state/appearance_controller.dart';
 import 'state/companion_controller.dart';
 import 'theme/caskade_theme.dart';
 import 'theme/caskade_tokens.dart';
@@ -16,7 +18,12 @@ import 'transport/demo_companion_transport.dart';
 
 /// Root widget for the Caskade iOS and Android companion app.
 class CaskadeApp extends StatefulWidget {
-  const CaskadeApp({this.transport, this.activeSessionBridge, super.key});
+  const CaskadeApp({
+    this.transport,
+    this.activeSessionBridge,
+    this.appearanceController,
+    super.key,
+  });
 
   /// Injectable transport for tests or native FFI wiring. Defaults to
   /// [DemoCompanionTransport] until the native Rust bridge is compiled.
@@ -26,12 +33,18 @@ class CaskadeApp extends StatefulWidget {
   /// [MethodChannelActiveSessionBridge].
   final ActiveSessionBridge? activeSessionBridge;
 
+  /// Optional external [AppearanceController] for custom theme presets,
+  /// accent colour, density, and reduced-effects persistence or testing.
+  final AppearanceController? appearanceController;
+
   @override
   State<CaskadeApp> createState() => _CaskadeAppState();
 }
 
 class _CaskadeAppState extends State<CaskadeApp> {
   late final CompanionController _controller;
+  late AppearanceController _appearanceController;
+  late bool _ownsAppearanceController;
 
   @override
   void initState() {
@@ -40,30 +53,61 @@ class _CaskadeAppState extends State<CaskadeApp> {
       transport: widget.transport ?? DemoCompanionTransport(),
       activeSessionBridge: widget.activeSessionBridge,
     );
+    _ownsAppearanceController = widget.appearanceController == null;
+    _appearanceController =
+        widget.appearanceController ?? AppearanceController();
     unawaited(_controller.initialize());
+  }
+
+  @override
+  void didUpdateWidget(covariant CaskadeApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.appearanceController != widget.appearanceController) {
+      if (_ownsAppearanceController) {
+        _appearanceController.dispose();
+      }
+      _ownsAppearanceController = widget.appearanceController == null;
+      _appearanceController =
+          widget.appearanceController ?? AppearanceController();
+    }
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    if (_ownsAppearanceController) {
+      _appearanceController.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Caskade',
-      debugShowCheckedModeBanner: false,
-      theme: CaskadeTheme.nexus(),
-      home: _CompanionShell(controller: _controller),
+    return ListenableBuilder(
+      listenable: _appearanceController,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Caskade',
+          debugShowCheckedModeBanner: false,
+          theme: CaskadeTheme.fromPalette(_appearanceController.palette),
+          home: _CompanionShell(
+            controller: _controller,
+            appearanceController: _appearanceController,
+          ),
+        );
+      },
     );
   }
 }
 
 class _CompanionShell extends StatefulWidget {
-  const _CompanionShell({required this.controller});
+  const _CompanionShell({
+    required this.controller,
+    required this.appearanceController,
+  });
 
   final CompanionController controller;
+  final AppearanceController appearanceController;
 
   @override
   State<_CompanionShell> createState() => _CompanionShellState();
@@ -113,6 +157,7 @@ class _CompanionShellState extends State<_CompanionShell> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final palette = CaskadePalette.of(context);
         final controller = widget.controller;
         final error = controller.errorMessage;
         return NexusBackdrop(
@@ -123,7 +168,7 @@ class _CompanionShellState extends State<_CompanionShell> {
               actions: [
                 if (controller.activeInstance != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.only(right: 4),
                     child: ActionChip(
                       avatar: Icon(
                         controller.activeInstance!.link.isReachable
@@ -131,13 +176,26 @@ class _CompanionShellState extends State<_CompanionShell> {
                             : Icons.circle_outlined,
                         size: 10,
                         color: controller.activeInstance!.link.isReachable
-                            ? CaskadeTokens.statusInstalled
-                            : CaskadeTokens.statusMissing,
+                            ? palette.statusInstalled
+                            : palette.statusMissing,
                       ),
                       label: Text(controller.activeInstance!.name),
                       onPressed: () => setState(() => _tabIndex = 3),
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: IconButton(
+                    tooltip: 'Appearance…',
+                    onPressed: () => unawaited(
+                      showAppearanceSheet(
+                        context,
+                        controller: widget.appearanceController,
+                      ),
+                    ),
+                    icon: const Icon(Icons.palette_outlined),
+                  ),
+                ),
               ],
             ),
             body: Column(
@@ -146,13 +204,15 @@ class _CompanionShellState extends State<_CompanionShell> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Material(
-                      color: CaskadeTokens.danger.withValues(alpha: 0.16),
+                      color: palette.danger.withValues(
+                        alpha: palette.isDark ? 0.16 : 0.12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          CaskadeTokens.radiusControl,
+                          palette.radiusInput,
                         ),
                         side: BorderSide(
-                          color: CaskadeTokens.danger.withValues(alpha: 0.5),
+                          color: palette.danger.withValues(alpha: 0.5),
                         ),
                       ),
                       child: Padding(
@@ -162,17 +222,17 @@ class _CompanionShellState extends State<_CompanionShell> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline_rounded,
                               size: 18,
-                              color: CaskadeTokens.danger,
+                              color: palette.danger,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 error,
-                                style: const TextStyle(
-                                  color: CaskadeTokens.fg,
+                                style: TextStyle(
+                                  color: palette.fg,
                                   fontSize: 12,
                                 ),
                               ),
@@ -181,10 +241,10 @@ class _CompanionShellState extends State<_CompanionShell> {
                               tooltip: 'Dismiss notice',
                               onPressed: controller.clearError,
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
                                 size: 16,
-                                color: CaskadeTokens.fgMuted,
+                                color: palette.fgMuted,
                               ),
                             ),
                           ],

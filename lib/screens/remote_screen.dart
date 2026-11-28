@@ -594,6 +594,7 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return HudPanel(
       padding: compact
           ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
@@ -604,9 +605,7 @@ class _StatusBanner extends StatelessWidget {
           Icon(
             reachable ? Icons.wifi_tethering_rounded : Icons.link_off_rounded,
             size: compact ? 16 : 18,
-            color: reachable
-                ? CaskadeTokens.accentAlt
-                : CaskadeTokens.statusMissing,
+            color: reachable ? palette.accentAlt : palette.statusMissing,
           ),
           SizedBox(width: compact ? 6 : 10),
           Flexible(
@@ -615,7 +614,7 @@ class _StatusBanner extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: CaskadeTokens.fg,
+                color: palette.fg,
                 fontSize: compact ? 12 : 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -682,19 +681,20 @@ class _GuideButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return FilledButton.icon(
       onPressed: enabled ? onPressed : null,
       style: FilledButton.styleFrom(
-        backgroundColor: CaskadeTokens.surfaceOverlay,
-        foregroundColor: CaskadeTokens.accentAlt,
+        backgroundColor: palette.surfaceOverlay,
+        foregroundColor: palette.accentAlt,
         minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
         padding: compact
             ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
             : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         side: BorderSide(
           color: enabled
-              ? CaskadeTokens.accentAlt.withValues(alpha: 0.5)
-              : CaskadeTokens.border,
+              ? palette.accentAlt.withValues(alpha: 0.5)
+              : palette.border,
         ),
       ),
       icon: Icon(Icons.layers_rounded, size: compact ? 16 : 18),
@@ -722,6 +722,7 @@ class _ShoulderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Semantics(
       label: semanticsLabel,
       button: true,
@@ -731,7 +732,7 @@ class _ShoulderButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: enabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
-          backgroundColor: CaskadeTokens.surfaceOverlay,
+          backgroundColor: palette.surfaceOverlay,
           minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
@@ -765,9 +766,7 @@ class _ShoulderButton extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: enabled
-                            ? CaskadeTokens.fgMuted
-                            : CaskadeTokens.fgSubtle,
+                        color: enabled ? palette.fgMuted : palette.fgSubtle,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -787,6 +786,7 @@ class _DpadPivot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final dotSize = (size * 0.28).clamp(8.0, 14.0);
     return SizedBox(
       width: size,
@@ -796,9 +796,9 @@ class _DpadPivot extends StatelessWidget {
           width: dotSize,
           height: dotSize,
           decoration: BoxDecoration(
-            color: CaskadeTokens.surfaceOverlay,
+            color: palette.surfaceOverlay,
             shape: BoxShape.circle,
-            border: Border.all(color: CaskadeTokens.borderStrong),
+            border: Border.all(color: palette.borderStrong),
           ),
         ),
       ),
@@ -933,21 +933,22 @@ class _DpadButtonState extends State<_DpadButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final backgroundColor = !widget.enabled
-        ? CaskadeTokens.surfaceRaised
+        ? palette.surfaceRaised
         : _pressed
-        ? CaskadeTokens.accent.withValues(alpha: 0.24)
-        : CaskadeTokens.surfaceOverlay;
+        ? palette.accent.withValues(alpha: palette.isDark ? 0.24 : 0.16)
+        : palette.surfaceOverlay;
     final borderColor = !widget.enabled
-        ? CaskadeTokens.border
+        ? palette.border
         : _pressed
-        ? CaskadeTokens.accentAlt
-        : CaskadeTokens.borderStrong;
+        ? palette.accentAlt
+        : palette.borderStrong;
     final iconColor = !widget.enabled
-        ? CaskadeTokens.fgSubtle
+        ? palette.fgSubtle
         : _pressed
-        ? CaskadeTokens.accentAlt
-        : CaskadeTokens.fg;
+        ? palette.accentAlt
+        : palette.fg;
 
     return Semantics(
       label: widget.semanticsLabel,
@@ -965,12 +966,14 @@ class _DpadButtonState extends State<_DpadButton> {
           onPointerUp: _handlePointerUp,
           onPointerCancel: _handlePointerCancel,
           child: AnimatedContainer(
-            duration: CaskadeTokens.motionFast,
+            duration: palette.reduceEffects
+                ? Duration.zero
+                : CaskadeTokens.motionFast,
             curve: CaskadeTokens.easeOut,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: backgroundColor,
-              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+              borderRadius: BorderRadius.circular(palette.radiusInput),
               border: Border.all(color: borderColor, width: _pressed ? 1.5 : 1),
             ),
             child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
@@ -1002,6 +1005,7 @@ class _FaceCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final glyphFontSize = (size * 0.28).clamp(13.0, 20.0);
     final child = caption == null
         ? Text(
@@ -1033,9 +1037,7 @@ class _FaceCircleButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: size >= 68 ? 10 : 8.5,
                     height: 1.1,
-                    color: primary
-                        ? CaskadeTokens.accentFg
-                        : CaskadeTokens.fgMuted,
+                    color: primary ? palette.accentFg : palette.fgMuted,
                   ),
                 ),
               ),
@@ -1065,8 +1067,8 @@ class _FaceCircleButton extends StatelessWidget {
                 onPressed: enabled ? onPressed : null,
                 style: OutlinedButton.styleFrom(
                   shape: const CircleBorder(),
-                  backgroundColor: CaskadeTokens.surfaceOverlay,
-                  foregroundColor: CaskadeTokens.accentAlt,
+                  backgroundColor: palette.surfaceOverlay,
+                  foregroundColor: palette.accentAlt,
                   minimumSize: Size.zero,
                   padding: const EdgeInsets.all(2),
                 ),
@@ -1094,6 +1096,7 @@ class _CompactActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Semantics(
       label: semanticsLabel,
       button: true,
@@ -1103,7 +1106,7 @@ class _CompactActionTile extends StatelessWidget {
       child: OutlinedButton(
         onPressed: enabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
-          backgroundColor: CaskadeTokens.surfaceRaised,
+          backgroundColor: palette.surfaceRaised,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         ),
         child: Column(
@@ -1114,21 +1117,17 @@ class _CompactActionTile extends StatelessWidget {
               height: 26,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: CaskadeTokens.surfaceOverlay,
+                color: palette.surfaceOverlay,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: enabled
-                      ? CaskadeTokens.borderStrong
-                      : CaskadeTokens.border,
+                  color: enabled ? palette.borderStrong : palette.border,
                 ),
               ),
               child: Text(
                 glyph,
                 style: TextStyle(
                   fontFamily: CaskadeTokens.fontDisplay,
-                  color: enabled
-                      ? CaskadeTokens.accentAlt
-                      : CaskadeTokens.fgSubtle,
+                  color: enabled ? palette.accentAlt : palette.fgSubtle,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1167,6 +1166,7 @@ class _SystemActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Semantics(
       label: semanticsLabel,
       button: true,
@@ -1176,7 +1176,7 @@ class _SystemActionButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: enabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
-          backgroundColor: CaskadeTokens.surfaceRaised,
+          backgroundColor: palette.surfaceRaised,
           minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
@@ -1189,7 +1189,7 @@ class _SystemActionButton extends StatelessWidget {
             Icon(
               icon,
               size: compact ? 15 : 17,
-              color: enabled ? CaskadeTokens.accentAlt : CaskadeTokens.fgSubtle,
+              color: enabled ? palette.accentAlt : palette.fgSubtle,
             ),
             const SizedBox(width: 6),
             Flexible(

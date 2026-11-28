@@ -1,0 +1,203 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/caskade_tokens.dart';
+
+/// Optional persistence hook invoked whenever [AppearanceSettings] change.
+typedef AppearancePersistCallback =
+    FutureOr<void> Function(AppearanceSettings settings);
+
+/// Immutable snapshot of user-selected Appearance customisation.
+@immutable
+class AppearanceSettings {
+  const AppearanceSettings({
+    this.preset = CaskadeThemePreset.nexus,
+    this.customAccent,
+    this.density = CaskadeDensity.comfortable,
+    this.reduceEffects = false,
+  });
+
+  final CaskadeThemePreset preset;
+  final Color? customAccent;
+  final CaskadeDensity density;
+  final bool reduceEffects;
+
+  bool get isCompact => density == CaskadeDensity.compact;
+
+  /// Sentinel-backed copy helper supporting explicit `clearCustomAccent: true`.
+  AppearanceSettings copyWith({
+    CaskadeThemePreset? preset,
+    Color? customAccent,
+    bool clearCustomAccent = false,
+    CaskadeDensity? density,
+    bool? reduceEffects,
+  }) {
+    return AppearanceSettings(
+      preset: preset ?? this.preset,
+      customAccent: clearCustomAccent
+          ? null
+          : (customAccent ?? this.customAccent),
+      density: density ?? this.density,
+      reduceEffects: reduceEffects ?? this.reduceEffects,
+    );
+  }
+
+  /// Serialises these settings to a JSON-compatible map for local storage.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      'preset': preset.id,
+      'customAccent': customAccent?.toARGB32(),
+      'density': density.name,
+      'reduceEffects': reduceEffects,
+    };
+  }
+
+  /// Deserialises settings from a JSON map, falling back safely to defaults
+  /// for unknown or missing fields.
+  factory AppearanceSettings.fromJson(Map<String, Object?> json) {
+    final rawPreset = json['preset'];
+    final preset = CaskadeThemePreset.values.firstWhere(
+      (candidate) => candidate.id == rawPreset || candidate.name == rawPreset,
+      orElse: () => CaskadeThemePreset.nexus,
+    );
+    final rawAccent = json['customAccent'];
+    final customAccent = rawAccent is int ? Color(rawAccent) : null;
+    final rawDensity = json['density'];
+    final density = CaskadeDensity.values.firstWhere(
+      (candidate) => candidate.name == rawDensity,
+      orElse: () => CaskadeDensity.comfortable,
+    );
+    final reduceEffects = json['reduceEffects'] == true;
+    return AppearanceSettings(
+      preset: preset,
+      customAccent: customAccent,
+      density: density,
+      reduceEffects: reduceEffects,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is AppearanceSettings &&
+            preset == other.preset &&
+            customAccent == other.customAccent &&
+            density == other.density &&
+            reduceEffects == other.reduceEffects);
+  }
+
+  @override
+  int get hashCode => Object.hash(preset, customAccent, density, reduceEffects);
+}
+
+/// Manages active Caskade theme preset, custom accent colour, interface
+/// density, and reduced-effects preference.
+class AppearanceController extends ChangeNotifier {
+  AppearanceController({
+    AppearanceSettings initial = const AppearanceSettings(),
+    AppearancePersistCallback? onPersist,
+  }) : _settings = initial,
+       _onPersist = onPersist {
+    _recomputePalette();
+  }
+
+  AppearanceSettings _settings;
+  final AppearancePersistCallback? _onPersist;
+  late CaskadePalette _palette;
+  CaskadeAccentResult? _accentResult;
+
+  AppearanceSettings get settings => _settings;
+  CaskadeThemePreset get preset => _settings.preset;
+  Color? get customAccent => _settings.customAccent;
+  CaskadeDensity get density => _settings.density;
+  bool get isCompact => _settings.isCompact;
+  bool get reduceEffects => _settings.reduceEffects;
+
+  /// Active theme palette resolved with contrast-checked accent and toggles.
+  CaskadePalette get palette => _palette;
+
+  /// Contrast validation details for [customAccent], or `null` when using the
+  /// theme preset's default accent.
+  CaskadeAccentResult? get accentResult => _accentResult;
+
+  /// Minimum WCAG 2.1 contrast ratio of the active accent against both
+  /// `surfaceBase` and `surfaceRaisedSolid`.
+  double get activeAccentMinContrast {
+    final base = _palette.surfaceBase.withValues(alpha: 1.0);
+    final raised = _palette.surfaceRaisedSolid.withValues(alpha: 1.0);
+    final onBase = contrastRatio(_palette.accent, base);
+    final onRaised = contrastRatio(_palette.accent, raised);
+    return onBase < onRaised ? onBase : onRaised;
+  }
+
+  void setPreset(CaskadeThemePreset preset) {
+    if (_settings.preset == preset) return;
+    _update(_settings.copyWith(preset: preset));
+  }
+
+  void setCustomAccent(Color? color) {
+    if (_settings.customAccent == color) return;
+    if (color == null) {
+      _update(_settings.copyWith(clearCustomAccent: true));
+    } else {
+      _update(_settings.copyWith(customAccent: color.withValues(alpha: 1.0)));
+    }
+  }
+
+  void setDensity(CaskadeDensity density) {
+    if (_settings.density == density) return;
+    _update(_settings.copyWith(density: density));
+  }
+
+  void setCompactDensity(bool compact) {
+    setDensity(compact ? CaskadeDensity.compact : CaskadeDensity.comfortable);
+  }
+
+  void setReduceEffects(bool reduceEffects) {
+    if (_settings.reduceEffects == reduceEffects) return;
+    _update(_settings.copyWith(reduceEffects: reduceEffects));
+  }
+
+  void resetToDefaults() {
+    const defaults = AppearanceSettings();
+    if (_settings == defaults) return;
+    _update(defaults);
+  }
+
+  void _update(AppearanceSettings next) {
+    _settings = next;
+    _recomputePalette();
+    notifyListeners();
+    final persist = _onPersist;
+    if (persist != null) {
+      final result = persist(_settings);
+      if (result is Future<void>) {
+        unawaited(result);
+      }
+    }
+  }
+
+  void _recomputePalette() {
+    final base = CaskadePalette.forPreset(_settings.preset);
+    final custom = _settings.customAccent;
+    if (custom == null) {
+      _accentResult = null;
+      _palette = base.copyWith(
+        isCompact: _settings.isCompact,
+        reduceEffects: _settings.reduceEffects,
+      );
+      return;
+    }
+    final derived = ensureAccessibleAccent(custom, base);
+    _accentResult = derived;
+    _palette = base.copyWith(
+      accent: derived.accent,
+      accentStrong: derived.accentStrong,
+      accentFg: derived.accentFg,
+      glow: _settings.reduceEffects ? Colors.transparent : derived.glow,
+      isCompact: _settings.isCompact,
+      reduceEffects: _settings.reduceEffects,
+    );
+  }
+}

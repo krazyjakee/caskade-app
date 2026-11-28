@@ -32,55 +32,57 @@ class GameListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final artGradient = _artGradientForSeed(game.accentSeed);
+    final palette = CaskadePalette.of(context);
+    final (artGradient, monogramColor) = _artGradientForSeed(
+      game.accentSeed,
+      palette,
+    );
     final borderColor = isStarting
-        ? (awaitingHostConfirmation
-                  ? CaskadeTokens.warning
-                  : CaskadeTokens.accentAlt)
+        ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
               .withValues(alpha: 0.7)
         : isStopping
-        ? CaskadeTokens.danger.withValues(alpha: 0.7)
+        ? palette.danger.withValues(alpha: 0.7)
         : isRunning
-        ? CaskadeTokens.accentAlt.withValues(alpha: 0.7)
-        : CaskadeTokens.borderStrong;
+        ? palette.accentAlt.withValues(alpha: 0.7)
+        : palette.borderStrong;
 
     return Material(
-      color: CaskadeTokens.surfaceRaised,
+      color: palette.surfaceRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CaskadeTokens.radiusPanel),
+        borderRadius: BorderRadius.circular(palette.radiusPanel),
         side: BorderSide(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        hoverColor: CaskadeTokens.surfaceHover,
+        hoverColor: palette.surfaceHover,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(palette.cardPadding),
           child: Row(
             children: [
               // Cover art swatch (replaced by synced thumbnail once FFI cache is wired).
               Container(
-                width: 60,
-                height: 76,
+                width: palette.isCompact ? 54 : 60,
+                height: palette.isCompact ? 68 : 76,
                 decoration: BoxDecoration(
                   gradient: artGradient,
-                  borderRadius: BorderRadius.circular(CaskadeTokens.radiusCard),
-                  border: Border.all(color: CaskadeTokens.borderStrong),
+                  borderRadius: BorderRadius.circular(palette.radiusCard),
+                  border: Border.all(color: palette.borderStrong),
                 ),
                 alignment: Alignment.bottomLeft,
                 padding: const EdgeInsets.all(6),
                 child: Text(
                   _monogram(game.title),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: CaskadeTokens.fontDisplay,
-                    color: CaskadeTokens.white,
+                    color: monogramColor,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: palette.isCompact ? 10 : 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,8 +94,8 @@ class GameListCard extends StatelessWidget {
                             game.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: CaskadeTokens.fg,
+                            style: TextStyle(
+                              color: palette.fg,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -116,8 +118,8 @@ class GameListCard extends StatelessWidget {
                                 : Icons.star_outline_rounded,
                             size: 20,
                             color: game.favourite
-                                ? CaskadeTokens.warning
-                                : CaskadeTokens.fgSubtle,
+                                ? palette.warning
+                                : palette.fgSubtle,
                           ),
                         ),
                       ],
@@ -127,12 +129,9 @@ class GameListCard extends StatelessWidget {
                       '${game.platform} · ${game.source} · ${game.formattedPlaytime}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: CaskadeTokens.fgMuted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: palette.isCompact ? 6 : 8),
                     Row(
                       children: [
                         if (isStarting)
@@ -162,8 +161,8 @@ class GameListCard extends StatelessWidget {
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: awaitingHostConfirmation
-                                    ? CaskadeTokens.warning
-                                    : CaskadeTokens.accentAlt,
+                                    ? palette.warning
+                                    : palette.accentAlt,
                               ),
                             ),
                             label: const Text('Starting…'),
@@ -172,11 +171,9 @@ class GameListCard extends StatelessWidget {
                           OutlinedButton.icon(
                             onPressed: null,
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: CaskadeTokens.danger,
+                              foregroundColor: palette.danger,
                               side: BorderSide(
-                                color: CaskadeTokens.danger.withValues(
-                                  alpha: 0.5,
-                                ),
+                                color: palette.danger.withValues(alpha: 0.5),
                               ),
                               minimumSize: const Size(0, 34),
                               padding: const EdgeInsets.symmetric(
@@ -184,12 +181,12 @@ class GameListCard extends StatelessWidget {
                                 vertical: 6,
                               ),
                             ),
-                            icon: const SizedBox(
+                            icon: SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: CaskadeTokens.danger,
+                                color: palette.danger,
                               ),
                             ),
                             label: const Text('Stopping…'),
@@ -198,11 +195,9 @@ class GameListCard extends StatelessWidget {
                           OutlinedButton.icon(
                             onPressed: onPlayOrStop,
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: CaskadeTokens.danger,
+                              foregroundColor: palette.danger,
                               side: BorderSide(
-                                color: CaskadeTokens.danger.withValues(
-                                  alpha: 0.5,
-                                ),
+                                color: palette.danger.withValues(alpha: 0.5),
                               ),
                               minimumSize: const Size(0, 34),
                               padding: const EdgeInsets.symmetric(
@@ -247,28 +242,29 @@ class _RunningPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: CaskadeTokens.accentAlt.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
-        border: Border.all(
-          color: CaskadeTokens.accentAlt.withValues(alpha: 0.45),
+        color: palette.accentAlt.withValues(
+          alpha: palette.isDark ? 0.16 : 0.12,
         ),
+        borderRadius: BorderRadius.circular(palette.radiusControl),
+        border: Border.all(color: palette.accentAlt.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.play_circle_outline_rounded,
             size: 13,
-            color: CaskadeTokens.accentAlt,
+            color: palette.accentAlt,
           ),
           const SizedBox(width: 5),
           Text(
             'Running now',
             style: CaskadeTheme.monoBadgeStyle.copyWith(
-              color: CaskadeTokens.accentAlt,
+              color: palette.accentAlt,
             ),
           ),
         ],
@@ -277,23 +273,32 @@ class _RunningPill extends StatelessWidget {
   }
 }
 
-/// Generates a rich art-inspired gradient derived strictly from Caskade tokens.
-LinearGradient _artGradientForSeed(int seed) {
-  const pairs = [
-    (CaskadeTokens.indigo, CaskadeTokens.purple),
-    (CaskadeTokens.cyan, CaskadeTokens.indigo),
-    (CaskadeTokens.purple, CaskadeTokens.surfaceHover),
-    (CaskadeTokens.violet, CaskadeTokens.cyan),
-    (CaskadeTokens.orange, CaskadeTokens.violet),
-    (CaskadeTokens.green, CaskadeTokens.indigo),
-    (CaskadeTokens.amber, CaskadeTokens.purple),
+/// Generates a rich art-inspired gradient derived strictly from [palette]
+/// tokens, along with a high-contrast monogram foreground colour.
+(LinearGradient, Color) _artGradientForSeed(int seed, CaskadePalette palette) {
+  final pairs = <(Color, Color)>[
+    (palette.accent, palette.statusEmulated),
+    (palette.accentAlt, palette.accent),
+    (palette.statusEmulated, palette.accentStrong),
+    (palette.accentStrong, palette.accentAlt),
+    (palette.statusAvailable, palette.accentStrong),
+    (palette.statusInstalled, palette.accent),
+    (palette.warning, palette.statusEmulated),
   ];
   final pair = pairs[seed % pairs.length];
-  return LinearGradient(
+  final start = pair.$1;
+  final end = pair.$2;
+  final gradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [pair.$1.withValues(alpha: 0.85), pair.$2.withValues(alpha: 0.55)],
+    colors: [
+      start.withValues(alpha: palette.isDark ? 0.85 : 0.92),
+      end.withValues(alpha: palette.isDark ? 0.65 : 0.85),
+    ],
   );
+  // Monogram sits at the bottom-left, near the blend of start and end.
+  final blended = Color.lerp(start, end, 0.35) ?? start;
+  return (gradient, accessibleForegroundFor(blended));
 }
 
 String _monogram(String title) {

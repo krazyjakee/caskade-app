@@ -1,0 +1,549 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../state/appearance_controller.dart';
+import '../theme/caskade_theme.dart';
+import '../theme/caskade_tokens.dart';
+import '../widgets/hud_panel.dart';
+
+/// Opens Caskade's Appearance customisation sheet.
+Future<void> showAppearanceSheet(
+  BuildContext context, {
+  required AppearanceController controller,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => AppearanceSheet(controller: controller),
+  );
+}
+
+/// Appearance customisation sheet allowing users to pick a built-in Caskade
+/// theme (Nexus, Cobalt, Emerald, Engage), choose a contrast-checked accent
+/// colour swatch, and toggle compact density or reduced effects.
+class AppearanceSheet extends StatelessWidget {
+  const AppearanceSheet({required this.controller, super.key});
+
+  final AppearanceController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final palette = CaskadePalette.of(context);
+        final activePresetPalette = CaskadePalette.forPreset(controller.preset);
+        final accentResult = controller.accentResult;
+        final contrastText =
+            '${controller.activeAccentMinContrast.toStringAsFixed(1)}:1 contrast';
+
+        return SafeArea(
+          top: false,
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.82,
+            minChildSize: 0.45,
+            maxChildSize: 0.94,
+            builder: (context, scrollController) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 12, 10),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.palette_outlined,
+                          size: 20,
+                          color: palette.isDark
+                              ? palette.accentAlt
+                              : palette.accent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Appearance',
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: palette.fgMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 1, color: palette.border),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                      children: [
+                        Text(
+                          'Theme',
+                          style: TextStyle(
+                            fontFamily: CaskadeTokens.fontDisplay,
+                            color: palette.fg,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Built-in Caskade palettes matched to the desktop app.',
+                          style: TextStyle(
+                            color: palette.fgMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            const spacing = 10.0;
+                            final columns = constraints.maxWidth >= 320 ? 2 : 1;
+                            final cardWidth = columns == 2
+                                ? (constraints.maxWidth - spacing) / 2
+                                : constraints.maxWidth;
+                            return Wrap(
+                              spacing: spacing,
+                              runSpacing: spacing,
+                              children: [
+                                for (final preset in CaskadeThemePreset.values)
+                                  SizedBox(
+                                    width: cardWidth,
+                                    child: _ThemePresetCard(
+                                      preset: preset,
+                                      selected: controller.preset == preset,
+                                      onSelect: () =>
+                                          controller.setPreset(preset),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Accent colour',
+                                style: TextStyle(
+                                  fontFamily: CaskadeTokens.fontDisplay,
+                                  color: palette.fg,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            _ContrastPill(label: contrastText),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Accents keep at least 3:1 contrast against surfaces.',
+                          style: TextStyle(
+                            color: palette.fgMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _ThemeDefaultAccentChip(
+                              accentColor: activePresetPalette.accent,
+                              selected: controller.customAccent == null,
+                              onTap: () => controller.setCustomAccent(null),
+                            ),
+                            for (final swatch in CaskadeTokens.accentSwatches)
+                              _AccentSwatchButton(
+                                swatch: swatch,
+                                resolvedColor: ensureAccessibleAccent(
+                                  swatch.color,
+                                  activePresetPalette,
+                                ).accent,
+                                selected:
+                                    controller.customAccent?.toARGB32() ==
+                                    swatch.color.toARGB32(),
+                                onTap: () =>
+                                    controller.setCustomAccent(swatch.color),
+                              ),
+                          ],
+                        ),
+                        if (accentResult != null &&
+                            accentResult.wasAdjusted) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            'Adjusted slightly to maintain >= 3:1 readability on ${controller.preset.label}.',
+                            style: TextStyle(
+                              color: palette.fgMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 22),
+                        Text(
+                          'Layout & effects',
+                          style: TextStyle(
+                            fontFamily: CaskadeTokens.fontDisplay,
+                            color: palette.fg,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        HudPanel(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          child: Column(
+                            children: [
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Compact density',
+                                  style: TextStyle(
+                                    color: palette.fg,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  'Tighter spacing and card padding to show more at once',
+                                  style: TextStyle(
+                                    color: palette.fgMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                value: controller.isCompact,
+                                onChanged: controller.setCompactDensity,
+                              ),
+                              Divider(height: 12, color: palette.border),
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Reduced effects',
+                                  style: TextStyle(
+                                    color: palette.fg,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  'Turns off backdrop grid, glow washes, and HUD corner frames',
+                                  style: TextStyle(
+                                    color: palette.fgMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                value: controller.reduceEffects,
+                                onChanged: controller.setReduceEffects,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ThemePresetCard extends StatelessWidget {
+  const _ThemePresetCard({
+    required this.preset,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final CaskadeThemePreset preset;
+  final bool selected;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final activePalette = CaskadePalette.of(context);
+    final preview = CaskadePalette.forPreset(preset);
+    final borderColor = selected
+        ? (activePalette.isDark
+              ? activePalette.accentAlt
+              : activePalette.accent)
+        : activePalette.borderStrong;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${preset.label} theme',
+      child: Material(
+        color: activePalette.surfaceRaised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(activePalette.radiusPanel),
+          side: BorderSide(color: borderColor, width: selected ? 1.8 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onSelect,
+          hoverColor: activePalette.surfaceHover,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Mini colour preview strip rendered strictly from preset tokens.
+                Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: preview.surfaceBase,
+                    borderRadius: BorderRadius.circular(
+                      preview.radiusCard.clamp(2.0, 10.0),
+                    ),
+                    border: Border.all(color: preview.borderStrong),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: preview.surfaceRaisedSolid,
+                            borderRadius: BorderRadius.circular(
+                              preview.radiusCard.clamp(2.0, 6.0),
+                            ),
+                            border: Border.all(color: preview.border),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            width: 24,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: preview.fg,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: preview.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: preview.accentAlt,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        preset.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: CaskadeTokens.fontDisplay,
+                          color: activePalette.fg,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: activePalette.isDark
+                            ? activePalette.accentAlt
+                            : activePalette.accent,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      preset.isLight
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      size: 12,
+                      color: activePalette.fgSubtle,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      preset.isLight ? 'Light' : 'Dark',
+                      style: CaskadeTheme.monoBadgeStyle.copyWith(
+                        fontSize: 10,
+                        color: activePalette.fgSubtle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  preset.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: activePalette.fgMuted,
+                    fontSize: 11,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeDefaultAccentChip extends StatelessWidget {
+  const _ThemeDefaultAccentChip({
+    required this.accentColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color accentColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    return ChoiceChip(
+      label: const Text('Theme default'),
+      selected: selected,
+      showCheckmark: false,
+      avatar: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: accentColor,
+          shape: BoxShape.circle,
+          border: Border.all(color: palette.borderStrong),
+        ),
+      ),
+      onSelected: (_) => onTap(),
+    );
+  }
+}
+
+class _AccentSwatchButton extends StatelessWidget {
+  const _AccentSwatchButton({
+    required this.swatch,
+    required this.resolvedColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CaskadeAccentSwatch swatch;
+  final Color resolvedColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final checkColor = accessibleForegroundFor(resolvedColor);
+
+    return Tooltip(
+      message: swatch.label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '${swatch.label} accent colour',
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 38,
+            height: 38,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? palette.fg : palette.borderStrong,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: resolvedColor,
+                shape: BoxShape.circle,
+              ),
+              child: selected
+                  ? Icon(Icons.check_rounded, size: 18, color: checkColor)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContrastPill extends StatelessWidget {
+  const _ContrastPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final tone = palette.statusInstalled;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(palette.radiusControl),
+        border: Border.all(color: tone.withValues(alpha: 0.38)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.contrast_rounded, size: 12, color: tone),
+          const SizedBox(width: 4),
+          Text(label, style: CaskadeTheme.monoBadgeStyle.copyWith(color: tone)),
+        ],
+      ),
+    );
+  }
+}

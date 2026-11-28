@@ -16,8 +16,9 @@ class LaunchWaitBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final awaiting = pendingLaunch.awaitingHostConfirmation;
-    final tone = awaiting ? CaskadeTokens.warning : CaskadeTokens.accentAlt;
+    final tone = awaiting ? palette.warning : palette.accentAlt;
     final headline = awaiting
         ? 'Waiting for ${pendingLaunch.instanceName}'
         : 'Starting ${pendingLaunch.gameTitle}…';
@@ -30,9 +31,9 @@ class LaunchWaitBanner extends StatelessWidget {
               'conflict.';
 
     return Material(
-      color: tone.withValues(alpha: 0.14),
+      color: tone.withValues(alpha: palette.isDark ? 0.14 : 0.12),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CaskadeTokens.radiusPanel),
+        borderRadius: BorderRadius.circular(palette.radiusPanel),
         side: BorderSide(color: tone.withValues(alpha: 0.45)),
       ),
       child: Padding(
@@ -78,8 +79,8 @@ class LaunchWaitBanner extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     detail,
-                    style: const TextStyle(
-                      color: CaskadeTokens.fg,
+                    style: TextStyle(
+                      color: palette.fg,
                       fontSize: 12,
                       height: 1.35,
                     ),
