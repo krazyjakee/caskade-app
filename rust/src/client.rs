@@ -3,10 +3,11 @@
 
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 use std::fmt;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use iroh::endpoint::{Connection, Incoming, PortmapperConfig, RecvStream, SendStream, presets};
@@ -14,7 +15,7 @@ use iroh::{Endpoint, EndpointAddr, RelayMode, SecretKey};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tokio::sync::{Notify, broadcast};
+use tokio::sync::{Mutex as AsyncMutex, Notify, broadcast, oneshot};
 
 use crate::keystore::KeystoreVault;
 use crate::lan::{LanDiscovery, NearbyDevice, SERVICE as MDNS_SERVICE};
@@ -23,7 +24,8 @@ use crate::peer_store::{
     PeerMetadataStore, build_endpoint_addr, extract_direct_addrs, normalise_endpoint_id,
 };
 use crate::protocol::{
-    ALPN, CompanionCommand, CompanionEvent, DeviceInfo, MAX_EVENT_BYTES, MAX_OPENING_BYTES, Purpose,
+    ALPN, CompanionCommand, CompanionEvent, DeviceInfo, InstanceState, MAX_EVENT_BYTES,
+    MAX_OPENING_BYTES, Purpose,
 };
 use crate::ticket::{Grant, PairingLink};
 
@@ -253,8 +255,20 @@ impl CompanionClient {
         addr: EndpointAddr,
         grant_out: Grant,
     ) -> Result<ControlSession, ClientError> {
+        self.open_control_with_timeout(addr, grant_out, OPENING_TIMEOUT)
+            .await
+    }
+
+    /// Opens a live bidirectional `Purpose::Control` session with a custom
+    /// opening timeout (used for Wake-on-LAN reachability probes).
+    pub async fn open_control_with_timeout(
+        &self,
+        addr: EndpointAddr,
+        grant_out: Grant,
+        timeout: Duration,
+    ) -> Result<ControlSession, ClientError> {
         let (conn, writer, reader) = self
-            .open_purpose(addr, Purpose::Control, Some(grant_out))
+            .open_purpose_with_timeout(addr, Purpose::Control, Some(grant_out), timeout)
             .await?;
         Ok(ControlSession {
             conn,
@@ -721,6 +735,288 @@ impl ControlSession {
     pub fn close(mut self) {
         self.writer.finish();
         self.conn.close(0u32.into(), b"bye");
+    }
+
+    /// Converts this control session into a multiplexed [`LiveControlSession`]
+    /// that continuously reads asynchronous [`CompanionEvent::State`] pushes
+    /// in the background while reconciling in-flight command replies cleanly.
+    pub fn into_live(
+        self,
+        initial_state: Option<InstanceState>,
+        event_tx: broadcast::Sender<CompanionEvent>,
+    ) -> LiveControlSession {
+        LiveControlSession::from_session(self, initial_state, event_tx)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ExpectedReply {
+    State,
+    GamesOrError,
+    CommandResult,
+}
+
+impl ExpectedReply {
+    fn for_command(command: &CompanionCommand) -> Self {
+        match command {
+            CompanionCommand::GetState => Self::State,
+            CompanionCommand::ListGames { .. } => Self::GamesOrError,
+            CompanionCommand::ToggleFavourite { .. }
+            | CompanionCommand::LaunchGame { .. }
+            | CompanionCommand::StopGame { .. }
+            | CompanionCommand::SetConsoleMode { .. }
+            | CompanionCommand::PadAction { .. }
+            | CompanionCommand::OpenView { .. }
+            | CompanionCommand::SyncNow => Self::CommandResult,
+        }
+    }
+}
+
+struct PendingWaiter {
+    id: u64,
+    expected: ExpectedReply,
+    tx: oneshot::Sender<Result<CompanionEvent, ClientError>>,
+}
+
+/// Multiplexed `Purpose::Control` session with a serialised command writer and
+/// a continuous background reader task.
+///
+/// The background reader never applies an idle read timeout so the session
+/// stays open indefinitely waiting for host pushes (`GameStarted`,
+/// `GameExited`, `AccountChanged`, `core.console`). Every
+/// [`CompanionEvent::State`] push is broadcast immediately to all subscribers
+/// without stealing in-flight `ListGames` or `CommandResult` replies.
+pub struct LiveControlSession {
+    conn: Connection,
+    writer: Arc<AsyncMutex<FrameWriter>>,
+    waiters: Arc<std::sync::Mutex<VecDeque<PendingWaiter>>>,
+    latest_state: Arc<std::sync::Mutex<Option<InstanceState>>>,
+    push_seq: Arc<AtomicU64>,
+    closed: Arc<AtomicBool>,
+    next_waiter_id: AtomicU64,
+    event_tx: broadcast::Sender<CompanionEvent>,
+    reader_task: tokio::task::JoinHandle<()>,
+}
+
+impl LiveControlSession {
+    /// Starts the continuous background reader loop over `session`.
+    pub fn from_session(
+        session: ControlSession,
+        initial_state: Option<InstanceState>,
+        event_tx: broadcast::Sender<CompanionEvent>,
+    ) -> Self {
+        let ControlSession {
+            conn,
+            writer,
+            mut reader,
+        } = session;
+        let writer = Arc::new(AsyncMutex::new(writer));
+        let waiters = Arc::new(std::sync::Mutex::new(VecDeque::<PendingWaiter>::new()));
+        let latest_state = Arc::new(std::sync::Mutex::new(initial_state));
+        let push_seq = Arc::new(AtomicU64::new(0));
+        let closed = Arc::new(AtomicBool::new(false));
+
+        let reader_waiters = Arc::clone(&waiters);
+        let reader_latest = Arc::clone(&latest_state);
+        let reader_seq = Arc::clone(&push_seq);
+        let reader_closed = Arc::clone(&closed);
+        let reader_tx = event_tx.clone();
+
+        let reader_task = tokio::spawn(async move {
+            loop {
+                match reader.read::<CompanionEvent>(MAX_EVENT_BYTES).await {
+                    Ok(CompanionEvent::State(state)) => {
+                        if let Ok(mut guard) = reader_latest.lock() {
+                            *guard = Some(state.clone());
+                        }
+                        let event = CompanionEvent::State(state);
+                        // Route explicit GetState replies directly to the
+                        // waiting command without duplicating them onto the
+                        // unsolicited push stream (prevents stale out-of-order
+                        // replays racing against subsequent commands).
+                        let waiter = reader_waiters.lock().ok().and_then(|mut queue| {
+                            let pos = queue
+                                .iter()
+                                .position(|entry| entry.expected == ExpectedReply::State)?;
+                            queue.remove(pos)
+                        });
+                        if let Some(waiter) = waiter {
+                            let _ = waiter.tx.send(Ok(event));
+                        } else {
+                            reader_seq.fetch_add(1, Ordering::AcqRel);
+                            let _ = reader_tx.send(event);
+                        }
+                    }
+                    Ok(event @ CompanionEvent::Games { .. }) => {
+                        let waiter = reader_waiters.lock().ok().and_then(|mut queue| {
+                            let pos = queue
+                                .iter()
+                                .position(|entry| entry.expected == ExpectedReply::GamesOrError)?;
+                            queue.remove(pos)
+                        });
+                        if let Some(waiter) = waiter {
+                            let _ = waiter.tx.send(Ok(event));
+                        }
+                    }
+                    Ok(event @ CompanionEvent::CommandResult { ok, .. }) => {
+                        let waiter = reader_waiters.lock().ok().and_then(|mut queue| {
+                            let pos = if ok {
+                                queue.iter().position(|entry| {
+                                    entry.expected == ExpectedReply::CommandResult
+                                })?
+                            } else {
+                                // A host refusal/error applies to the earliest in-flight
+                                // command (host processes commands in FIFO order).
+                                if queue.is_empty() {
+                                    return None;
+                                }
+                                0
+                            };
+                            queue.remove(pos)
+                        });
+                        if let Some(waiter) = waiter {
+                            let _ = waiter.tx.send(Ok(event));
+                        }
+                    }
+                    Err(error) => {
+                        reader_closed.store(true, Ordering::Release);
+                        let reason = match error {
+                            ClientError::Malformed => "malformed event frame".to_owned(),
+                            ClientError::Transport(msg) if !msg.is_empty() => msg,
+                            _ => "connection closed".to_owned(),
+                        };
+                        drain_waiters_with_error(&reader_waiters, &reason);
+                        break;
+                    }
+                }
+            }
+        });
+
+        Self {
+            conn,
+            writer,
+            waiters,
+            latest_state,
+            push_seq,
+            closed,
+            next_waiter_id: AtomicU64::new(1),
+            event_tx,
+            reader_task,
+        }
+    }
+
+    /// Returns whether the underlying stream has closed.
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
+    }
+
+    /// Returns the number of live [`CompanionEvent::State`] frames received
+    /// after session startup.
+    pub fn push_seq(&self) -> u64 {
+        self.push_seq.load(Ordering::Acquire)
+    }
+
+    /// Returns the most recently observed [`InstanceState`], if any.
+    pub fn latest_state(&self) -> Option<InstanceState> {
+        self.latest_state
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+    }
+
+    /// Subscribes to live [`CompanionEvent::State`] pushes emitted by the host.
+    pub fn subscribe_events(&self) -> broadcast::Receiver<CompanionEvent> {
+        self.event_tx.subscribe()
+    }
+
+    /// Sends `command` and waits for its matched reply with [`COMMAND_TIMEOUT`]
+    /// while asynchronous [`CompanionEvent::State`] pushes continue flowing.
+    pub async fn request(&self, command: &CompanionCommand) -> Result<CompanionEvent, ClientError> {
+        self.request_with_timeout(command, COMMAND_TIMEOUT).await
+    }
+
+    /// Sends `command` and waits for its matched reply up to `timeout`.
+    pub async fn request_with_timeout(
+        &self,
+        command: &CompanionCommand,
+        timeout: Duration,
+    ) -> Result<CompanionEvent, ClientError> {
+        if self.is_closed() {
+            return Err(ClientError::Transport("connection closed".into()));
+        }
+
+        let expected = ExpectedReply::for_command(command);
+        let waiter_id = self.next_waiter_id.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = oneshot::channel();
+
+        {
+            let mut writer = self.writer.lock().await;
+            if self.is_closed() {
+                return Err(ClientError::Transport("connection closed".into()));
+            }
+            if let Ok(mut queue) = self.waiters.lock() {
+                queue.push_back(PendingWaiter {
+                    id: waiter_id,
+                    expected,
+                    tx,
+                });
+            }
+            let write_res = tokio::time::timeout(timeout, writer.write(command)).await;
+            match write_res {
+                Ok(Ok(())) => {}
+                Ok(Err(err)) => {
+                    remove_waiter_by_id(&self.waiters, waiter_id);
+                    self.closed.store(true, Ordering::Release);
+                    drain_waiters_with_error(&self.waiters, "connection closed");
+                    return Err(err);
+                }
+                Err(_) => {
+                    remove_waiter_by_id(&self.waiters, waiter_id);
+                    return Err(ClientError::TimedOut);
+                }
+            }
+        }
+
+        match tokio::time::timeout(timeout, rx).await {
+            Ok(Ok(result)) => result,
+            Ok(Err(_)) => Err(ClientError::Transport("connection closed".into())),
+            Err(_) => {
+                remove_waiter_by_id(&self.waiters, waiter_id);
+                Err(ClientError::TimedOut)
+            }
+        }
+    }
+
+    /// Closes the live session and fails any pending waiters cleanly.
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        self.reader_task.abort();
+        self.conn.close(CLOSE_DONE.into(), CLOSE_DONE_REASON);
+        drain_waiters_with_error(&self.waiters, "connection closed");
+    }
+}
+
+impl Drop for LiveControlSession {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+fn remove_waiter_by_id(waiters: &std::sync::Mutex<VecDeque<PendingWaiter>>, id: u64) {
+    if let Ok(mut queue) = waiters.lock()
+        && let Some(pos) = queue.iter().position(|entry| entry.id == id)
+    {
+        queue.remove(pos);
+    }
+}
+
+fn drain_waiters_with_error(waiters: &std::sync::Mutex<VecDeque<PendingWaiter>>, reason: &str) {
+    if let Ok(mut queue) = waiters.lock() {
+        while let Some(waiter) = queue.pop_front() {
+            let _ = waiter
+                .tx
+                .send(Err(ClientError::Transport(reason.to_owned())));
+        }
     }
 }
 
@@ -1659,5 +1955,291 @@ mod tests {
         let _ = accept_task.await;
         paired_peer_ep.shutdown().await;
         stranger_ep.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn live_control_session_delivers_async_state_pushes_alongside_in_flight_commands() {
+        use crate::protocol::{CompanionGame, CompanionGameStatus};
+
+        let grant = Grant::generate();
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_address_lookup()
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .alpns(vec![ALPN.to_vec()])
+            .bind_addr(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let host_addr = host.addr();
+
+        let host_task = tokio::spawn(async move {
+            let incoming = host.accept().await.unwrap();
+            let conn = incoming.await.unwrap();
+            let (send, recv) = conn.accept_bi().await.unwrap();
+            let mut writer = FrameWriter::new(send);
+            let mut reader = FrameReader::new(recv);
+
+            let offer: Offer = reader.read(MAX_OPENING_BYTES).await.unwrap();
+            assert_eq!(offer.purpose, Purpose::Control);
+            assert_eq!(offer.grant, Some(grant));
+            writer.write_raw(ACCEPTED_LINE).await.unwrap();
+
+            // 1. Send initial state.
+            writer
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Living room TV".into(),
+                    active_account: Some("Alex".into()),
+                    console_mode: true,
+                    running_game_id: None,
+                    running_game_title: None,
+                    running_session_id: None,
+                }))
+                .await
+                .unwrap();
+
+            // 2. Receive ListGames, push an unsolicited State BEFORE replying with Games!
+            let cmd1: CompanionCommand = reader.read(4096).await.unwrap();
+            assert!(matches!(cmd1, CompanionCommand::ListGames { .. }));
+
+            writer
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Living room TV".into(),
+                    active_account: Some("Alex".into()),
+                    console_mode: true,
+                    running_game_id: Some("celeste".into()),
+                    running_game_title: Some("Celeste".into()),
+                    running_session_id: Some("sess-42".into()),
+                }))
+                .await
+                .unwrap();
+
+            writer
+                .write(&CompanionEvent::Games {
+                    games: vec![CompanionGame {
+                        id: "celeste".into(),
+                        title: "Celeste".into(),
+                        platform: "PC".into(),
+                        source: "GOG".into(),
+                        status: CompanionGameStatus::Installed,
+                        playtime_ms: 60_000,
+                        favorite: true,
+                        last_played_at_ms: None,
+                        release_date: Some("2018-01-25".into()),
+                        genres: vec!["Platformer".into()],
+                        description: "Climb Celeste Mountain.".into(),
+                    }],
+                    total: 1,
+                })
+                .await
+                .unwrap();
+
+            // 3. Receive PadAction, push GameExited State BEFORE replying CommandResult!
+            let cmd2: CompanionCommand = reader.read(4096).await.unwrap();
+            assert_eq!(
+                cmd2,
+                CompanionCommand::PadAction {
+                    action: "guide".into(),
+                }
+            );
+            writer
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Living room TV".into(),
+                    active_account: Some("Sam".into()),
+                    console_mode: false,
+                    running_game_id: None,
+                    running_game_title: None,
+                    running_session_id: None,
+                }))
+                .await
+                .unwrap();
+            writer
+                .write(&CompanionEvent::CommandResult {
+                    ok: true,
+                    message: None,
+                })
+                .await
+                .unwrap();
+
+            // 4. Receive GetState and reply with current State.
+            let cmd3: CompanionCommand = reader.read(4096).await.unwrap();
+            assert_eq!(cmd3, CompanionCommand::GetState);
+            writer
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Living room TV".into(),
+                    active_account: Some("Sam".into()),
+                    console_mode: false,
+                    running_game_id: None,
+                    running_game_title: None,
+                    running_session_id: None,
+                }))
+                .await
+                .unwrap();
+
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            host.close().await;
+        });
+
+        let client = CompanionClient::bind_loopback(
+            SecretKey::generate(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Handheld,
+                os: DeviceOs::Linux,
+            },
+        )
+        .await
+        .unwrap();
+
+        let mut raw_session = client.open_control(host_addr, grant).await.unwrap();
+        let initial = match raw_session.next_event().await.unwrap() {
+            CompanionEvent::State(s) => s,
+            other => panic!("expected initial state, got {other:?}"),
+        };
+        assert!(initial.running_game_id.is_none());
+
+        let (event_tx, _) = broadcast::channel(32);
+        let live = raw_session.into_live(Some(initial), event_tx);
+        let mut push_rx = live.subscribe_events();
+
+        // In-flight ListGames receives Games cleanly while async GameStarted push arrives on push_rx.
+        let games_reply = live
+            .request(&CompanionCommand::ListGames {
+                offset: 0,
+                limit: 50,
+            })
+            .await
+            .unwrap();
+        match games_reply {
+            CompanionEvent::Games { games, total } => {
+                assert_eq!(total, 1);
+                assert_eq!(games[0].id, "celeste");
+            }
+            other => panic!("expected Games reply, got {other:?}"),
+        }
+
+        let push1 = tokio::time::timeout(Duration::from_millis(500), push_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match push1 {
+            CompanionEvent::State(state) => {
+                assert_eq!(state.running_game_id.as_deref(), Some("celeste"));
+                assert_eq!(state.running_game_title.as_deref(), Some("Celeste"));
+            }
+            other => panic!("expected State push, got {other:?}"),
+        }
+
+        // In-flight PadAction receives CommandResult cleanly while async GameExited + AccountChanged push arrives.
+        let pad_reply = live
+            .request(&CompanionCommand::PadAction {
+                action: "guide".into(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            pad_reply,
+            CompanionEvent::CommandResult {
+                ok: true,
+                message: None,
+            }
+        );
+
+        let push2 = tokio::time::timeout(Duration::from_millis(500), push_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match push2 {
+            CompanionEvent::State(state) => {
+                assert!(state.running_game_id.is_none());
+                assert_eq!(state.active_account.as_deref(), Some("Sam"));
+                assert!(!state.console_mode);
+            }
+            other => panic!("expected State push, got {other:?}"),
+        }
+
+        // Explicit GetState satisfies its waiter cleanly without duplicating an unsolicited push.
+        let state_reply = live.request(&CompanionCommand::GetState).await.unwrap();
+        assert!(matches!(state_reply, CompanionEvent::State(_)));
+        assert!(push_rx.try_recv().is_err());
+
+        live.close();
+        client.shutdown().await;
+        host_task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn live_control_session_fails_pending_waiters_when_host_closes_stream() {
+        let grant = Grant::generate();
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_address_lookup()
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .alpns(vec![ALPN.to_vec()])
+            .bind_addr(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let host_addr = host.addr();
+
+        let host_task = tokio::spawn(async move {
+            let incoming = host.accept().await.unwrap();
+            let conn = incoming.await.unwrap();
+            let (send, recv) = conn.accept_bi().await.unwrap();
+            let mut writer = FrameWriter::new(send);
+            let mut reader = FrameReader::new(recv);
+            let _offer: Offer = reader.read(MAX_OPENING_BYTES).await.unwrap();
+            writer.write_raw(ACCEPTED_LINE).await.unwrap();
+            writer
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Den PC".into(),
+                    active_account: None,
+                    console_mode: false,
+                    running_game_id: None,
+                    running_game_title: None,
+                    running_session_id: None,
+                }))
+                .await
+                .unwrap();
+            // Read command then drop connection without replying.
+            let _cmd: CompanionCommand = reader.read(4096).await.unwrap();
+            writer.finish();
+            conn.close(CLOSE_DONE.into(), CLOSE_DONE_REASON);
+            host.close().await;
+        });
+
+        let client = CompanionClient::bind_loopback(
+            SecretKey::generate(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Handheld,
+                os: DeviceOs::Linux,
+            },
+        )
+        .await
+        .unwrap();
+
+        let mut raw_session = client.open_control(host_addr, grant).await.unwrap();
+        let initial = match raw_session.next_event().await.unwrap() {
+            CompanionEvent::State(s) => s,
+            other => panic!("expected initial state, got {other:?}"),
+        };
+        let (event_tx, _) = broadcast::channel(8);
+        let live = raw_session.into_live(Some(initial), event_tx);
+
+        let err = live
+            .request(&CompanionCommand::SyncNow)
+            .await
+            .expect_err("closed stream must fail in-flight waiter");
+        assert!(matches!(err, ClientError::Transport(_)));
+        assert!(live.is_closed());
+
+        live.close();
+        client.shutdown().await;
+        host_task.await.unwrap();
     }
 }

@@ -9,7 +9,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'protocol.dart';
 part 'api.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `summary_from_peer`
+// These functions are ignored because they are not marked as `pub`: `control_channel`, `dial_live_control`, `ensure_live_control`, `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `resolved_peer_addr`, `summary_from_peer`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoadedVaultState`, `PendingCodePairing`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `open_control`, `paired_peer`
@@ -110,6 +110,9 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// and cleans up internal state without storing any peer credentials.
   Future<void> cancelCodePairing({required String endpointId});
 
+  /// Cancels an in-flight Wake-on-LAN attempt for `endpoint_id`, if any.
+  Future<void> cancelWakePeer({required String endpointId});
+
   /// Confirms the displayed 6-digit code and waits for mutual confirmation
   /// from the desktop Caskade instance within the 120-second decision window.
   ///
@@ -118,12 +121,27 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// redacted [`PairedPeerSummary`] is returned to Dart.
   Future<PairedPeerSummary> confirmCodePairing({required String endpointId});
 
+  /// Opens (or reuses) a live multiplexed `Purpose::Control` session to
+  /// `endpoint_id`, starts the continuous background reader loop for live
+  /// [`CompanionEvent::State`] pushes, and returns the host's current
+  /// [`InstanceState`].
+  Future<InstanceState> connectControl({required String endpointId});
+
+  /// Closes any active `Purpose::Control` session to `endpoint_id`.
+  Future<void> disconnectControl({required String endpointId});
+
   /// Returns the public `iroh` endpoint ID for this companion client.
   String endpointId();
 
   /// Forgets a paired peer, removing its grants from memory and from the
   /// encrypted keystore if backed by one.
   Future<bool> forgetPeer({required String endpointId});
+
+  /// Immediately removes local grants and metadata for `endpoint_id`, closes
+  /// any active control session, and sends `Purpose::Forget` to the peer
+  /// (queuing an encrypted retry if backed by a keystore and currently
+  /// offline).
+  Future<void> forgetPeerAndNotify({required String endpointId});
 
   /// Returns all Caskade instances currently announcing themselves on the
   /// local network over mDNS (`_caskade._udp`).
@@ -141,8 +159,16 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// companion handle. Grants remain strictly inside Rust / encrypted storage.
   Future<List<PairedPeerSummary>> pairedPeers();
 
-  /// Gracefully cancels any in-flight pairings and shuts down the underlying
-  /// `iroh` endpoint.
+  /// Sends a [`CompanionCommand`] over the live `Purpose::Control` session
+  /// for `endpoint_id` (auto-connecting if needed) and awaits its matched
+  /// reply while asynchronous [`CompanionEvent::State`] pushes keep flowing.
+  Future<CompanionEvent> sendControlCommand({
+    required String endpointId,
+    required CompanionCommand command,
+  });
+
+  /// Gracefully cancels any in-flight pairings, closes active control
+  /// sessions, and shuts down the underlying `iroh` endpoint.
   Future<void> shutdown();
 
   /// Initiates a 6-digit nonce-committed code pairing session over
@@ -157,9 +183,57 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
     required List<String> directAddrs,
   });
 
+  /// Streams live [`CompanionEvent::State`] pushes received on the open
+  /// `Purpose::Control` session for `endpoint_id` directly into Dart until
+  /// shutdown or cancellation.
+  Stream<CompanionEvent> subscribeControlEvents({required String endpointId});
+
+  /// Streams endpoint IDs of paired instances that ended pairing remotely
+  /// via an incoming authenticated `Purpose::Forget` session.
+  Stream<String> subscribeForgottenPeers();
+
   /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
   /// this client shuts down or the Dart listener cancels.
   Stream<NearbyEventDto> subscribeNearbyInstances();
+
+  /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
+  /// until the Caskade instance becomes reachable (`Ok(true)`), the attempt
+  /// is cancelled (`Ok(false)`), or the timeout expires (`Err(...)`).
+  Future<bool> wakePeer({
+    required String endpointId,
+    required List<String> macs,
+  });
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LoopbackMockHostHandle>>
+abstract class LoopbackMockHostHandle implements RustOpaqueInterface {
+  String endpointId();
+
+  String pairingLink();
+
+  /// Pushes an unsolicited [`CompanionEvent::State`] update immediately to
+  /// all connected `Purpose::Control` sessions.
+  Future<void> pushState({required InstanceState state});
+
+  /// Returns the compact JSON wire strings of all commands received so far.
+  Future<List<String>> recordedCommands();
+
+  /// Configures the next received control command to reply with
+  /// `CommandResult { ok: false, message }`.
+  Future<void> setNextRefusal({String? message});
+
+  /// Shuts down the loopback mock host endpoint cleanly.
+  Future<void> shutdown();
+
+  /// Spawns a loopback-only mock Caskade host initialised with
+  /// `initial_state` and `games`.
+  static Future<LoopbackMockHostHandle> spawn({
+    required InstanceState initialState,
+    required List<CompanionGame> games,
+  }) => CaskadeCompanionBridge.instance.api.crateApiLoopbackMockHostHandleSpawn(
+    initialState: initialState,
+    games: games,
+  );
 }
 
 /// Redacted summary of an in-flight 6-digit code pairing session safe to cross

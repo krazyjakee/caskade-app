@@ -32,6 +32,85 @@ sealed class CompanionCommand with _$CompanionCommand {
   const factory CompanionCommand.syncNow() = CompanionCommand_SyncNow;
 }
 
+@freezed
+sealed class CompanionEvent with _$CompanionEvent {
+  const CompanionEvent._();
+
+  const factory CompanionEvent.state(InstanceState field0) =
+      CompanionEvent_State;
+  const factory CompanionEvent.games({
+    required List<CompanionGame> games,
+    required BigInt total,
+  }) = CompanionEvent_Games;
+  const factory CompanionEvent.commandResult({
+    required bool ok,
+    String? message,
+  }) = CompanionEvent_CommandResult;
+}
+
+/// Compact library summary returned by `ListGames`.
+class CompanionGame {
+  final String id;
+  final String title;
+  final String platform;
+  final String source;
+  final CompanionGameStatus status;
+  final BigInt playtimeMs;
+  final bool favorite;
+  final PlatformInt64? lastPlayedAtMs;
+  final String? releaseDate;
+  final List<String> genres;
+  final String description;
+
+  const CompanionGame({
+    required this.id,
+    required this.title,
+    required this.platform,
+    required this.source,
+    required this.status,
+    required this.playtimeMs,
+    required this.favorite,
+    this.lastPlayedAtMs,
+    this.releaseDate,
+    required this.genres,
+    required this.description,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      platform.hashCode ^
+      source.hashCode ^
+      status.hashCode ^
+      playtimeMs.hashCode ^
+      favorite.hashCode ^
+      lastPlayedAtMs.hashCode ^
+      releaseDate.hashCode ^
+      genres.hashCode ^
+      description.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CompanionGame &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          platform == other.platform &&
+          source == other.source &&
+          status == other.status &&
+          playtimeMs == other.playtimeMs &&
+          favorite == other.favorite &&
+          lastPlayedAtMs == other.lastPlayedAtMs &&
+          releaseDate == other.releaseDate &&
+          genres == other.genres &&
+          description == other.description;
+}
+
+/// Availability status of a game on the host instance.
+enum CompanionGameStatus { installed, available, emulated, missing }
+
 /// Device announcement payload exchanged during pairing.
 class DeviceInfo {
   final String name;

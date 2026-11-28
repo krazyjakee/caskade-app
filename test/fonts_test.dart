@@ -7,6 +7,7 @@ import 'package:caskade_app/models/device.dart';
 import 'package:caskade_app/models/game.dart';
 import 'package:caskade_app/theme/caskade_theme.dart';
 import 'package:caskade_app/theme/caskade_tokens.dart';
+import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:caskade_app/widgets/pairing_sheet.dart';
 import 'package:caskade_app/widgets/status_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -470,7 +471,9 @@ void main() {
     testWidgets(
       'Home renders display headings in Oxanium and body copy in Inter',
       (tester) async {
-        await tester.pumpWidget(const CaskadeApp());
+        await tester.pumpWidget(
+          CaskadeApp(transport: DemoCompanionTransport()),
+        );
         await tester.pumpAndSettle();
 
         expect(

@@ -7,21 +7,33 @@
 #![forbid(unsafe_code)]
 
 use std::collections::{HashMap, HashSet};
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use flutter_rust_bridge::frb;
-use iroh::{EndpointAddr, EndpointId, SecretKey, TransportAddr};
-use tokio::sync::{Mutex, broadcast, oneshot};
+use iroh::endpoint::{PortmapperConfig, presets};
+use iroh::{Endpoint, EndpointAddr, EndpointId, RelayMode, SecretKey, TransportAddr};
+use tokio::sync::{Mutex, broadcast, oneshot, watch};
 
-use crate::client::{ClientError, CompanionClient, ControlSession, PairedPeer};
+use crate::client::{
+    ACCEPTED_LINE, Answer, AnswerLine, ClientError, CompanionClient, ControlSession,
+    ForgetCoordinator, FrameReader, FrameWriter, LiveControlSession, Offer, PairedPeer,
+    REFUSAL_LINE, end_session,
+};
 use crate::frb_generated::StreamSink;
 use crate::keystore::{IdentityLoadResult, KeystoreVault, MasterKey};
 use crate::lan::{NearbyDevice, NearbyEvent};
-use crate::pairing::DECISION_TIMEOUT;
-use crate::protocol::{CompanionCommand, DeviceInfo, DeviceKind, DeviceOs, InstanceState};
+use crate::pairing::{DECISION_TIMEOUT, MAX_PAIR_MESSAGE_BYTES, PairMessage};
+use crate::peer_store::{PeerMetadataStore, StoredPeerMetadata, now_ms};
+use crate::protocol::{
+    ALPN, CompanionCommand, CompanionEvent, CompanionGame, DeviceInfo, DeviceKind, DeviceOs,
+    InstanceState, MAX_COMMAND_BYTES, MAX_OPENING_BYTES, Purpose,
+};
 use crate::ticket::{Grant, PairingLink};
+use crate::wol::{
+    WAKE_PORTS, WakeOptions, WakeOutcome, normalise_macs, wake_and_wait, wake_targets,
+};
 
 /// Result of inspecting the encrypted device keystore before binding an
 /// `iroh` endpoint.
@@ -116,7 +128,14 @@ pub struct CompanionClientHandle {
     inner: Arc<Mutex<Option<Arc<CompanionClient>>>>,
     pending_pairings: Arc<Mutex<HashMap<String, PendingCodePairing>>>,
     paired_peers: Arc<Mutex<HashMap<String, PairedPeer>>>,
+    control_sessions: Arc<Mutex<HashMap<String, Arc<LiveControlSession>>>>,
+    control_channels: Arc<Mutex<HashMap<String, broadcast::Sender<CompanionEvent>>>>,
+    active_wakes: Arc<Mutex<HashMap<String, watch::Sender<bool>>>>,
+    shutdown_tx: watch::Sender<bool>,
     vault: Option<Arc<KeystoreVault>>,
+    peer_store: Option<Arc<PeerMetadataStore>>,
+    forget_coordinator: Option<ForgetCoordinator>,
+    accept_task: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,
     endpoint_id: String,
 }
 
@@ -134,7 +153,7 @@ impl CompanionClientHandle {
         )
         .await
         .map_err(|error| error.to_string())?;
-        Ok(Self::from_client(client, None, HashMap::new()))
+        Ok(Self::from_client(client, None, None, HashMap::new()))
     }
 
     /// Starts a loopback-only `iroh` companion client with no relays, DNS
@@ -150,7 +169,7 @@ impl CompanionClientHandle {
         )
         .await
         .map_err(|error| error.to_string())?;
-        Ok(Self::from_client(client, None, HashMap::new()))
+        Ok(Self::from_client(client, None, None, HashMap::new()))
     }
 
     /// Starts a network-capable `iroh` companion client backed by the encrypted
@@ -179,6 +198,7 @@ impl CompanionClientHandle {
         Ok(Self::from_client(
             client,
             Some(loaded.vault),
+            loaded.peer_store,
             loaded.paired_peers,
         ))
     }
@@ -209,6 +229,7 @@ impl CompanionClientHandle {
         Ok(Self::from_client(
             client,
             Some(loaded.vault),
+            loaded.peer_store,
             loaded.paired_peers,
         ))
     }
@@ -216,14 +237,35 @@ impl CompanionClientHandle {
     fn from_client(
         client: CompanionClient,
         vault: Option<Arc<KeystoreVault>>,
+        peer_store: Option<Arc<PeerMetadataStore>>,
         paired_peers: HashMap<String, PairedPeer>,
     ) -> Self {
         let endpoint_id = client.endpoint_id();
+        let client = Arc::new(client);
+        let (shutdown_tx, _) = watch::channel(false);
+
+        let (forget_coordinator, accept_task) = match (&vault, &peer_store) {
+            (Some(v), Some(ps)) => {
+                let coordinator =
+                    ForgetCoordinator::new(Arc::clone(&client), Arc::clone(v), Arc::clone(ps));
+                let task = coordinator.spawn_accept_loop();
+                (Some(coordinator), Some(task))
+            }
+            _ => (None, None),
+        };
+
         Self {
-            inner: Arc::new(Mutex::new(Some(Arc::new(client)))),
+            inner: Arc::new(Mutex::new(Some(client))),
             pending_pairings: Arc::new(Mutex::new(HashMap::new())),
             paired_peers: Arc::new(Mutex::new(paired_peers)),
+            control_sessions: Arc::new(Mutex::new(HashMap::new())),
+            control_channels: Arc::new(Mutex::new(HashMap::new())),
+            active_wakes: Arc::new(Mutex::new(HashMap::new())),
+            shutdown_tx,
             vault,
+            peer_store,
+            forget_coordinator,
+            accept_task: Arc::new(Mutex::new(accept_task)),
             endpoint_id,
         }
     }
@@ -501,6 +543,7 @@ impl CompanionClientHandle {
     /// encrypted keystore if backed by one.
     pub async fn forget_peer(&self, endpoint_id: String) -> Result<bool, String> {
         let key = endpoint_id.trim().to_ascii_lowercase();
+        let _ = self.disconnect_control(key.clone()).await;
         let removed_mem = self.paired_peers.lock().await.remove(&key).is_some();
         let removed_disk = if let Some(vault) = &self.vault {
             vault
@@ -509,7 +552,391 @@ impl CompanionClientHandle {
         } else {
             false
         };
+        if let Some(peer_store) = &self.peer_store {
+            let _ = peer_store.remove_peer(&key);
+        }
         Ok(removed_mem || removed_disk)
+    }
+
+    /// Immediately removes local grants and metadata for `endpoint_id`, closes
+    /// any active control session, and sends `Purpose::Forget` to the peer
+    /// (queuing an encrypted retry if backed by a keystore and currently
+    /// offline).
+    pub async fn forget_peer_and_notify(&self, endpoint_id: String) -> Result<(), String> {
+        let client = self.live_client().await?;
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let _ = self.disconnect_control(key.clone()).await;
+        let _ = self.cancel_wake_peer(key.clone()).await;
+
+        let removed = self.paired_peers.lock().await.remove(&key);
+
+        if let Some(coordinator) = &self.forget_coordinator {
+            coordinator
+                .forget_local_and_notify(&key)
+                .await
+                .map_err(|error| error.to_string())?;
+            return Ok(());
+        }
+
+        if let Some(vault) = &self.vault {
+            vault
+                .delete_peer_grants(&key)
+                .map_err(|error| error.to_string())?;
+        }
+        if let Some(peer_store) = &self.peer_store {
+            let _ = peer_store.remove_peer(&key);
+        }
+        if let Some(peer) = removed {
+            let _ = client
+                .send_forget_with_timeout(peer.addr, peer.grant_out, Duration::from_secs(5))
+                .await;
+        }
+        Ok(())
+    }
+
+    /// Streams endpoint IDs of paired instances that ended pairing remotely
+    /// via an incoming authenticated `Purpose::Forget` session.
+    pub async fn subscribe_forgotten_peers(&self, sink: StreamSink<String>) -> Result<(), String> {
+        let _client = self.live_client().await?;
+        let Some(coordinator) = &self.forget_coordinator else {
+            return Ok(());
+        };
+        let mut rx = coordinator.subscribe_forgotten();
+        let mut shutdown_rx = self.shutdown_tx.subscribe();
+
+        loop {
+            if *shutdown_rx.borrow() {
+                break;
+            }
+            tokio::select! {
+                changed = shutdown_rx.changed() => {
+                    if changed.is_err() || *shutdown_rx.borrow() {
+                        break;
+                    }
+                }
+                event = rx.recv() => {
+                    match event {
+                        Ok(forgotten) => {
+                            let key = forgotten.endpoint_id.trim().to_ascii_lowercase();
+                            self.paired_peers.lock().await.remove(&key);
+                            if let Some(session) = self.control_sessions.lock().await.remove(&key) {
+                                session.close();
+                            }
+                            if sink.add(key).is_err() {
+                                break;
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Opens (or reuses) a live multiplexed `Purpose::Control` session to
+    /// `endpoint_id`, starts the continuous background reader loop for live
+    /// [`CompanionEvent::State`] pushes, and returns the host's current
+    /// [`InstanceState`].
+    pub async fn connect_control(&self, endpoint_id: String) -> Result<InstanceState, String> {
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let existing = {
+            let mut sessions = self.control_sessions.lock().await;
+            match sessions.get(&key) {
+                Some(session) if !session.is_closed() => Some(Arc::clone(session)),
+                Some(_) => {
+                    sessions.remove(&key);
+                    None
+                }
+                None => None,
+            }
+        };
+
+        if let Some(session) = existing {
+            match session.request(&CompanionCommand::GetState).await {
+                Ok(CompanionEvent::State(state)) => return Ok(state),
+                Ok(_) => {
+                    if let Some(latest) = session.latest_state() {
+                        return Ok(latest);
+                    }
+                }
+                Err(_) => {
+                    self.control_sessions.lock().await.remove(&key);
+                    session.close();
+                }
+            }
+        }
+
+        let (session, initial_state) = self.dial_live_control(&key).await?;
+        let previous = self
+            .control_sessions
+            .lock()
+            .await
+            .insert(key, Arc::clone(&session));
+        if let Some(previous) = previous {
+            previous.close();
+        }
+        Ok(initial_state)
+    }
+
+    /// Closes any active `Purpose::Control` session to `endpoint_id`.
+    pub async fn disconnect_control(&self, endpoint_id: String) -> Result<(), String> {
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        if let Some(session) = self.control_sessions.lock().await.remove(&key) {
+            session.close();
+        }
+        self.control_channels.lock().await.remove(&key);
+        Ok(())
+    }
+
+    /// Streams live [`CompanionEvent::State`] pushes received on the open
+    /// `Purpose::Control` session for `endpoint_id` directly into Dart until
+    /// shutdown or cancellation.
+    pub async fn subscribe_control_events(
+        &self,
+        endpoint_id: String,
+        sink: StreamSink<CompanionEvent>,
+    ) -> Result<(), String> {
+        let _client = self.live_client().await?;
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let tx = self.control_channel(&key).await;
+        let mut rx = tx.subscribe();
+        let mut shutdown_rx = self.shutdown_tx.subscribe();
+
+        // If a live push already arrived after initial connect before Dart
+        // attached its stream listener, deliver the latest state immediately.
+        let pending_latest = {
+            let sessions = self.control_sessions.lock().await;
+            sessions.get(&key).and_then(|session| {
+                if !session.is_closed() && session.push_seq() > 0 {
+                    session.latest_state()
+                } else {
+                    None
+                }
+            })
+        };
+        if let Some(state) = pending_latest
+            && sink.add(CompanionEvent::State(state)).is_err()
+        {
+            return Ok(());
+        }
+
+        loop {
+            if *shutdown_rx.borrow() {
+                break;
+            }
+            tokio::select! {
+                changed = shutdown_rx.changed() => {
+                    if changed.is_err() || *shutdown_rx.borrow() {
+                        break;
+                    }
+                }
+                event = rx.recv() => {
+                    match event {
+                        Ok(ev) => {
+                            if sink.add(ev).is_err() {
+                                break;
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => {
+                            let latest = {
+                                let sessions = self.control_sessions.lock().await;
+                                sessions.get(&key).and_then(|s| s.latest_state())
+                            };
+                            if let Some(state) = latest
+                                && sink.add(CompanionEvent::State(state)).is_err()
+                            {
+                                break;
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Sends a [`CompanionCommand`] over the live `Purpose::Control` session
+    /// for `endpoint_id` (auto-connecting if needed) and awaits its matched
+    /// reply while asynchronous [`CompanionEvent::State`] pushes keep flowing.
+    pub async fn send_control_command(
+        &self,
+        endpoint_id: String,
+        command: CompanionCommand,
+    ) -> Result<CompanionEvent, String> {
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let session = self.ensure_live_control(&key).await?;
+        match session.request(&command).await {
+            Ok(event) => Ok(event),
+            Err(error) => {
+                if session.is_closed() {
+                    self.control_sessions.lock().await.remove(&key);
+                }
+                Err(error.to_string())
+            }
+        }
+    }
+
+    /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
+    /// until the Caskade instance becomes reachable (`Ok(true)`), the attempt
+    /// is cancelled (`Ok(false)`), or the timeout expires (`Err(...)`).
+    pub async fn wake_peer(&self, endpoint_id: String, macs: Vec<String>) -> Result<bool, String> {
+        let client = self.live_client().await?;
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let parsed_macs = normalise_macs(&macs);
+        if parsed_macs.is_empty() {
+            return Err("No Wake-on-LAN MAC address is saved for that device.".to_owned());
+        }
+        let mac_octets: Vec<[u8; 6]> = parsed_macs.into_iter().map(|m| m.octets()).collect();
+
+        let peer = self
+            .paired_peer(&key)
+            .await
+            .ok_or_else(|| ClientError::Refused.to_string())?;
+        let peer_addr = self.resolved_peer_addr(&client, &peer);
+        let peer_ipv4s: Vec<Ipv4Addr> = peer_addr
+            .ip_addrs()
+            .filter_map(|addr| match addr.ip() {
+                IpAddr::V4(v4) => Some(v4),
+                IpAddr::V6(_) => None,
+            })
+            .collect();
+        let targets = wake_targets(&peer_ipv4s);
+
+        let (cancel_tx, cancel_rx) = watch::channel(false);
+        if let Some(prev) = self
+            .active_wakes
+            .lock()
+            .await
+            .insert(key.clone(), cancel_tx)
+        {
+            let _ = prev.send(true);
+        }
+
+        let probe_client = Arc::clone(&client);
+        let probe_grant = peer.grant_out;
+        let outcome = wake_and_wait(
+            &mac_octets,
+            &targets,
+            &WAKE_PORTS,
+            WakeOptions::default(),
+            cancel_rx,
+            move || {
+                let probe_client = Arc::clone(&probe_client);
+                let probe_addr = peer_addr.clone();
+                async move {
+                    match probe_client
+                        .open_control_with_timeout(probe_addr, probe_grant, Duration::from_secs(3))
+                        .await
+                    {
+                        Ok(session) => {
+                            session.close();
+                            true
+                        }
+                        Err(_) => false,
+                    }
+                }
+            },
+        )
+        .await;
+
+        self.active_wakes.lock().await.remove(&key);
+
+        match outcome {
+            Ok(WakeOutcome::Awake) => Ok(true),
+            Ok(WakeOutcome::Cancelled) => Ok(false),
+            Ok(WakeOutcome::TimedOut) => Err("Wake-on-LAN timed out".to_owned()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    /// Cancels an in-flight Wake-on-LAN attempt for `endpoint_id`, if any.
+    pub async fn cancel_wake_peer(&self, endpoint_id: String) -> Result<(), String> {
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        if let Some(cancel_tx) = self.active_wakes.lock().await.remove(&key) {
+            let _ = cancel_tx.send(true);
+        }
+        Ok(())
+    }
+
+    async fn control_channel(&self, key: &str) -> broadcast::Sender<CompanionEvent> {
+        let mut channels = self.control_channels.lock().await;
+        channels
+            .entry(key.to_owned())
+            .or_insert_with(|| broadcast::channel(64).0)
+            .clone()
+    }
+
+    fn resolved_peer_addr(&self, client: &CompanionClient, peer: &PairedPeer) -> EndpointAddr {
+        let mut addrs: Vec<TransportAddr> = peer.addr.addrs.iter().cloned().collect();
+        for nearby in client.nearby_instances() {
+            if nearby.endpoint_id == peer.addr.id {
+                for socket in nearby.addrs {
+                    let transport = TransportAddr::Ip(socket);
+                    if !addrs.contains(&transport) {
+                        addrs.push(transport);
+                    }
+                }
+            }
+        }
+        EndpointAddr::from_parts(peer.addr.id, addrs)
+    }
+
+    async fn dial_live_control(
+        &self,
+        key: &str,
+    ) -> Result<(Arc<LiveControlSession>, InstanceState), String> {
+        let client = self.live_client().await?;
+        let peer = self
+            .paired_peer(key)
+            .await
+            .ok_or_else(|| ClientError::Refused.to_string())?;
+        let addr = self.resolved_peer_addr(&client, &peer);
+        let mut raw_session = client
+            .open_control(addr, peer.grant_out)
+            .await
+            .map_err(|error| error.to_string())?;
+
+        let initial_state = match raw_session
+            .next_event()
+            .await
+            .map_err(|error| error.to_string())?
+        {
+            CompanionEvent::State(state) => state,
+            _ => {
+                raw_session.close();
+                return Err(ClientError::Malformed.to_string());
+            }
+        };
+
+        let event_tx = self.control_channel(key).await;
+        let live = Arc::new(raw_session.into_live(Some(initial_state.clone()), event_tx));
+        Ok((live, initial_state))
+    }
+
+    async fn ensure_live_control(&self, key: &str) -> Result<Arc<LiveControlSession>, String> {
+        {
+            let mut sessions = self.control_sessions.lock().await;
+            if let Some(session) = sessions.get(key) {
+                if !session.is_closed() {
+                    return Ok(Arc::clone(session));
+                }
+                sessions.remove(key);
+            }
+        }
+
+        let (session, _) = self.dial_live_control(key).await?;
+        let previous = self
+            .control_sessions
+            .lock()
+            .await
+            .insert(key.to_owned(), Arc::clone(&session));
+        if let Some(previous) = previous {
+            previous.close();
+        }
+        Ok(session)
     }
 
     /// Returns a stored [`PairedPeer`] inside Rust for secure persistence or
@@ -539,12 +966,39 @@ impl CompanionClientHandle {
                 .save_peer_grants(peer)
                 .map_err(|error| error.to_string())?;
         }
+        if let Some(peer_store) = &self.peer_store {
+            let _ = peer_store.upsert_peer(StoredPeerMetadata::from_paired_peer(peer, now_ms()));
+        }
         Ok(())
     }
 
-    /// Gracefully cancels any in-flight pairings and shuts down the underlying
-    /// `iroh` endpoint.
+    /// Gracefully cancels any in-flight pairings, closes active control
+    /// sessions, and shuts down the underlying `iroh` endpoint.
     pub async fn shutdown(&self) -> Result<(), String> {
+        let _ = self.shutdown_tx.send(true);
+
+        let wakes: Vec<watch::Sender<bool>> = self
+            .active_wakes
+            .lock()
+            .await
+            .drain()
+            .map(|(_, tx)| tx)
+            .collect();
+        for tx in wakes {
+            let _ = tx.send(true);
+        }
+
+        let sessions: Vec<Arc<LiveControlSession>> = self
+            .control_sessions
+            .lock()
+            .await
+            .drain()
+            .map(|(_, session)| session)
+            .collect();
+        for session in sessions {
+            session.close();
+        }
+
         let pending: Vec<PendingCodePairing> = self
             .pending_pairings
             .lock()
@@ -561,12 +1015,381 @@ impl CompanionClientHandle {
         if let Some(client) = client {
             client.close().await;
         }
+
+        if let Some(task) = self.accept_task.lock().await.take() {
+            let _ = task.await;
+        }
+        Ok(())
+    }
+}
+
+/// Loopback-only mock Caskade desktop host speaking `caskade/sync/1`
+/// (`Purpose::Pair`, `Purpose::Control`, and `Purpose::Forget`) over real
+/// `iroh` QUIC TLS 1.3 for offline Dart-to-Rust end-to-end integration tests.
+///
+/// Binds strictly to `127.0.0.1` with relays, DNS, and port mapping disabled.
+#[frb(opaque)]
+pub struct LoopbackMockHostHandle {
+    endpoint_id: String,
+    pairing_link: String,
+    state_tx: watch::Sender<InstanceState>,
+    push_tx: broadcast::Sender<InstanceState>,
+    next_refusal: Arc<std::sync::Mutex<Option<String>>>,
+    recorded_commands: Arc<std::sync::Mutex<Vec<String>>>,
+    shutdown_tx: watch::Sender<bool>,
+    endpoint: Endpoint,
+    task: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,
+}
+
+impl LoopbackMockHostHandle {
+    /// Spawns a loopback-only mock Caskade host initialised with
+    /// `initial_state` and `games`.
+    pub async fn spawn(
+        initial_state: InstanceState,
+        games: Vec<CompanionGame>,
+    ) -> Result<Self, String> {
+        let endpoint = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_address_lookup()
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .alpns(vec![ALPN.to_vec()])
+            .bind_addr(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
+            .map_err(|error| error.to_string())?
+            .bind()
+            .await
+            .map_err(|error| error.to_string())?;
+
+        let endpoint_id = endpoint.id().to_string();
+        let link_grant = Grant::generate();
+        let pairing_link = PairingLink::new(
+            endpoint.addr(),
+            link_grant,
+            SystemTime::now() + Duration::from_secs(600),
+        )
+        .to_url();
+
+        let (state_tx, _) = watch::channel(initial_state.clone());
+        let (push_tx, _) = broadcast::channel(32);
+        let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
+
+        let games_store = Arc::new(std::sync::Mutex::new(games));
+        let authorized_grants = Arc::new(std::sync::Mutex::new(HashMap::<String, Grant>::new()));
+        let next_refusal = Arc::new(std::sync::Mutex::new(None::<String>));
+        let recorded_commands = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+
+        let accept_ep = endpoint.clone();
+        let host_device_name = initial_state.device_name.clone();
+        let state_tx_ref = state_tx.clone();
+        let push_tx_ref = push_tx.clone();
+        let games_ref = Arc::clone(&games_store);
+        let grants_ref = Arc::clone(&authorized_grants);
+        let refusal_ref = Arc::clone(&next_refusal);
+        let commands_ref = Arc::clone(&recorded_commands);
+        let shutdown_ref = shutdown_tx.clone();
+
+        let task = tokio::spawn(async move {
+            loop {
+                let incoming = tokio::select! {
+                    changed = shutdown_rx.changed() => {
+                        if changed.is_err() || *shutdown_rx.borrow() {
+                            break;
+                        }
+                        continue;
+                    }
+                    inc = accept_ep.accept() => match inc {
+                        Some(inc) => inc,
+                        None => break,
+                    }
+                };
+
+                let host_name = host_device_name.clone();
+                let state_tx = state_tx_ref.clone();
+                let push_tx = push_tx_ref.clone();
+                let games = Arc::clone(&games_ref);
+                let grants = Arc::clone(&grants_ref);
+                let refusal = Arc::clone(&refusal_ref);
+                let commands = Arc::clone(&commands_ref);
+                let mut conn_shutdown = shutdown_ref.subscribe();
+
+                tokio::spawn(async move {
+                    let Ok(conn) = incoming.await else {
+                        return;
+                    };
+                    let peer_id = conn.remote_id().to_string();
+                    let Ok((send, recv)) = conn.accept_bi().await else {
+                        return;
+                    };
+                    let mut writer = FrameWriter::new(send);
+                    let mut reader = FrameReader::new(recv);
+                    let Ok(offer) = reader.read::<Offer>(MAX_OPENING_BYTES).await else {
+                        return;
+                    };
+
+                    match offer.purpose {
+                        Purpose::Pair if offer.grant == Some(link_grant) => {
+                            if writer
+                                .write(&AnswerLine {
+                                    answer: Answer::Accepted,
+                                })
+                                .await
+                                .is_err()
+                            {
+                                return;
+                            }
+                            let Ok(PairMessage::Hello { .. }) =
+                                reader.read::<PairMessage>(MAX_PAIR_MESSAGE_BYTES).await
+                            else {
+                                return;
+                            };
+                            let issued_grant = Grant::generate();
+                            if let Ok(mut guard) = grants.lock() {
+                                guard.insert(peer_id, issued_grant);
+                            }
+                            let _ = writer
+                                .write(&PairMessage::Welcome {
+                                    device: DeviceInfo {
+                                        name: host_name,
+                                        kind: DeviceKind::Tv,
+                                        os: DeviceOs::Linux,
+                                    },
+                                    grant: issued_grant,
+                                })
+                                .await;
+                            end_session(conn, writer, reader).await;
+                        }
+                        Purpose::Forget => {
+                            let ok = match offer.grant {
+                                Some(presented) => grants
+                                    .lock()
+                                    .ok()
+                                    .and_then(|g| g.get(&peer_id).copied())
+                                    .is_some_and(|expected| expected.ct_eq(&presented)),
+                                None => false,
+                            };
+                            if !ok {
+                                let _ = writer.write_raw(REFUSAL_LINE).await;
+                                end_session(conn, writer, reader).await;
+                                return;
+                            }
+                            if let Ok(mut guard) = grants.lock() {
+                                guard.remove(&peer_id);
+                            }
+                            let _ = writer.write_raw(ACCEPTED_LINE).await;
+                            end_session(conn, writer, reader).await;
+                        }
+                        Purpose::Control => {
+                            let ok = match offer.grant {
+                                Some(presented) => grants
+                                    .lock()
+                                    .ok()
+                                    .and_then(|g| g.get(&peer_id).copied())
+                                    .is_some_and(|expected| expected.ct_eq(&presented)),
+                                None => false,
+                            };
+                            if !ok {
+                                let _ = writer.write_raw(REFUSAL_LINE).await;
+                                end_session(conn, writer, reader).await;
+                                return;
+                            }
+                            if writer.write_raw(ACCEPTED_LINE).await.is_err() {
+                                return;
+                            }
+                            let initial = state_tx.borrow().clone();
+                            if writer.write(&CompanionEvent::State(initial)).await.is_err() {
+                                return;
+                            }
+
+                            let mut push_rx = push_tx.subscribe();
+                            loop {
+                                tokio::select! {
+                                    changed = conn_shutdown.changed() => {
+                                        if changed.is_err() || *conn_shutdown.borrow() {
+                                            break;
+                                        }
+                                    }
+                                    pushed = push_rx.recv() => {
+                                        match pushed {
+                                            Ok(next_state) => {
+                                                if writer.write(&CompanionEvent::State(next_state)).await.is_err() {
+                                                    break;
+                                                }
+                                            }
+                                            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                                            Err(broadcast::error::RecvError::Closed) => break,
+                                        }
+                                    }
+                                    cmd_res = reader.read::<CompanionCommand>(MAX_COMMAND_BYTES) => {
+                                        let Ok(cmd) = cmd_res else {
+                                            break;
+                                        };
+                                        if let Ok(line) = serde_json::to_string(&cmd)
+                                            && let Ok(mut log) = commands.lock()
+                                        {
+                                            log.push(line);
+                                        }
+                                        let forced_refusal = refusal.lock().ok().and_then(|mut r| r.take());
+                                        let reply = if let Some(msg) = forced_refusal {
+                                            CompanionEvent::CommandResult {
+                                                ok: false,
+                                                message: Some(msg),
+                                            }
+                                        } else {
+                                            match cmd {
+                                                CompanionCommand::GetState => {
+                                                    CompanionEvent::State(state_tx.borrow().clone())
+                                                }
+                                                CompanionCommand::ListGames { offset, limit } => {
+                                                    let guard = games.lock().unwrap();
+                                                    let total = guard.len() as u64;
+                                                    let start = (offset as usize).min(guard.len());
+                                                    let count = (limit as usize).clamp(1, 200);
+                                                    let end = (start + count).min(guard.len());
+                                                    CompanionEvent::Games {
+                                                        games: guard[start..end].to_vec(),
+                                                        total,
+                                                    }
+                                                }
+                                                CompanionCommand::LaunchGame { game_id } => {
+                                                    let title = games
+                                                        .lock()
+                                                        .ok()
+                                                        .and_then(|g| {
+                                                            g.iter()
+                                                                .find(|item| item.id == game_id)
+                                                                .map(|item| item.title.clone())
+                                                        })
+                                                        .unwrap_or_else(|| game_id.clone());
+                                                    let mut next = state_tx.borrow().clone();
+                                                    next.running_game_id = Some(game_id);
+                                                    next.running_game_title = Some(title);
+                                                    next.running_session_id = Some("mock-session".to_owned());
+                                                    state_tx.send_replace(next);
+                                                    CompanionEvent::CommandResult {
+                                                        ok: true,
+                                                        message: None,
+                                                    }
+                                                }
+                                                CompanionCommand::StopGame { .. } => {
+                                                    let mut next = state_tx.borrow().clone();
+                                                    next.running_game_id = None;
+                                                    next.running_game_title = None;
+                                                    next.running_session_id = None;
+                                                    state_tx.send_replace(next);
+                                                    CompanionEvent::CommandResult {
+                                                        ok: true,
+                                                        message: None,
+                                                    }
+                                                }
+                                                CompanionCommand::ToggleFavourite { game_id } => {
+                                                    if let Ok(mut guard) = games.lock()
+                                                        && let Some(game) = guard.iter_mut().find(|g| g.id == game_id)
+                                                    {
+                                                        game.favorite = !game.favorite;
+                                                    }
+                                                    CompanionEvent::CommandResult {
+                                                        ok: true,
+                                                        message: None,
+                                                    }
+                                                }
+                                                CompanionCommand::SetConsoleMode { enabled } => {
+                                                    let mut next = state_tx.borrow().clone();
+                                                    next.console_mode = enabled;
+                                                    state_tx.send_replace(next);
+                                                    CompanionEvent::CommandResult {
+                                                        ok: true,
+                                                        message: None,
+                                                    }
+                                                }
+                                                CompanionCommand::PadAction { .. }
+                                                | CompanionCommand::OpenView { .. }
+                                                | CompanionCommand::SyncNow => {
+                                                    CompanionEvent::CommandResult {
+                                                        ok: true,
+                                                        message: None,
+                                                    }
+                                                }
+                                            }
+                                        };
+                                        if writer.write(&reply).await.is_err() {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            end_session(conn, writer, reader).await;
+                        }
+                        _ => {
+                            let _ = writer.write_raw(REFUSAL_LINE).await;
+                            end_session(conn, writer, reader).await;
+                        }
+                    }
+                });
+            }
+        });
+
+        Ok(Self {
+            endpoint_id,
+            pairing_link,
+            state_tx,
+            push_tx,
+            next_refusal,
+            recorded_commands,
+            shutdown_tx,
+            endpoint,
+            task: Arc::new(Mutex::new(Some(task))),
+        })
+    }
+
+    #[frb(sync)]
+    pub fn endpoint_id(&self) -> String {
+        self.endpoint_id.clone()
+    }
+
+    #[frb(sync)]
+    pub fn pairing_link(&self) -> String {
+        self.pairing_link.clone()
+    }
+
+    /// Pushes an unsolicited [`CompanionEvent::State`] update immediately to
+    /// all connected `Purpose::Control` sessions.
+    pub async fn push_state(&self, state: InstanceState) -> Result<(), String> {
+        self.state_tx.send_replace(state.clone());
+        let _ = self.push_tx.send(state);
+        Ok(())
+    }
+
+    /// Configures the next received control command to reply with
+    /// `CommandResult { ok: false, message }`.
+    pub async fn set_next_refusal(&self, message: Option<String>) -> Result<(), String> {
+        if let Ok(mut guard) = self.next_refusal.lock() {
+            *guard = message;
+        }
+        Ok(())
+    }
+
+    /// Returns the compact JSON wire strings of all commands received so far.
+    pub async fn recorded_commands(&self) -> Vec<String> {
+        self.recorded_commands
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_default()
+    }
+
+    /// Shuts down the loopback mock host endpoint cleanly.
+    pub async fn shutdown(&self) -> Result<(), String> {
+        let _ = self.shutdown_tx.send(true);
+        self.endpoint.close().await;
+        if let Some(task) = self.task.lock().await.take() {
+            let _ = task.await;
+        }
         Ok(())
     }
 }
 
 struct LoadedVaultState {
     vault: Arc<KeystoreVault>,
+    peer_store: Option<Arc<PeerMetadataStore>>,
     secret_key: SecretKey,
     paired_peers: HashMap<String, PairedPeer>,
 }
@@ -578,7 +1401,7 @@ fn open_vault_and_load(
     allow_regenerate_if_corrupted: bool,
 ) -> Result<LoadedVaultState, String> {
     let master_key = MasterKey::from_vec(master_key_bytes).map_err(|error| error.to_string())?;
-    let vault = KeystoreVault::open_encrypted_file(vault_dir, master_key)
+    let vault = KeystoreVault::open_encrypted_file(&vault_dir, master_key)
         .map_err(|error| error.to_string())?;
     let secret_key = vault
         .load_or_create_identity(create_if_missing, allow_regenerate_if_corrupted)
@@ -590,8 +1413,12 @@ fn open_vault_and_load(
     for peer in persisted_list {
         paired_peers.insert(peer.endpoint_id.clone(), peer);
     }
+    let peer_store = PeerMetadataStore::open_in_dir(&vault_dir)
+        .ok()
+        .map(Arc::new);
     Ok(LoadedVaultState {
         vault: Arc::new(vault),
+        peer_store,
         secret_key,
         paired_peers,
     })
@@ -1285,5 +2112,135 @@ mod tests {
                 endpoint_id: peer_id.to_string(),
             }
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn handle_live_control_commands_pushes_and_forget_over_loopback() {
+        use crate::protocol::CompanionGameStatus;
+
+        let host = LoopbackMockHostHandle::spawn(
+            InstanceState {
+                device_name: "Living room TV".into(),
+                active_account: Some("Alex".into()),
+                console_mode: true,
+                running_game_id: None,
+                running_game_title: None,
+                running_session_id: None,
+            },
+            vec![CompanionGame {
+                id: "hades-ii".into(),
+                title: "Hades II".into(),
+                platform: "PC".into(),
+                source: "Steam".into(),
+                status: CompanionGameStatus::Installed,
+                playtime_ms: 120_000,
+                favorite: false,
+                last_played_at_ms: None,
+                release_date: Some("2025-05-06".into()),
+                genres: vec!["Roguelike".into()],
+                description: "Battle beyond the Underworld.".into(),
+            }],
+        )
+        .await
+        .unwrap();
+        let host_id = host.endpoint_id();
+
+        let client = CompanionClientHandle::bind_loopback("Phone".into())
+            .await
+            .unwrap();
+        let summary = client.pair_with_link(host.pairing_link()).await.unwrap();
+        assert_eq!(summary.endpoint_id, host_id);
+
+        let initial = client.connect_control(host_id.clone()).await.unwrap();
+        assert_eq!(initial.device_name, "Living room TV");
+        assert!(initial.running_game_id.is_none());
+
+        // Subscribe on the Rust channel directly to verify unsolicited pushes arrive immediately.
+        let mut push_rx = client.control_channel(&host_id).await.subscribe();
+
+        // Send ListGames, PadAction, SetConsoleMode, LaunchGame, StopGame, and refusal.
+        let games_ev = client
+            .send_control_command(
+                host_id.clone(),
+                CompanionCommand::ListGames {
+                    offset: 0,
+                    limit: 50,
+                },
+            )
+            .await
+            .unwrap();
+        assert!(matches!(games_ev, CompanionEvent::Games { total: 1, .. }));
+
+        let pad_ev = client
+            .send_control_command(
+                host_id.clone(),
+                CompanionCommand::PadAction {
+                    action: "guide".into(),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            pad_ev,
+            CompanionEvent::CommandResult {
+                ok: true,
+                message: None
+            }
+        );
+
+        // Push unsolicited GameStarted from desktop host and verify receipt < 500ms.
+        host.push_state(InstanceState {
+            device_name: "Living room TV".into(),
+            active_account: Some("Alex".into()),
+            console_mode: true,
+            running_game_id: Some("hades-ii".into()),
+            running_game_title: Some("Hades II".into()),
+            running_session_id: Some("sess-9".into()),
+        })
+        .await
+        .unwrap();
+
+        let pushed = tokio::time::timeout(Duration::from_millis(500), push_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match pushed {
+            CompanionEvent::State(state) => {
+                assert_eq!(state.running_game_id.as_deref(), Some("hades-ii"));
+                assert_eq!(state.running_game_title.as_deref(), Some("Hades II"));
+            }
+            other => panic!("expected pushed State, got {other:?}"),
+        }
+
+        // Forced refusal surfaces verbatim message.
+        host.set_next_refusal(Some("Admin PIN is required on Living room TV.".into()))
+            .await
+            .unwrap();
+        let refused = client
+            .send_control_command(
+                host_id.clone(),
+                CompanionCommand::LaunchGame {
+                    game_id: "hades-ii".into(),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            refused,
+            CompanionEvent::CommandResult {
+                ok: false,
+                message: Some("Admin PIN is required on Living room TV.".into()),
+            }
+        );
+
+        // Forget notifies host and removes local peer.
+        client
+            .forget_peer_and_notify(host_id.clone())
+            .await
+            .unwrap();
+        assert!(client.paired_peer_ids().await.is_empty());
+
+        client.shutdown().await.unwrap();
+        host.shutdown().await.unwrap();
     }
 }

@@ -311,7 +311,12 @@ void main() {
         final bridge = _FakeActiveSessionBridge();
         addTearDown(bridge.dispose);
 
-        await tester.pumpWidget(CaskadeApp(activeSessionBridge: bridge));
+        await tester.pumpWidget(
+          CaskadeApp(
+            transport: DemoCompanionTransport(),
+            activeSessionBridge: bridge,
+          ),
+        );
         await tester.pumpAndSettle();
 
         // Starts on Home tab.
@@ -334,7 +339,12 @@ void main() {
         );
         addTearDown(bridge.dispose);
 
-        await tester.pumpWidget(CaskadeApp(activeSessionBridge: bridge));
+        await tester.pumpWidget(
+          CaskadeApp(
+            transport: DemoCompanionTransport(),
+            activeSessionBridge: bridge,
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.widgetWithText(AppBar, 'Remote'), findsOneWidget);
@@ -348,7 +358,12 @@ void main() {
       final bridge = _FakeActiveSessionBridge();
       addTearDown(bridge.dispose);
 
-      await tester.pumpWidget(CaskadeApp(activeSessionBridge: bridge));
+      await tester.pumpWidget(
+        CaskadeApp(
+          transport: DemoCompanionTransport(),
+          activeSessionBridge: bridge,
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(bridge.shownSessions, hasLength(1));

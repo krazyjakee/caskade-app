@@ -71,7 +71,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -808501239;
+  int get rustContentHash => 629298177;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -113,7 +113,22 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required String endpointId,
   });
 
+  Future<void> crateApiCompanionClientHandleCancelWakePeer({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
   Future<PairedPeerSummary> crateApiCompanionClientHandleConfirmCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
+  Future<InstanceState> crateApiCompanionClientHandleConnectControl({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
+  Future<void> crateApiCompanionClientHandleDisconnectControl({
     required CompanionClientHandle that,
     required String endpointId,
   });
@@ -123,6 +138,11 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
   });
 
   Future<bool> crateApiCompanionClientHandleForgetPeer({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
+  Future<void> crateApiCompanionClientHandleForgetPeerAndNotify({
     required CompanionClientHandle that,
     required String endpointId,
   });
@@ -144,6 +164,12 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required CompanionClientHandle that,
   });
 
+  Future<CompanionEvent> crateApiCompanionClientHandleSendControlCommand({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required CompanionCommand command,
+  });
+
   Future<void> crateApiCompanionClientHandleShutdown({
     required CompanionClientHandle that,
   });
@@ -154,8 +180,54 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required List<String> directAddrs,
   });
 
+  Stream<CompanionEvent> crateApiCompanionClientHandleSubscribeControlEvents({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
+  Stream<String> crateApiCompanionClientHandleSubscribeForgottenPeers({
+    required CompanionClientHandle that,
+  });
+
   Stream<NearbyEventDto> crateApiCompanionClientHandleSubscribeNearbyInstances({
     required CompanionClientHandle that,
+  });
+
+  Future<bool> crateApiCompanionClientHandleWakePeer({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> macs,
+  });
+
+  String crateApiLoopbackMockHostHandleEndpointId({
+    required LoopbackMockHostHandle that,
+  });
+
+  String crateApiLoopbackMockHostHandlePairingLink({
+    required LoopbackMockHostHandle that,
+  });
+
+  Future<void> crateApiLoopbackMockHostHandlePushState({
+    required LoopbackMockHostHandle that,
+    required InstanceState state,
+  });
+
+  Future<List<String>> crateApiLoopbackMockHostHandleRecordedCommands({
+    required LoopbackMockHostHandle that,
+  });
+
+  Future<void> crateApiLoopbackMockHostHandleSetNextRefusal({
+    required LoopbackMockHostHandle that,
+    String? message,
+  });
+
+  Future<void> crateApiLoopbackMockHostHandleShutdown({
+    required LoopbackMockHostHandle that,
+  });
+
+  Future<LoopbackMockHostHandle> crateApiLoopbackMockHostHandleSpawn({
+    required InstanceState initialState,
+    required List<CompanionGame> games,
   });
 
   Future<InstanceState> crateApiEmptyState({required String deviceName});
@@ -177,6 +249,15 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_CompanionClientHandlePtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_LoopbackMockHostHandle;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_LoopbackMockHostHandle;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_LoopbackMockHostHandlePtr;
 }
 
 class CaskadeCompanionBridgeApiImpl
@@ -407,7 +488,7 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
-  Future<PairedPeerSummary> crateApiCompanionClientHandleConfirmCodePairing({
+  Future<void> crateApiCompanionClientHandleCancelWakePeer({
     required CompanionClientHandle that,
     required String endpointId,
   }) {
@@ -424,6 +505,44 @@ class CaskadeCompanionBridgeApiImpl
             generalizedFrbRustBinding,
             serializer,
             funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleCancelWakePeerConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleCancelWakePeerConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_cancel_wake_peer",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
+  Future<PairedPeerSummary> crateApiCompanionClientHandleConfirmCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
             port: port_,
           );
         },
@@ -445,6 +564,82 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<InstanceState> crateApiCompanionClientHandleConnectControl({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_instance_state,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleConnectControlConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleConnectControlConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_connect_control",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
+  Future<void> crateApiCompanionClientHandleDisconnectControl({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleDisconnectControlConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleDisconnectControlConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_disconnect_control",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
   String crateApiCompanionClientHandleEndpointId({
     required CompanionClientHandle that,
   }) {
@@ -456,7 +651,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -492,7 +687,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 11,
             port: port_,
           );
         },
@@ -514,6 +709,45 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<void> crateApiCompanionClientHandleForgetPeerAndNotify({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleForgetPeerAndNotifyConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleForgetPeerAndNotifyConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_forget_peer_and_notify",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
   Future<List<NearbyDeviceDto>> crateApiCompanionClientHandleNearbyInstances({
     required CompanionClientHandle that,
   }) {
@@ -528,7 +762,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 13,
             port: port_,
           );
         },
@@ -566,7 +800,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 14,
             port: port_,
           );
         },
@@ -602,7 +836,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 15,
             port: port_,
           );
         },
@@ -638,7 +872,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 16,
             port: port_,
           );
         },
@@ -660,6 +894,46 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<CompanionEvent> crateApiCompanionClientHandleSendControlCommand({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required CompanionCommand command,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_box_autoadd_companion_command(command, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_companion_event,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleSendControlCommandConstMeta,
+        argValues: [that, endpointId, command],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleSendControlCommandConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_send_control_command",
+        argNames: ["that", "endpointId", "command"],
+      );
+
+  @override
   Future<void> crateApiCompanionClientHandleShutdown({
     required CompanionClientHandle that,
   }) {
@@ -674,7 +948,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 18,
             port: port_,
           );
         },
@@ -714,7 +988,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 19,
             port: port_,
           );
         },
@@ -736,6 +1010,94 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Stream<CompanionEvent> crateApiCompanionClientHandleSubscribeControlEvents({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    final sink = RustStreamSink<CompanionEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+              that,
+              serializer,
+            );
+            sse_encode_String(endpointId, serializer);
+            sse_encode_StreamSink_companion_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 20,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_String,
+          ),
+          constMeta:
+              kCrateApiCompanionClientHandleSubscribeControlEventsConstMeta,
+          argValues: [that, endpointId, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleSubscribeControlEventsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_subscribe_control_events",
+        argNames: ["that", "endpointId", "sink"],
+      );
+
+  @override
+  Stream<String> crateApiCompanionClientHandleSubscribeForgottenPeers({
+    required CompanionClientHandle that,
+  }) {
+    final sink = RustStreamSink<String>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+              that,
+              serializer,
+            );
+            sse_encode_StreamSink_String_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 21,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_String,
+          ),
+          constMeta:
+              kCrateApiCompanionClientHandleSubscribeForgottenPeersConstMeta,
+          argValues: [that, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleSubscribeForgottenPeersConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_subscribe_forgotten_peers",
+        argNames: ["that", "sink"],
+      );
+
+  @override
   Stream<NearbyEventDto> crateApiCompanionClientHandleSubscribeNearbyInstances({
     required CompanionClientHandle that,
   }) {
@@ -753,7 +1115,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 15,
+              funcId: 22,
               port: port_,
             );
           },
@@ -779,6 +1141,292 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<bool> crateApiCompanionClientHandleWakePeer({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> macs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_list_String(macs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleWakePeerConstMeta,
+        argValues: [that, endpointId, macs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleWakePeerConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_wake_peer",
+        argNames: ["that", "endpointId", "macs"],
+      );
+
+  @override
+  String crateApiLoopbackMockHostHandleEndpointId({
+    required LoopbackMockHostHandle that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandleEndpointIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandleEndpointIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_endpoint_id",
+        argNames: ["that"],
+      );
+
+  @override
+  String crateApiLoopbackMockHostHandlePairingLink({
+    required LoopbackMockHostHandle that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandlePairingLinkConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandlePairingLinkConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_pairing_link",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<void> crateApiLoopbackMockHostHandlePushState({
+    required LoopbackMockHostHandle that,
+    required InstanceState state,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_instance_state(state, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandlePushStateConstMeta,
+        argValues: [that, state],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandlePushStateConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_push_state",
+        argNames: ["that", "state"],
+      );
+
+  @override
+  Future<List<String>> crateApiLoopbackMockHostHandleRecordedCommands({
+    required LoopbackMockHostHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandleRecordedCommandsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandleRecordedCommandsConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_recorded_commands",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<void> crateApiLoopbackMockHostHandleSetNextRefusal({
+    required LoopbackMockHostHandle that,
+    String? message,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          sse_encode_opt_String(message, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandleSetNextRefusalConstMeta,
+        argValues: [that, message],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandleSetNextRefusalConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_set_next_refusal",
+        argNames: ["that", "message"],
+      );
+
+  @override
+  Future<void> crateApiLoopbackMockHostHandleShutdown({
+    required LoopbackMockHostHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandleShutdownConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandleShutdownConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_shutdown",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<LoopbackMockHostHandle> crateApiLoopbackMockHostHandleSpawn({
+    required InstanceState initialState,
+    required List<CompanionGame> games,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_instance_state(initialState, serializer);
+          sse_encode_list_companion_game(games, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiLoopbackMockHostHandleSpawnConstMeta,
+        argValues: [initialState, games],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoopbackMockHostHandleSpawnConstMeta =>
+      const TaskConstMeta(
+        debugName: "LoopbackMockHostHandle_spawn",
+        argNames: ["initialState", "games"],
+      );
+
+  @override
   Future<InstanceState> crateApiEmptyState({required String deviceName}) {
     return handler.executeNormal(
       NormalTask(
@@ -788,7 +1436,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 31,
             port: port_,
           );
         },
@@ -818,7 +1466,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 32,
             port: port_,
           );
         },
@@ -852,7 +1500,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 33,
             port: port_,
           );
         },
@@ -883,7 +1531,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 34,
             port: port_,
           );
         },
@@ -911,6 +1559,14 @@ class CaskadeCompanionBridgeApiImpl
   get rust_arc_decrement_strong_count_CompanionClientHandle => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle;
 
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_LoopbackMockHostHandle => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_LoopbackMockHostHandle => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -927,6 +1583,17 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  LoopbackMockHostHandle
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalDcoDecode(
+      raw as List<dynamic>,
+    );
+  }
+
+  @protected
   CompanionClientHandle
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     dynamic raw,
@@ -936,12 +1603,48 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  LoopbackMockHostHandle
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalDcoDecode(
+      raw as List<dynamic>,
+    );
+  }
+
+  @protected
   CompanionClientHandle
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return CompanionClientHandleImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  LoopbackMockHostHandle
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalDcoDecode(
+      raw as List<dynamic>,
+    );
+  }
+
+  @protected
+  RustStreamSink<String> dco_decode_StreamSink_String_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<CompanionEvent> dco_decode_StreamSink_companion_event_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
   }
 
   @protected
@@ -974,6 +1677,18 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_device_info(raw);
+  }
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
+  InstanceState dco_decode_box_autoadd_instance_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_instance_state(raw);
   }
 
   @protected
@@ -1030,6 +1745,56 @@ class CaskadeCompanionBridgeApiImpl
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  CompanionEvent dco_decode_companion_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return CompanionEvent_State(
+          dco_decode_box_autoadd_instance_state(raw[1]),
+        );
+      case 1:
+        return CompanionEvent_Games(
+          games: dco_decode_list_companion_game(raw[1]),
+          total: dco_decode_u_64(raw[2]),
+        );
+      case 2:
+        return CompanionEvent_CommandResult(
+          ok: dco_decode_bool(raw[1]),
+          message: dco_decode_opt_String(raw[2]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  CompanionGame dco_decode_companion_game(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return CompanionGame(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      platform: dco_decode_String(arr[2]),
+      source: dco_decode_String(arr[3]),
+      status: dco_decode_companion_game_status(arr[4]),
+      playtimeMs: dco_decode_u_64(arr[5]),
+      favorite: dco_decode_bool(arr[6]),
+      lastPlayedAtMs: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      releaseDate: dco_decode_opt_String(arr[8]),
+      genres: dco_decode_list_String(arr[9]),
+      description: dco_decode_String(arr[10]),
+    );
+  }
+
+  @protected
+  CompanionGameStatus dco_decode_companion_game_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CompanionGameStatus.values[raw as int];
   }
 
   @protected
@@ -1107,6 +1872,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<CompanionGame> dco_decode_list_companion_game(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_companion_game).toList();
+  }
+
+  @protected
   List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_nearby_device_dto).toList();
@@ -1167,6 +1938,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
   PairedPeerSummary dco_decode_paired_peer_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1184,6 +1961,12 @@ class CaskadeCompanionBridgeApiImpl
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
   }
 
   @protected
@@ -1224,12 +2007,36 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  LoopbackMockHostHandle
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   CompanionClientHandle
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return CompanionClientHandleImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  LoopbackMockHostHandle
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1245,6 +2052,34 @@ class CaskadeCompanionBridgeApiImpl
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
+  }
+
+  @protected
+  LoopbackMockHostHandle
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return LoopbackMockHostHandleImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  RustStreamSink<String> sse_decode_StreamSink_String_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<CompanionEvent> sse_decode_StreamSink_companion_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
   }
 
   @protected
@@ -1280,6 +2115,20 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_device_info(deserializer));
+  }
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
+  InstanceState sse_decode_box_autoadd_instance_state(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_instance_state(deserializer));
   }
 
   @protected
@@ -1344,6 +2193,66 @@ class CaskadeCompanionBridgeApiImpl
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  CompanionEvent sse_decode_companion_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_instance_state(deserializer);
+        return CompanionEvent_State(var_field0);
+      case 1:
+        var var_games = sse_decode_list_companion_game(deserializer);
+        var var_total = sse_decode_u_64(deserializer);
+        return CompanionEvent_Games(games: var_games, total: var_total);
+      case 2:
+        var var_ok = sse_decode_bool(deserializer);
+        var var_message = sse_decode_opt_String(deserializer);
+        return CompanionEvent_CommandResult(ok: var_ok, message: var_message);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  CompanionGame sse_decode_companion_game(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_platform = sse_decode_String(deserializer);
+    var var_source = sse_decode_String(deserializer);
+    var var_status = sse_decode_companion_game_status(deserializer);
+    var var_playtimeMs = sse_decode_u_64(deserializer);
+    var var_favorite = sse_decode_bool(deserializer);
+    var var_lastPlayedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_releaseDate = sse_decode_opt_String(deserializer);
+    var var_genres = sse_decode_list_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    return CompanionGame(
+      id: var_id,
+      title: var_title,
+      platform: var_platform,
+      source: var_source,
+      status: var_status,
+      playtimeMs: var_playtimeMs,
+      favorite: var_favorite,
+      lastPlayedAtMs: var_lastPlayedAtMs,
+      releaseDate: var_releaseDate,
+      genres: var_genres,
+      description: var_description,
+    );
+  }
+
+  @protected
+  CompanionGameStatus sse_decode_companion_game_status(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CompanionGameStatus.values[inner];
   }
 
   @protected
@@ -1427,6 +2336,20 @@ class CaskadeCompanionBridgeApiImpl
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CompanionGame> sse_decode_list_companion_game(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CompanionGame>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_companion_game(deserializer));
     }
     return ans_;
   }
@@ -1519,6 +2442,17 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PairedPeerSummary sse_decode_paired_peer_summary(
     SseDeserializer deserializer,
   ) {
@@ -1539,6 +2473,12 @@ class CaskadeCompanionBridgeApiImpl
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
   }
 
   @protected
@@ -1582,6 +2522,19 @@ class CaskadeCompanionBridgeApiImpl
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as LoopbackMockHostHandleImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     CompanionClientHandle self,
     SseSerializer serializer,
@@ -1595,6 +2548,19 @@ class CaskadeCompanionBridgeApiImpl
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as LoopbackMockHostHandleImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     CompanionClientHandle self,
     SseSerializer serializer,
@@ -1602,6 +2568,53 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as CompanionClientHandleImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as LoopbackMockHostHandleImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_String_Sse(
+    RustStreamSink<String> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_companion_event_Sse(
+    RustStreamSink<CompanionEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_companion_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
       serializer,
     );
   }
@@ -1651,6 +2664,24 @@ class CaskadeCompanionBridgeApiImpl
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_device_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_instance_state(
+    InstanceState self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_instance_state(self, serializer);
   }
 
   @protected
@@ -1710,6 +2741,52 @@ class CaskadeCompanionBridgeApiImpl
       case CompanionCommand_SyncNow():
         sse_encode_i_32(8, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_companion_event(
+    CompanionEvent self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case CompanionEvent_State(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_instance_state(field0, serializer);
+      case CompanionEvent_Games(games: final games, total: final total):
+        sse_encode_i_32(1, serializer);
+        sse_encode_list_companion_game(games, serializer);
+        sse_encode_u_64(total, serializer);
+      case CompanionEvent_CommandResult(ok: final ok, message: final message):
+        sse_encode_i_32(2, serializer);
+        sse_encode_bool(ok, serializer);
+        sse_encode_opt_String(message, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_companion_game(CompanionGame self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.platform, serializer);
+    sse_encode_String(self.source, serializer);
+    sse_encode_companion_game_status(self.status, serializer);
+    sse_encode_u_64(self.playtimeMs, serializer);
+    sse_encode_bool(self.favorite, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.lastPlayedAtMs, serializer);
+    sse_encode_opt_String(self.releaseDate, serializer);
+    sse_encode_list_String(self.genres, serializer);
+    sse_encode_String(self.description, serializer);
+  }
+
+  @protected
+  void sse_encode_companion_game_status(
+    CompanionGameStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1779,6 +2856,18 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_companion_game(
+    List<CompanionGame> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_companion_game(item, serializer);
     }
   }
 
@@ -1868,6 +2957,19 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_paired_peer_summary(
     PairedPeerSummary self,
     SseSerializer serializer,
@@ -1883,6 +2985,12 @@ class CaskadeCompanionBridgeApiImpl
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
   }
 
   @protected
@@ -1940,6 +3048,14 @@ class CompanionClientHandleImpl extends RustOpaque
             endpointId: endpointId,
           );
 
+  /// Cancels an in-flight Wake-on-LAN attempt for `endpoint_id`, if any.
+  Future<void> cancelWakePeer({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleCancelWakePeer(
+            that: this,
+            endpointId: endpointId,
+          );
+
   /// Confirms the displayed 6-digit code and waits for mutual confirmation
   /// from the desktop Caskade instance within the 120-second decision window.
   ///
@@ -1953,6 +3069,25 @@ class CompanionClientHandleImpl extends RustOpaque
             endpointId: endpointId,
           );
 
+  /// Opens (or reuses) a live multiplexed `Purpose::Control` session to
+  /// `endpoint_id`, starts the continuous background reader loop for live
+  /// [`CompanionEvent::State`] pushes, and returns the host's current
+  /// [`InstanceState`].
+  Future<InstanceState> connectControl({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleConnectControl(
+            that: this,
+            endpointId: endpointId,
+          );
+
+  /// Closes any active `Purpose::Control` session to `endpoint_id`.
+  Future<void> disconnectControl({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleDisconnectControl(
+            that: this,
+            endpointId: endpointId,
+          );
+
   /// Returns the public `iroh` endpoint ID for this companion client.
   String endpointId() => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleEndpointId(that: this);
@@ -1962,6 +3097,17 @@ class CompanionClientHandleImpl extends RustOpaque
   Future<bool> forgetPeer({required String endpointId}) =>
       CaskadeCompanionBridge.instance.api
           .crateApiCompanionClientHandleForgetPeer(
+            that: this,
+            endpointId: endpointId,
+          );
+
+  /// Immediately removes local grants and metadata for `endpoint_id`, closes
+  /// any active control session, and sends `Purpose::Forget` to the peer
+  /// (queuing an encrypted retry if backed by a keystore and currently
+  /// offline).
+  Future<void> forgetPeerAndNotify({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleForgetPeerAndNotify(
             that: this,
             endpointId: endpointId,
           );
@@ -1994,8 +3140,21 @@ class CompanionClientHandleImpl extends RustOpaque
       .api
       .crateApiCompanionClientHandlePairedPeers(that: this);
 
-  /// Gracefully cancels any in-flight pairings and shuts down the underlying
-  /// `iroh` endpoint.
+  /// Sends a [`CompanionCommand`] over the live `Purpose::Control` session
+  /// for `endpoint_id` (auto-connecting if needed) and awaits its matched
+  /// reply while asynchronous [`CompanionEvent::State`] pushes keep flowing.
+  Future<CompanionEvent> sendControlCommand({
+    required String endpointId,
+    required CompanionCommand command,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleSendControlCommand(
+        that: this,
+        endpointId: endpointId,
+        command: command,
+      );
+
+  /// Gracefully cancels any in-flight pairings, closes active control
+  /// sessions, and shuts down the underlying `iroh` endpoint.
   Future<void> shutdown() => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleShutdown(that: this);
 
@@ -2016,10 +3175,99 @@ class CompanionClientHandleImpl extends RustOpaque
         directAddrs: directAddrs,
       );
 
+  /// Streams live [`CompanionEvent::State`] pushes received on the open
+  /// `Purpose::Control` session for `endpoint_id` directly into Dart until
+  /// shutdown or cancellation.
+  Stream<CompanionEvent> subscribeControlEvents({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleSubscribeControlEvents(
+            that: this,
+            endpointId: endpointId,
+          );
+
+  /// Streams endpoint IDs of paired instances that ended pairing remotely
+  /// via an incoming authenticated `Purpose::Forget` session.
+  Stream<String> subscribeForgottenPeers() => CaskadeCompanionBridge
+      .instance
+      .api
+      .crateApiCompanionClientHandleSubscribeForgottenPeers(that: this);
+
   /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
   /// this client shuts down or the Dart listener cancels.
   Stream<NearbyEventDto> subscribeNearbyInstances() => CaskadeCompanionBridge
       .instance
       .api
       .crateApiCompanionClientHandleSubscribeNearbyInstances(that: this);
+
+  /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
+  /// until the Caskade instance becomes reachable (`Ok(true)`), the attempt
+  /// is cancelled (`Ok(false)`), or the timeout expires (`Err(...)`).
+  Future<bool> wakePeer({
+    required String endpointId,
+    required List<String> macs,
+  }) =>
+      CaskadeCompanionBridge.instance.api.crateApiCompanionClientHandleWakePeer(
+        that: this,
+        endpointId: endpointId,
+        macs: macs,
+      );
+}
+
+@sealed
+class LoopbackMockHostHandleImpl extends RustOpaque
+    implements LoopbackMockHostHandle {
+  // Not to be used by end users
+  LoopbackMockHostHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  LoopbackMockHostHandleImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: CaskadeCompanionBridge
+        .instance
+        .api
+        .rust_arc_increment_strong_count_LoopbackMockHostHandle,
+    rustArcDecrementStrongCount: CaskadeCompanionBridge
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_LoopbackMockHostHandle,
+    rustArcDecrementStrongCountPtr: CaskadeCompanionBridge
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_LoopbackMockHostHandlePtr,
+  );
+
+  String endpointId() => CaskadeCompanionBridge.instance.api
+      .crateApiLoopbackMockHostHandleEndpointId(that: this);
+
+  String pairingLink() => CaskadeCompanionBridge.instance.api
+      .crateApiLoopbackMockHostHandlePairingLink(that: this);
+
+  /// Pushes an unsolicited [`CompanionEvent::State`] update immediately to
+  /// all connected `Purpose::Control` sessions.
+  Future<void> pushState({required InstanceState state}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiLoopbackMockHostHandlePushState(that: this, state: state);
+
+  /// Returns the compact JSON wire strings of all commands received so far.
+  Future<List<String>> recordedCommands() => CaskadeCompanionBridge.instance.api
+      .crateApiLoopbackMockHostHandleRecordedCommands(that: this);
+
+  /// Configures the next received control command to reply with
+  /// `CommandResult { ok: false, message }`.
+  Future<void> setNextRefusal({String? message}) => CaskadeCompanionBridge
+      .instance
+      .api
+      .crateApiLoopbackMockHostHandleSetNextRefusal(
+        that: this,
+        message: message,
+      );
+
+  /// Shuts down the loopback mock host endpoint cleanly.
+  Future<void> shutdown() => CaskadeCompanionBridge.instance.api
+      .crateApiLoopbackMockHostHandleShutdown(that: this);
 }

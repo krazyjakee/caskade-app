@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/library_cache.dart';
@@ -20,7 +21,15 @@ import 'theme/caskade_tokens.dart';
 import 'theme/nexus_backdrop.dart';
 import 'transport/companion_transport.dart';
 import 'transport/demo_companion_transport.dart';
+import 'transport/ffi_companion_transport.dart';
 import 'widgets/pairing_sheet.dart';
+
+/// Compile-time preview switch (`--dart-define=CASKADE_DEMO=true`) opting into
+/// offline demo household fixtures instead of the live Rust FFI transport.
+const bool kCaskadeDemoMode = bool.fromEnvironment(
+  'CASKADE_DEMO',
+  defaultValue: false,
+);
 
 /// Root widget for the Caskade iOS and Android companion app.
 class CaskadeApp extends StatefulWidget {
@@ -37,8 +46,8 @@ class CaskadeApp extends StatefulWidget {
     super.key,
   });
 
-  /// Injectable transport for tests or native FFI wiring. Defaults to
-  /// [DemoCompanionTransport] until the native Rust bridge is compiled.
+  /// Injectable transport for tests or custom FFI wiring. Defaults to
+  /// [FfiCompanionTransport] unless `--dart-define=CASKADE_DEMO=true` is set.
   final CompanionTransport? transport;
 
   /// Injectable platform bridge for active-session quick controls. Defaults to
@@ -74,7 +83,12 @@ class CaskadeApp extends StatefulWidget {
 }
 
 class _CaskadeAppState extends State<CaskadeApp> {
-  late final CompanionController _controller;
+  final ValueNotifier<bool> _demoModeNotifier = ValueNotifier<bool>(
+    kCaskadeDemoMode,
+  );
+  late CompanionTransport _transport;
+  late bool _ownsTransport;
+  late CompanionController _controller;
   late AppearanceController _appearanceController;
   late bool _ownsAppearanceController;
   late DeepLinkBridge _deepLinkBridge;
@@ -82,16 +96,52 @@ class _CaskadeAppState extends State<CaskadeApp> {
   late QrScannerBridge _qrScannerBridge;
   late bool _ownsQrScannerBridge;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = CompanionController(
-      transport: widget.transport ?? DemoCompanionTransport(),
+  bool get _canToggleDemoMode =>
+      widget.transport == null && (kDebugMode || kCaskadeDemoMode);
+
+  CompanionTransport _buildTransport() {
+    final injected = widget.transport;
+    if (injected != null) {
+      _ownsTransport = false;
+      return injected;
+    }
+    _ownsTransport = true;
+    return _demoModeNotifier.value
+        ? DemoCompanionTransport()
+        : FfiCompanionTransport();
+  }
+
+  CompanionController _buildController(CompanionTransport transport) {
+    return CompanionController(
+      transport: transport,
       activeSessionBridge: widget.activeSessionBridge,
       multicastLockBridge: widget.multicastLockBridge,
       thumbnailCache: widget.thumbnailCache,
       libraryCache: widget.libraryCache,
     );
+  }
+
+  void _setDemoMode(bool enabled) {
+    if (!_canToggleDemoMode || _demoModeNotifier.value == enabled) return;
+    _demoModeNotifier.value = enabled;
+    final previousController = _controller;
+    final previousTransport = _transport;
+    final ownedPrevious = _ownsTransport;
+    _transport = _buildTransport();
+    _controller = _buildController(_transport);
+    setState(() {});
+    previousController.dispose();
+    if (ownedPrevious) {
+      unawaited(previousTransport.dispose());
+    }
+    unawaited(_controller.initialize());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _transport = _buildTransport();
+    _controller = _buildController(_transport);
     _ownsAppearanceController = widget.appearanceController == null;
     _appearanceController =
         widget.appearanceController ?? AppearanceController();
@@ -105,6 +155,18 @@ class _CaskadeAppState extends State<CaskadeApp> {
   @override
   void didUpdateWidget(covariant CaskadeApp oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.transport != widget.transport) {
+      final previousController = _controller;
+      final previousTransport = _transport;
+      final ownedPrevious = _ownsTransport;
+      _transport = _buildTransport();
+      _controller = _buildController(_transport);
+      previousController.dispose();
+      if (ownedPrevious) {
+        unawaited(previousTransport.dispose());
+      }
+      unawaited(_controller.initialize());
+    }
     if (oldWidget.appearanceController != widget.appearanceController) {
       if (_ownsAppearanceController) {
         _appearanceController.dispose();
@@ -133,6 +195,10 @@ class _CaskadeAppState extends State<CaskadeApp> {
   @override
   void dispose() {
     _controller.dispose();
+    if (_ownsTransport) {
+      unawaited(_transport.dispose());
+    }
+    _demoModeNotifier.dispose();
     if (_ownsAppearanceController) {
       _appearanceController.dispose();
     }
@@ -160,6 +226,8 @@ class _CaskadeAppState extends State<CaskadeApp> {
             deepLinkBridge: _deepLinkBridge,
             qrScannerBridge: _qrScannerBridge,
             linkInspector: widget.linkInspector,
+            demoModeListenable: _canToggleDemoMode ? _demoModeNotifier : null,
+            onDemoModeChanged: _canToggleDemoMode ? _setDemoMode : null,
           ),
         );
       },
@@ -174,6 +242,8 @@ class _CompanionShell extends StatefulWidget {
     required this.deepLinkBridge,
     required this.qrScannerBridge,
     this.linkInspector,
+    this.demoModeListenable,
+    this.onDemoModeChanged,
   });
 
   final CompanionController controller;
@@ -181,6 +251,8 @@ class _CompanionShell extends StatefulWidget {
   final DeepLinkBridge deepLinkBridge;
   final QrScannerBridge qrScannerBridge;
   final PairingLinkInspectorCallback? linkInspector;
+  final ValueListenable<bool>? demoModeListenable;
+  final ValueChanged<bool>? onDemoModeChanged;
 
   @override
   State<_CompanionShell> createState() => _CompanionShellState();
@@ -339,6 +411,8 @@ class _CompanionShellState extends State<_CompanionShell> {
                       showAppearanceSheet(
                         context,
                         controller: widget.appearanceController,
+                        demoModeListenable: widget.demoModeListenable,
+                        onDemoModeChanged: widget.onDemoModeChanged,
                       ),
                     ),
                     icon: const Icon(Icons.palette_outlined),

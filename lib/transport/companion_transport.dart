@@ -42,6 +42,30 @@ final class NearbyLost extends NearbyChange {
   final String instanceId;
 }
 
+/// Live host state push received over an open `Purpose::Control` stream
+/// (`CompanionEvent::State`).
+class InstanceStatePush {
+  const InstanceStatePush({
+    required this.instanceId,
+    required this.deviceName,
+    required this.consoleMode,
+    this.activeAccount,
+    this.runningGameId,
+    this.runningGameTitle,
+    this.runningSessionId,
+    this.link = LinkQuality.lan,
+  });
+
+  final String instanceId;
+  final String deviceName;
+  final String? activeAccount;
+  final bool consoleMode;
+  final String? runningGameId;
+  final String? runningGameTitle;
+  final String? runningSessionId;
+  final LinkQuality link;
+}
+
 /// Snapshot of the companion transport's current state.
 class CompanionSnapshot {
   const CompanionSnapshot({
@@ -71,6 +95,12 @@ abstract class CompanionTransport {
   /// Emits endpoint IDs of paired instances that ended pairing remotely via
   /// an incoming `Purpose::Forget` session.
   Stream<String> get forgottenInstanceIds => const Stream<String>.empty();
+
+  /// Stream of live `CompanionEvent::State` pushes received over open
+  /// `Purpose::Control` sessions (game started/exited, account changed,
+  /// console mode toggled on the desktop host).
+  Stream<InstanceStatePush> get stateUpdates =>
+      const Stream<InstanceStatePush>.empty();
 
   /// Loads initial paired devices, nearby mDNS announcements, and cached games.
   Future<CompanionSnapshot> loadInitial();
@@ -146,4 +176,8 @@ abstract class CompanionTransport {
     String gameId,
     ThumbnailKind kind,
   ) async => null;
+
+  /// Releases any open sessions, stream subscriptions, or native handles owned
+  /// by this transport.
+  Future<void> dispose() async {}
 }

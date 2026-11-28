@@ -1,10 +1,11 @@
 import 'package:caskade_app/app.dart';
+import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('Home shows connected instance and running game', (tester) async {
-    await tester.pumpWidget(const CaskadeApp());
+    await tester.pumpWidget(CaskadeApp(transport: DemoCompanionTransport()));
     await tester.pumpAndSettle();
 
     expect(find.text('Living room TV'), findsWidgets);
@@ -15,7 +16,7 @@ void main() {
   testWidgets('Library filters, searches, and launches another game', (
     tester,
   ) async {
-    await tester.pumpWidget(const CaskadeApp());
+    await tester.pumpWidget(CaskadeApp(transport: DemoCompanionTransport()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Library'));
@@ -42,7 +43,7 @@ void main() {
   testWidgets('Remote sends D-pad and Guide commands to active instance', (
     tester,
   ) async {
-    await tester.pumpWidget(const CaskadeApp());
+    await tester.pumpWidget(CaskadeApp(transport: DemoCompanionTransport()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Remote'));
@@ -60,7 +61,7 @@ void main() {
   testWidgets('Devices tab pairs a nearby device via 6-digit code', (
     tester,
   ) async {
-    await tester.pumpWidget(const CaskadeApp());
+    await tester.pumpWidget(CaskadeApp(transport: DemoCompanionTransport()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Devices'));

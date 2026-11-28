@@ -349,7 +349,9 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
 
-          await tester.pumpWidget(const CaskadeApp());
+          await tester.pumpWidget(
+            CaskadeApp(transport: DemoCompanionTransport()),
+          );
           await tester.pumpAndSettle();
 
           await tester.tap(find.text('Remote'));

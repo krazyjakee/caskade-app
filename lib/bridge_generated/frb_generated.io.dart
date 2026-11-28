@@ -24,6 +24,10 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   get rust_arc_decrement_strong_count_CompanionClientHandlePtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandlePtr;
 
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_LoopbackMockHostHandlePtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandlePtr;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
@@ -34,14 +38,40 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  LoopbackMockHostHandle
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  );
+
+  @protected
   CompanionClientHandle
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     dynamic raw,
   );
 
   @protected
+  LoopbackMockHostHandle
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  );
+
+  @protected
   CompanionClientHandle
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+    dynamic raw,
+  );
+
+  @protected
+  LoopbackMockHostHandle
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<String> dco_decode_StreamSink_String_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<CompanionEvent> dco_decode_StreamSink_companion_event_Sse(
     dynamic raw,
   );
 
@@ -63,6 +93,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  InstanceState dco_decode_box_autoadd_instance_state(dynamic raw);
+
+  @protected
   NearbyDeviceDto dco_decode_box_autoadd_nearby_device_dto(dynamic raw);
 
   @protected
@@ -70,6 +106,15 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   CompanionCommand dco_decode_companion_command(dynamic raw);
+
+  @protected
+  CompanionEvent dco_decode_companion_event(dynamic raw);
+
+  @protected
+  CompanionGame dco_decode_companion_game(dynamic raw);
+
+  @protected
+  CompanionGameStatus dco_decode_companion_game_status(dynamic raw);
 
   @protected
   DeviceInfo dco_decode_device_info(dynamic raw);
@@ -96,6 +141,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<CompanionGame> dco_decode_list_companion_game(dynamic raw);
+
+  @protected
   List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw);
 
   @protected
@@ -117,10 +165,16 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
   PairedPeerSummary dco_decode_paired_peer_summary(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -141,14 +195,42 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  LoopbackMockHostHandle
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CompanionClientHandle
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     SseDeserializer deserializer,
   );
 
   @protected
+  LoopbackMockHostHandle
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CompanionClientHandle
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LoopbackMockHostHandle
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<String> sse_decode_StreamSink_String_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<CompanionEvent> sse_decode_StreamSink_companion_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -172,6 +254,14 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  InstanceState sse_decode_box_autoadd_instance_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NearbyDeviceDto sse_decode_box_autoadd_nearby_device_dto(
     SseDeserializer deserializer,
   );
@@ -181,6 +271,17 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   CompanionCommand sse_decode_companion_command(SseDeserializer deserializer);
+
+  @protected
+  CompanionEvent sse_decode_companion_event(SseDeserializer deserializer);
+
+  @protected
+  CompanionGame sse_decode_companion_game(SseDeserializer deserializer);
+
+  @protected
+  CompanionGameStatus sse_decode_companion_game_status(
+    SseDeserializer deserializer,
+  );
 
   @protected
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
@@ -205,6 +306,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<CompanionGame> sse_decode_list_companion_game(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<NearbyDeviceDto> sse_decode_list_nearby_device_dto(
@@ -232,12 +338,18 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   PairedPeerSummary sse_decode_paired_peer_summary(
     SseDeserializer deserializer,
   );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -263,6 +375,13 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     CompanionClientHandle self,
     SseSerializer serializer,
@@ -270,8 +389,34 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     CompanionClientHandle self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    LoopbackMockHostHandle self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_String_Sse(
+    RustStreamSink<String> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_companion_event_Sse(
+    RustStreamSink<CompanionEvent> self,
     SseSerializer serializer,
   );
 
@@ -300,6 +445,18 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_instance_state(
+    InstanceState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_nearby_device_dto(
     NearbyDeviceDto self,
     SseSerializer serializer,
@@ -314,6 +471,21 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   @protected
   void sse_encode_companion_command(
     CompanionCommand self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_companion_event(
+    CompanionEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_companion_game(CompanionGame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_companion_game_status(
+    CompanionGameStatus self,
     SseSerializer serializer,
   );
 
@@ -343,6 +515,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_companion_game(
+    List<CompanionGame> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_nearby_device_dto(
@@ -381,6 +559,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_paired_peer_summary(
     PairedPeerSummary self,
     SseSerializer serializer,
@@ -388,6 +572,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -445,5 +632,39 @@ class CaskadeCompanionBridgeWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_caskade_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_caskade_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandle =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLoopbackMockHostHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

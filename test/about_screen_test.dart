@@ -4,6 +4,7 @@ import 'package:caskade_app/app.dart';
 import 'package:caskade_app/data/legal_notices.dart';
 import 'package:caskade_app/screens/about_screen.dart';
 import 'package:caskade_app/theme/caskade_theme.dart';
+import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -227,7 +228,9 @@ void main() {
     testWidgets(
       'tapping About on DevicesScreen navigates to AboutScreen with bundled notices',
       (tester) async {
-        await tester.pumpWidget(const CaskadeApp());
+        await tester.pumpWidget(
+          CaskadeApp(transport: DemoCompanionTransport()),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Devices'));

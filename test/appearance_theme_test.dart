@@ -6,6 +6,7 @@ import 'package:caskade_app/state/appearance_controller.dart';
 import 'package:caskade_app/theme/caskade_theme.dart';
 import 'package:caskade_app/theme/caskade_tokens.dart';
 import 'package:caskade_app/theme/nexus_backdrop.dart';
+import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:caskade_app/widgets/hud_panel.dart';
 import 'package:caskade_app/widgets/status_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -454,7 +455,12 @@ void main() {
         final appearance = AppearanceController();
         addTearDown(appearance.dispose);
 
-        await tester.pumpWidget(CaskadeApp(appearanceController: appearance));
+        await tester.pumpWidget(
+          CaskadeApp(
+            transport: DemoCompanionTransport(),
+            appearanceController: appearance,
+          ),
+        );
         await tester.pumpAndSettle();
 
         // Open Appearance sheet from AppBar.

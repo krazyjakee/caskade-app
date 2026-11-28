@@ -109,10 +109,27 @@ void main() {
       expect(controller.activeInstance?.name, 'Studio Laptop');
     });
 
-    test('FfiCompanionTransport reports unlinked native library clearly', () {
-      const ffi = FfiCompanionTransport();
-      expect(ffi.isDemoMode, isFalse);
-      expect(ffi.loadInitial, throwsA(isA<StateError>()));
-    });
+    test(
+      'FfiCompanionTransport reports missing native bridge in plain English',
+      () async {
+        final ffi = FfiCompanionTransport(
+          clientFactory: () => Future<Never>.error(
+            ArgumentError('Failed to load dynamic library'),
+          ),
+        );
+        addTearDown(ffi.dispose);
+        expect(ffi.isDemoMode, isFalse);
+        await expectLater(
+          ffi.loadInitial,
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'Could not start the Caskade network engine on this device.',
+            ),
+          ),
+        );
+      },
+    );
   });
 }

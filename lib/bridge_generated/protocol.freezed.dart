@@ -741,4 +741,378 @@ String toString() {
 
 
 
+/// @nodoc
+mixin _$CompanionEvent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'CompanionEvent()';
+}
+
+
+}
+
+/// @nodoc
+class $CompanionEventCopyWith<$Res>  {
+$CompanionEventCopyWith(CompanionEvent _, $Res Function(CompanionEvent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionEvent].
+extension CompanionEventPatterns on CompanionEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionEvent_State value)?  state,TResult Function( CompanionEvent_Games value)?  games,TResult Function( CompanionEvent_CommandResult value)?  commandResult,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case CompanionEvent_State() when state != null:
+return state(_that);case CompanionEvent_Games() when games != null:
+return games(_that);case CompanionEvent_CommandResult() when commandResult != null:
+return commandResult(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionEvent_State value)  state,required TResult Function( CompanionEvent_Games value)  games,required TResult Function( CompanionEvent_CommandResult value)  commandResult,}){
+final _that = this;
+switch (_that) {
+case CompanionEvent_State():
+return state(_that);case CompanionEvent_Games():
+return games(_that);case CompanionEvent_CommandResult():
+return commandResult(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionEvent_State value)?  state,TResult? Function( CompanionEvent_Games value)?  games,TResult? Function( CompanionEvent_CommandResult value)?  commandResult,}){
+final _that = this;
+switch (_that) {
+case CompanionEvent_State() when state != null:
+return state(_that);case CompanionEvent_Games() when games != null:
+return games(_that);case CompanionEvent_CommandResult() when commandResult != null:
+return commandResult(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( InstanceState field0)?  state,TResult Function( List<CompanionGame> games,  BigInt total)?  games,TResult Function( bool ok,  String? message)?  commandResult,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case CompanionEvent_State() when state != null:
+return state(_that.field0);case CompanionEvent_Games() when games != null:
+return games(_that.games,_that.total);case CompanionEvent_CommandResult() when commandResult != null:
+return commandResult(_that.ok,_that.message);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( InstanceState field0)  state,required TResult Function( List<CompanionGame> games,  BigInt total)  games,required TResult Function( bool ok,  String? message)  commandResult,}) {final _that = this;
+switch (_that) {
+case CompanionEvent_State():
+return state(_that.field0);case CompanionEvent_Games():
+return games(_that.games,_that.total);case CompanionEvent_CommandResult():
+return commandResult(_that.ok,_that.message);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( InstanceState field0)?  state,TResult? Function( List<CompanionGame> games,  BigInt total)?  games,TResult? Function( bool ok,  String? message)?  commandResult,}) {final _that = this;
+switch (_that) {
+case CompanionEvent_State() when state != null:
+return state(_that.field0);case CompanionEvent_Games() when games != null:
+return games(_that.games,_that.total);case CompanionEvent_CommandResult() when commandResult != null:
+return commandResult(_that.ok,_that.message);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class CompanionEvent_State extends CompanionEvent {
+  const CompanionEvent_State(this.field0): super._();
+  
+
+ final  InstanceState field0;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionEvent_StateCopyWith<CompanionEvent_State> get copyWith => _$CompanionEvent_StateCopyWithImpl<CompanionEvent_State>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent_State&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,field0);
+
+@override
+String toString() {
+  return 'CompanionEvent.state(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionEvent_StateCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionEvent_StateCopyWith(CompanionEvent_State value, $Res Function(CompanionEvent_State) _then) = _$CompanionEvent_StateCopyWithImpl;
+@useResult
+$Res call({
+ InstanceState field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionEvent_StateCopyWithImpl<$Res>
+    implements $CompanionEvent_StateCopyWith<$Res> {
+  _$CompanionEvent_StateCopyWithImpl(this._self, this._then);
+
+  final CompanionEvent_State _self;
+  final $Res Function(CompanionEvent_State) _then;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(CompanionEvent_State(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as InstanceState,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class CompanionEvent_Games extends CompanionEvent {
+  const CompanionEvent_Games({required final  List<CompanionGame> games, required this.total}): _games = games,super._();
+  
+
+ final  List<CompanionGame> _games;
+ List<CompanionGame> get games {
+  if (_games is EqualUnmodifiableListView) return _games;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_games);
+}
+
+ final  BigInt total;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionEvent_GamesCopyWith<CompanionEvent_Games> get copyWith => _$CompanionEvent_GamesCopyWithImpl<CompanionEvent_Games>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent_Games&&const DeepCollectionEquality().equals(other._games, _games)&&(identical(other.total, total) || other.total == total));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_games),total);
+
+@override
+String toString() {
+  return 'CompanionEvent.games(games: $games, total: $total)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionEvent_GamesCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionEvent_GamesCopyWith(CompanionEvent_Games value, $Res Function(CompanionEvent_Games) _then) = _$CompanionEvent_GamesCopyWithImpl;
+@useResult
+$Res call({
+ List<CompanionGame> games, BigInt total
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionEvent_GamesCopyWithImpl<$Res>
+    implements $CompanionEvent_GamesCopyWith<$Res> {
+  _$CompanionEvent_GamesCopyWithImpl(this._self, this._then);
+
+  final CompanionEvent_Games _self;
+  final $Res Function(CompanionEvent_Games) _then;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? games = null,Object? total = null,}) {
+  return _then(CompanionEvent_Games(
+games: null == games ? _self._games : games // ignore: cast_nullable_to_non_nullable
+as List<CompanionGame>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as BigInt,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class CompanionEvent_CommandResult extends CompanionEvent {
+  const CompanionEvent_CommandResult({required this.ok, this.message}): super._();
+  
+
+ final  bool ok;
+ final  String? message;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionEvent_CommandResultCopyWith<CompanionEvent_CommandResult> get copyWith => _$CompanionEvent_CommandResultCopyWithImpl<CompanionEvent_CommandResult>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent_CommandResult&&(identical(other.ok, ok) || other.ok == ok)&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,ok,message);
+
+@override
+String toString() {
+  return 'CompanionEvent.commandResult(ok: $ok, message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionEvent_CommandResultCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionEvent_CommandResultCopyWith(CompanionEvent_CommandResult value, $Res Function(CompanionEvent_CommandResult) _then) = _$CompanionEvent_CommandResultCopyWithImpl;
+@useResult
+$Res call({
+ bool ok, String? message
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionEvent_CommandResultCopyWithImpl<$Res>
+    implements $CompanionEvent_CommandResultCopyWith<$Res> {
+  _$CompanionEvent_CommandResultCopyWithImpl(this._self, this._then);
+
+  final CompanionEvent_CommandResult _self;
+  final $Res Function(CompanionEvent_CommandResult) _then;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? ok = null,Object? message = freezed,}) {
+  return _then(CompanionEvent_CommandResult(
+ok: null == ok ? _self.ok : ok // ignore: cast_nullable_to_non_nullable
+as bool,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
 // dart format on

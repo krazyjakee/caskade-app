@@ -163,6 +163,8 @@ class DemoCompanionTransport implements CompanionTransport {
   final List<GameSummary> _games;
   final StreamController<String> _forgottenInstances =
       StreamController<String>.broadcast();
+  final StreamController<InstanceStatePush> _stateUpdates =
+      StreamController<InstanceStatePush>.broadcast();
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
 
@@ -174,6 +176,30 @@ class DemoCompanionTransport implements CompanionTransport {
 
   @override
   Stream<String> get forgottenInstanceIds => _forgottenInstances.stream;
+
+  @override
+  Stream<InstanceStatePush> get stateUpdates => _stateUpdates.stream;
+
+  /// Simulates an unsolicited `CompanionEvent::State` push from a connected
+  /// Caskade host (for example `GameStarted`, `GameExited`, `AccountChanged`,
+  /// or `core.console` changes) without polling.
+  void simulateStatePush(InstanceStatePush push) {
+    final index = _indexOfPaired(push.instanceId);
+    if (index != -1) {
+      final current = _paired[index];
+      _paired[index] = current.copyWith(
+        name: push.deviceName.trim().isEmpty ? current.name : push.deviceName,
+        activeAccount: push.activeAccount ?? current.activeAccount,
+        consoleMode: push.consoleMode,
+        runningGameId: push.runningGameId,
+        runningGameTitle: push.runningGameTitle,
+        link: current.link.isReachable ? current.link : push.link,
+      );
+    }
+    if (!_stateUpdates.isClosed) {
+      _stateUpdates.add(push);
+    }
+  }
 
   /// Simulates an incoming `Purpose::Forget` session from a paired desktop
   /// instance, removing the pairing cleanly without deleting library data.
@@ -412,6 +438,12 @@ class DemoCompanionTransport implements CompanionTransport {
     String gameId,
     ThumbnailKind kind,
   ) async => null;
+
+  @override
+  Future<void> dispose() async {
+    await _forgottenInstances.close();
+    await _stateUpdates.close();
+  }
 
   PairedInstance _findPaired(String id) =>
       _paired.firstWhere((d) => d.id == id);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../state/appearance_controller.dart';
@@ -9,12 +10,18 @@ import '../widgets/hud_panel.dart';
 Future<void> showAppearanceSheet(
   BuildContext context, {
   required AppearanceController controller,
+  ValueListenable<bool>? demoModeListenable,
+  ValueChanged<bool>? onDemoModeChanged,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => AppearanceSheet(controller: controller),
+    builder: (sheetContext) => AppearanceSheet(
+      controller: controller,
+      demoModeListenable: demoModeListenable,
+      onDemoModeChanged: onDemoModeChanged,
+    ),
   );
 }
 
@@ -22,9 +29,16 @@ Future<void> showAppearanceSheet(
 /// theme (Nexus, Cobalt, Emerald, Engage), choose a contrast-checked accent
 /// colour swatch, and toggle compact density or reduced effects.
 class AppearanceSheet extends StatelessWidget {
-  const AppearanceSheet({required this.controller, super.key});
+  const AppearanceSheet({
+    required this.controller,
+    this.demoModeListenable,
+    this.onDemoModeChanged,
+    super.key,
+  });
 
   final AppearanceController controller;
+  final ValueListenable<bool>? demoModeListenable;
+  final ValueChanged<bool>? onDemoModeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +269,51 @@ class AppearanceSheet extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (demoModeListenable != null &&
+                            onDemoModeChanged != null) ...[
+                          const SizedBox(height: 22),
+                          Text(
+                            'Preview',
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          HudPanel(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: demoModeListenable!,
+                              builder: (context, demoEnabled, _) {
+                                return SwitchListTile.adaptive(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                    'Demo preview mode',
+                                    style: TextStyle(
+                                      color: palette.fg,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    'Use sample household devices instead of live connections',
+                                    style: TextStyle(
+                                      color: palette.fgMuted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  value: demoEnabled,
+                                  onChanged: onDemoModeChanged,
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

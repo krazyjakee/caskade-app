@@ -1,12 +1,16 @@
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import '../bridge_generated/api.dart' as bridge_api;
+import '../bridge_generated/frb_generated.dart';
 import '../bridge_generated/protocol.dart' as bridge_protocol;
 import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
+import '../platform/secure_keystore.dart';
 import 'companion_transport.dart';
 
 /// Maps a Rust FFI [bridge_api.NearbyDeviceDto] into the UI [NearbyInstance].
@@ -14,17 +18,8 @@ NearbyInstance mapNearbyDeviceDto(bridge_api.NearbyDeviceDto dto) {
   return NearbyInstance(
     id: dto.endpointId,
     name: dto.name,
-    kind: switch (dto.kind) {
-      bridge_protocol.DeviceKind.desktop => DeviceKind.desktop,
-      bridge_protocol.DeviceKind.laptop => DeviceKind.laptop,
-      bridge_protocol.DeviceKind.handheld => DeviceKind.handheld,
-      bridge_protocol.DeviceKind.tv => DeviceKind.tv,
-    },
-    os: switch (dto.os) {
-      bridge_protocol.DeviceOs.linux => DeviceOs.linux,
-      bridge_protocol.DeviceOs.windows => DeviceOs.windows,
-      bridge_protocol.DeviceOs.mac => DeviceOs.mac,
-    },
+    kind: _mapDeviceKind(dto.kind),
+    os: _mapDeviceOs(dto.os),
     addrs: List<String>.unmodifiable(dto.addrs),
   );
 }
@@ -39,117 +34,902 @@ NearbyChange mapNearbyEventDto(bridge_api.NearbyEventDto event) {
   };
 }
 
+/// Maps a Rust FFI [bridge_protocol.CompanionGame] into the UI [GameSummary].
+GameSummary mapCompanionGame(bridge_protocol.CompanionGame game) {
+  final lastPlayedMs = game.lastPlayedAtMs;
+  return GameSummary(
+    id: game.id,
+    title: game.title,
+    platform: game.platform,
+    source: game.source,
+    status: _mapGameStatus(game.status),
+    playtime: Duration(milliseconds: game.playtimeMs.toInt()),
+    favourite: game.favorite,
+    accentSeed: _accentSeedForId(game.id),
+    lastPlayed: lastPlayedMs == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(lastPlayedMs.toInt()),
+    releaseYear: _parseReleaseYear(game.releaseDate),
+    genres: List<String>.unmodifiable(game.genres),
+    summary: game.description,
+  );
+}
+
+/// Maps a Rust FFI [bridge_protocol.InstanceState] push into an
+/// [InstanceStatePush] for [CompanionController].
+InstanceStatePush mapInstanceStatePush(
+  String instanceId,
+  bridge_protocol.InstanceState state,
+) {
+  return InstanceStatePush(
+    instanceId: instanceId,
+    deviceName: state.deviceName,
+    activeAccount: state.activeAccount,
+    consoleMode: state.consoleMode,
+    runningGameId: state.runningGameId,
+    runningGameTitle: state.runningGameTitle,
+    runningSessionId: state.runningSessionId,
+  );
+}
+
+/// Maps any Rust `ClientError`, FFI bridge exception, or dynamic-library load
+/// failure into a calm, plain-English Caskade notice.
+///
+/// Raw Rust debug strings, `AnyhowException`, and stack traces are never
+/// surfaced to users, and any accidental pairing link or ticket is redacted.
+String mapBridgeError(Object error) {
+  if (error is CommandRefusedException) {
+    return PairingLinkParser.redact(error.message);
+  }
+  if (error is FormatException) {
+    return PairingLinkParser.redact(error.message);
+  }
+
+  final raw = PairingLinkParser.redact(error.toString());
+  final lower = raw.toLowerCase();
+
+  if (lower.contains('failed to load dynamic library') ||
+      lower.contains('dlopen') ||
+      lower.contains('cannot open shared object') ||
+      lower.contains('flutter_rust_bridge has not been initialized') ||
+      lower.contains('native rust companion bridge is not linked') ||
+      error is UnsupportedError) {
+    return 'Could not start the Caskade network engine on this device.';
+  }
+
+  if (lower.contains('that pairing link has expired') ||
+      lower.contains('linkexpired')) {
+    return 'That pairing link has expired. Ask Caskade to make a new one.';
+  }
+
+  if (lower.contains('does not look like a caskade pairing link') ||
+      lower.contains('invalidlink')) {
+    return 'That link does not look like a Caskade pairing link. Check that you copied the whole link.';
+  }
+
+  if (lower.contains('not a valid caskade device id') ||
+      lower.contains('invalid peer address')) {
+    return 'That device identifier is not valid.';
+  }
+
+  if (lower.contains('no active code pairing session')) {
+    return 'No active pairing session was found for that device.';
+  }
+
+  if (lower.contains('pairing was cancelled') ||
+      lower.contains('clienterror::cancelled')) {
+    return 'Pairing was cancelled.';
+  }
+
+  if (lower.contains('wake-on-lan timed out')) {
+    return 'The device did not wake up in time. Check that Wake-on-LAN is enabled on the PC and that both devices are on the same network.';
+  }
+
+  if (lower.contains('no wake-on-lan mac')) {
+    return 'No Wake-on-LAN address is saved for that device.';
+  }
+
+  if (lower.contains('refused the connection') ||
+      lower.contains('clienterror::refused')) {
+    return 'That Caskade instance refused the connection. You may need to pair again.';
+  }
+
+  if (lower.contains('timed out') ||
+      lower.contains('clienterror::timedout') ||
+      error is TimeoutException) {
+    return 'The connection timed out. Check that your PC is awake and on the same network.';
+  }
+
+  if (lower.contains('unexpected message') ||
+      lower.contains('malformed') ||
+      lower.contains('clienterror::malformed')) {
+    return 'Received an unexpected reply from Caskade. Make sure both apps are up to date.';
+  }
+
+  if (lower.contains('already been shut down')) {
+    return 'The companion connection was closed. Try again.';
+  }
+
+  if (lower.contains('could not be read') ||
+      lower.contains('local storage error') ||
+      lower.contains('keystore') ||
+      lower.contains('clienterror::storage')) {
+    return 'Could not read local device credentials. Check your device security settings.';
+  }
+
+  if (lower.contains('connection interrupted') ||
+      lower.contains('connection closed') ||
+      lower.contains('stream closed') ||
+      lower.contains('connection lost') ||
+      lower.contains('no route') ||
+      lower.contains('unreachable') ||
+      lower.contains('clienterror::transport')) {
+    return 'Could not reach that Caskade instance. Check that it is running and on your network.';
+  }
+
+  return 'Could not complete that request. Check that Caskade is running and try again.';
+}
+
 /// Production transport wired to `rust/` (`caskade-companion-bridge`) via
 /// `flutter_rust_bridge`.
 ///
 /// The Rust crate owns the `iroh` endpoint (`ALPN = "caskade/sync/1"`),
 /// ed25519 identity in iOS Keychain / Android Keystore, mDNS discovery, and
-/// line-framed JSON control sessions so grants and device keys never cross
+/// live `Purpose::Control` sessions so grants and device keys never cross
 /// into Dart.
-///
-/// When constructed without a bound [bridge_api.CompanionClientHandle], methods
-/// fail cleanly with [StateError] explaining that the Rust bridge library is
-/// not yet loaded.
 class FfiCompanionTransport implements CompanionTransport {
-  const FfiCompanionTransport({bridge_api.CompanionClientHandle? client})
-    : _client = client;
+  FfiCompanionTransport({
+    bridge_api.CompanionClientHandle? client,
+    Future<bridge_api.CompanionClientHandle> Function()? clientFactory,
+    SecureKeystoreBridge? keystoreBridge,
+    String deviceName = 'Caskade Companion',
+  }) : _client = client,
+       _ownsClient = client == null,
+       _clientFactory = clientFactory,
+       _keystoreBridge = keystoreBridge,
+       _deviceName = deviceName {
+    if (client != null) {
+      _attachClientStreams(client);
+    }
+  }
 
-  final bridge_api.CompanionClientHandle? _client;
+  static Future<void>? _bridgeInitFuture;
+
+  bridge_api.CompanionClientHandle? _client;
+  Future<bridge_api.CompanionClientHandle>? _clientInitFuture;
+  final bool _ownsClient;
+  final Future<bridge_api.CompanionClientHandle> Function()? _clientFactory;
+  final SecureKeystoreBridge? _keystoreBridge;
+  final String _deviceName;
+
+  final Map<String, PairedInstance> _pairedById = <String, PairedInstance>{};
+  final Map<String, NearbyInstance> _nearbyById = <String, NearbyInstance>{};
+  final Map<String, GameSummary> _gamesById = <String, GameSummary>{};
+  String? _activeId;
+  bool _disposed = false;
+
+  final StreamController<NearbyChange> _nearbyChanges =
+      StreamController<NearbyChange>.broadcast();
+  final StreamController<String> _forgottenInstanceIds =
+      StreamController<String>.broadcast();
+  final StreamController<InstanceStatePush> _stateUpdates =
+      StreamController<InstanceStatePush>.broadcast();
+
+  StreamSubscription<bridge_api.NearbyEventDto>? _nearbySub;
+  StreamSubscription<String>? _forgottenSub;
+  final Map<String, StreamSubscription<bridge_protocol.CompanionEvent>>
+  _controlSubs = <String, StreamSubscription<bridge_protocol.CompanionEvent>>{};
 
   @override
   bool get isDemoMode => false;
 
   @override
-  Stream<NearbyChange> get nearbyChanges {
-    final client = _client;
-    if (client == null) {
-      return const Stream<NearbyChange>.empty();
-    }
-    return client.subscribeNearbyInstances().map(mapNearbyEventDto);
-  }
+  Stream<NearbyChange> get nearbyChanges => _nearbyChanges.stream;
 
   @override
-  Stream<String> get forgottenInstanceIds => const Stream<String>.empty();
+  Stream<String> get forgottenInstanceIds => _forgottenInstanceIds.stream;
 
-  Never _unlinked(String method) {
-    throw StateError(
-      'Native Rust companion bridge is not linked for "$method". '
-      'Build rust/ with flutter_rust_bridge_codegen or run in demo mode.',
+  @override
+  Stream<InstanceStatePush> get stateUpdates => _stateUpdates.stream;
+
+  Future<void> _ensureBridgeInitialized() async {
+    if (CaskadeCompanionBridge.instance.initialized) {
+      return;
+    }
+    _bridgeInitFuture ??= CaskadeCompanionBridge.init().catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      _bridgeInitFuture = null;
+      Error.throwWithStackTrace(error, stackTrace);
+    });
+    await _bridgeInitFuture;
+  }
+
+  Future<bridge_api.CompanionClientHandle> _ensureClient() async {
+    if (_disposed) {
+      throw StateError('The companion connection was closed. Try again.');
+    }
+    final existing = _client;
+    if (existing != null) {
+      return existing;
+    }
+
+    final inFlight = _clientInitFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = _createClient();
+    _clientInitFuture = future;
+    try {
+      final created = await future;
+      if (_disposed) {
+        if (_ownsClient) {
+          unawaited(created.shutdown().catchError((Object _) {}));
+        }
+        throw StateError('The companion connection was closed. Try again.');
+      }
+      _client = created;
+      _attachClientStreams(created);
+      return created;
+    } finally {
+      if (identical(_clientInitFuture, future)) {
+        _clientInitFuture = null;
+      }
+    }
+  }
+
+  Future<bridge_api.CompanionClientHandle> _createClient() async {
+    await _ensureBridgeInitialized();
+    final factory = _clientFactory;
+    if (factory != null) {
+      return factory();
+    }
+
+    final keystore = _keystoreBridge ?? createDefaultSecureKeystoreBridge();
+    if (_keystoreBridge != null || isSecureKeystorePlatformSupported) {
+      final bootstrap = await bootstrapKeystoreClient(
+        keystore: keystore,
+        me: bridge_protocol.DeviceInfo(
+          name: _deviceName,
+          kind: bridge_protocol.DeviceKind.handheld,
+          os: _currentDeviceOs(),
+        ),
+        confirmRegenerate: ({required reason, required isMissing}) async =>
+            false,
+      );
+      switch (bootstrap) {
+        case KeystoreBootstrapReady(:final client):
+          return client;
+        case KeystoreBootstrapCancelled(:final reason):
+          throw StateError(reason);
+        case KeystoreBootstrapUnsupported():
+          break;
+      }
+    }
+
+    return bridge_api.CompanionClientHandle.bindEphemeral(
+      deviceName: _deviceName,
     );
   }
 
-  @override
-  Future<CompanionSnapshot> loadInitial() => _unlinked('loadInitial');
+  void _attachClientStreams(bridge_api.CompanionClientHandle client) {
+    if (_disposed) return;
+
+    _nearbySub ??= client.subscribeNearbyInstances().listen((event) {
+      if (_disposed || _nearbyChanges.isClosed) return;
+      final mapped = mapNearbyEventDto(event);
+      switch (mapped) {
+        case NearbyFound(:final instance):
+          _nearbyById[instance.id] = instance;
+        case NearbyLost(:final instanceId):
+          _nearbyById.remove(instanceId);
+      }
+      _nearbyChanges.add(mapped);
+    }, onError: (Object _) {});
+
+    _forgottenSub ??= client.subscribeForgottenPeers().listen((endpointId) {
+      if (_disposed || _forgottenInstanceIds.isClosed) return;
+      final key = endpointId.trim().toLowerCase();
+      _detachControlEventStream(key);
+      _pairedById.remove(key);
+      if (_activeId == key) {
+        _activeId = _pairedById.isEmpty ? null : _pairedById.keys.first;
+      }
+      _forgottenInstanceIds.add(key);
+    }, onError: (Object _) {});
+  }
+
+  void _attachControlEventStream(
+    bridge_api.CompanionClientHandle client,
+    String instanceId,
+  ) {
+    if (_disposed) return;
+    final key = instanceId.trim().toLowerCase();
+    if (_controlSubs.containsKey(key)) return;
+
+    final sub = client.subscribeControlEvents(endpointId: key).listen((event) {
+      if (_disposed || _stateUpdates.isClosed) return;
+      if (event case bridge_protocol.CompanionEvent_State(:final field0)) {
+        final existing = _pairedById[key];
+        if (existing != null) {
+          _pairedById[key] = _applyState(existing, field0);
+        }
+        _stateUpdates.add(mapInstanceStatePush(key, field0));
+      }
+    }, onError: (Object _) {});
+    _controlSubs[key] = sub;
+  }
+
+  void _detachControlEventStream(String instanceId) {
+    final key = instanceId.trim().toLowerCase();
+    final sub = _controlSubs.remove(key);
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+  }
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on CommandRefusedException {
+      rethrow;
+    } on FormatException {
+      rethrow;
+    } catch (error) {
+      throw StateError(mapBridgeError(error));
+    }
+  }
 
   @override
-  Future<PairedInstance> selectInstance(String instanceId) =>
-      _unlinked('selectInstance');
+  Future<CompanionSnapshot> loadInitial() => _guard(() async {
+    final client = await _ensureClient();
+    final peerSummaries = await client.pairedPeers();
+    final nearbyDtos = await client.nearbyInstances();
+
+    _pairedById.clear();
+    for (final summary in peerSummaries) {
+      final instance = _instanceFromSummary(summary);
+      _pairedById[instance.id] = instance;
+    }
+
+    _nearbyById.clear();
+    for (final dto in nearbyDtos) {
+      final nearby = mapNearbyDeviceDto(dto);
+      _nearbyById[nearby.id] = nearby;
+    }
+
+    if (_activeId == null || !_pairedById.containsKey(_activeId)) {
+      _activeId = _pairedById.isEmpty ? null : _pairedById.keys.first;
+    }
+
+    final initialActiveId = _activeId;
+    if (initialActiveId != null) {
+      _attachControlEventStream(client, initialActiveId);
+      try {
+        final state = await client.connectControl(endpointId: initialActiveId);
+        final current = _pairedById[initialActiveId];
+        if (current != null) {
+          _pairedById[initialActiveId] = _applyState(
+            current,
+            state,
+            lastSync: DateTime.now(),
+          );
+        }
+      } catch (_) {
+        // Leave paired instance marked offline if unreachable during startup.
+      }
+    }
+
+    return CompanionSnapshot(
+      pairedInstances: List<PairedInstance>.unmodifiable(_pairedById.values),
+      nearbyInstances: List<NearbyInstance>.unmodifiable(_nearbyById.values),
+      games: const <GameSummary>[],
+      activeInstanceId: _activeId,
+    );
+  });
 
   @override
-  Future<PairedInstance> syncNow(String instanceId) => _unlinked('syncNow');
+  Future<PairedInstance> selectInstance(String instanceId) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final state = await client.connectControl(endpointId: key);
+    final existing = await _resolveOrLoadInstance(client, key);
+    final updated = _applyState(existing, state, lastSync: DateTime.now());
+    _pairedById[key] = updated;
+    _activeId = key;
+    return updated;
+  });
+
+  @override
+  Future<PairedInstance> syncNow(String instanceId) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: const bridge_protocol.CompanionCommand.syncNow(),
+    );
+    _assertCommandAccepted(reply, fallbackMessage: 'Sync was refused.');
+
+    final existing = await _resolveOrLoadInstance(client, key);
+    final stateReply = await client.sendControlCommand(
+      endpointId: key,
+      command: const bridge_protocol.CompanionCommand.getState(),
+    );
+    final updated = switch (stateReply) {
+      bridge_protocol.CompanionEvent_State(:final field0) => _applyState(
+        existing,
+        field0,
+        lastSync: DateTime.now(),
+      ),
+      _ => existing.copyWith(
+        link: existing.link.isReachable ? existing.link : LinkQuality.lan,
+        lastSync: DateTime.now(),
+      ),
+    };
+    _pairedById[key] = updated;
+    return updated;
+  });
 
   @override
   Future<GamesPage> listGamesPage(
     String instanceId, {
     int offset = 0,
     int limit = GamesPage.maxPageSize,
-  }) => _unlinked('listGamesPage');
+  }) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    final clampedOffset = GamesPage.clampOffset(offset);
+    final clampedLimit = GamesPage.clampLimit(limit);
+    _attachControlEventStream(client, key);
+
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.listGames(
+        offset: clampedOffset,
+        limit: clampedLimit,
+      ),
+    );
+
+    return switch (reply) {
+      bridge_protocol.CompanionEvent_Games(:final games, :final total) => () {
+        final mapped = games.map(mapCompanionGame).toList(growable: false);
+        for (final game in mapped) {
+          _gamesById[game.id] = game;
+        }
+        return GamesPage(
+          games: List<GameSummary>.unmodifiable(mapped),
+          total: total.toInt(),
+          offset: clampedOffset,
+          limit: clampedLimit,
+        );
+      }(),
+      bridge_protocol.CompanionEvent_CommandResult(ok: false, :final message) =>
+        throw CommandRefusedException(
+          message ?? 'Could not load the library from Caskade.',
+        ),
+      _ => throw StateError(
+        'Received an unexpected reply from Caskade. Make sure both apps are up to date.',
+      ),
+    };
+  });
 
   @override
-  Future<PairedInstance> wakeInstance(String instanceId) =>
-      _unlinked('wakeInstance');
+  Future<PairedInstance> wakeInstance(String instanceId) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    final existing = await _resolveOrLoadInstance(client, key);
+    final awake = await client.wakePeer(
+      endpointId: key,
+      macs: existing.wakeMacs,
+    );
+    if (!awake) {
+      throw StateError('Cancelled waking ${existing.name}.');
+    }
+    return selectInstance(key);
+  });
 
   @override
-  Future<void> cancelWake(String instanceId) => _unlinked('cancelWake');
+  Future<void> cancelWake(String instanceId) => _guard(() async {
+    final client = _client;
+    if (client == null) return;
+    await client.cancelWakePeer(endpointId: instanceId.trim().toLowerCase());
+  });
 
   @override
   Future<CodePairingSession> startCodePairing(String nearbyDeviceId) =>
-      _unlinked('startCodePairing');
+      _guard(() async {
+        final client = await _ensureClient();
+        final nearby = _nearbyById[nearbyDeviceId];
+        final info = await client.startCodePairing(
+          endpointId: nearbyDeviceId,
+          directAddrs: nearby?.addrs ?? const <String>[],
+        );
+        return CodePairingSession(
+          deviceId: info.endpointId,
+          deviceName: info.deviceName,
+          kind: _mapDeviceKind(info.kind),
+          os: _mapDeviceOs(info.os),
+          code: info.code,
+          expiresAt: DateTime.fromMillisecondsSinceEpoch(
+            info.expiresAtMs.toInt(),
+          ),
+        );
+      });
 
   @override
   Future<PairedInstance> confirmCodePairing(String deviceId) =>
-      _unlinked('confirmCodePairing');
+      _guard(() async {
+        final client = await _ensureClient();
+        final summary = await client.confirmCodePairing(endpointId: deviceId);
+        return _registerPairedSummary(client, summary);
+      });
 
   @override
-  Future<void> cancelCodePairing(String deviceId) =>
-      _unlinked('cancelCodePairing');
+  Future<void> cancelCodePairing(String deviceId) => _guard(() async {
+    final client = _client;
+    if (client == null) return;
+    await client.cancelCodePairing(endpointId: deviceId);
+  });
 
   @override
-  Future<PairedInstance> acceptPairingLink(String rawLink) =>
-      _unlinked('acceptPairingLink');
+  Future<PairedInstance> acceptPairingLink(String rawLink) => _guard(() async {
+    final client = await _ensureClient();
+    final summary = await client.pairWithLink(rawLink: rawLink);
+    return _registerPairedSummary(client, summary);
+  });
 
   @override
-  Future<void> forgetInstance(String instanceId) => _unlinked('forgetInstance');
+  Future<void> forgetInstance(String instanceId) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _detachControlEventStream(key);
+    await client.forgetPeerAndNotify(endpointId: key);
+    _pairedById.remove(key);
+    if (_activeId == key) {
+      _activeId = _pairedById.isEmpty ? null : _pairedById.keys.first;
+    }
+  });
 
   @override
-  Future<PairedInstance> launchGame(String instanceId, String gameId) =>
-      _unlinked('launchGame');
+  Future<PairedInstance> launchGame(String instanceId, String gameId) => _guard(
+    () async {
+      final client = await _ensureClient();
+      final key = instanceId.trim().toLowerCase();
+      _attachControlEventStream(client, key);
+      final reply = await client.sendControlCommand(
+        endpointId: key,
+        command: bridge_protocol.CompanionCommand.launchGame(gameId: gameId),
+      );
+      _assertCommandAccepted(reply, fallbackMessage: 'Could not launch game.');
+
+      final existing = await _resolveOrLoadInstance(client, key);
+      final stateReply = await client.sendControlCommand(
+        endpointId: key,
+        command: const bridge_protocol.CompanionCommand.getState(),
+      );
+      final updated = switch (stateReply) {
+        bridge_protocol.CompanionEvent_State(:final field0) => _applyState(
+          existing,
+          field0,
+        ),
+        _ => existing.copyWith(
+          runningGameId: gameId,
+          runningGameTitle: _gamesById[gameId]?.title ?? gameId,
+        ),
+      };
+      _pairedById[key] = updated;
+      return updated;
+    },
+  );
 
   @override
-  Future<PairedInstance> stopGame(String instanceId) => _unlinked('stopGame');
+  Future<PairedInstance> stopGame(String instanceId) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final existing = await _resolveOrLoadInstance(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.stopGame(
+        gameId: existing.runningGameId,
+      ),
+    );
+    _assertCommandAccepted(reply, fallbackMessage: 'Could not stop game.');
+
+    final stateReply = await client.sendControlCommand(
+      endpointId: key,
+      command: const bridge_protocol.CompanionCommand.getState(),
+    );
+    final updated = switch (stateReply) {
+      bridge_protocol.CompanionEvent_State(:final field0) => _applyState(
+        existing,
+        field0,
+      ),
+      _ => existing.copyWith(runningGameId: null, runningGameTitle: null),
+    };
+    _pairedById[key] = updated;
+    return updated;
+  });
 
   @override
-  Future<GameSummary> toggleFavourite(String gameId) =>
-      _unlinked('toggleFavourite');
+  Future<GameSummary> toggleFavourite(String gameId) => _guard(() async {
+    final client = await _ensureClient();
+    final key =
+        _activeId ?? (_pairedById.isEmpty ? null : _pairedById.keys.first);
+    if (key == null) {
+      throw StateError('No paired Caskade instance is selected.');
+    }
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.toggleFavourite(gameId: gameId),
+    );
+    _assertCommandAccepted(
+      reply,
+      fallbackMessage: 'Could not update favourite.',
+    );
+
+    final existing = _gamesById[gameId];
+    final updated = existing != null
+        ? existing.copyWith(favourite: !existing.favourite)
+        : GameSummary(
+            id: gameId,
+            title: gameId,
+            platform: 'PC',
+            source: 'Caskade',
+            status: GameStatus.installed,
+            playtime: Duration.zero,
+            favourite: true,
+            accentSeed: _accentSeedForId(gameId),
+          );
+    _gamesById[gameId] = updated;
+    return updated;
+  });
 
   @override
   Future<PairedInstance> setConsoleMode(
     String instanceId, {
     required bool enabled,
-  }) => _unlinked('setConsoleMode');
+  }) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.setConsoleMode(
+        enabled: enabled,
+      ),
+    );
+    _assertCommandAccepted(
+      reply,
+      fallbackMessage: 'Could not change console mode.',
+    );
+
+    final existing = await _resolveOrLoadInstance(client, key);
+    final updated = existing.copyWith(
+      consoleMode: enabled,
+      link: existing.link.isReachable ? existing.link : LinkQuality.lan,
+    );
+    _pairedById[key] = updated;
+    return updated;
+  });
 
   @override
   Future<void> sendPadAction(String instanceId, PadAction action) =>
-      _unlinked('sendPadAction');
+      _guard(() async {
+        final client = await _ensureClient();
+        final key = instanceId.trim().toLowerCase();
+        _attachControlEventStream(client, key);
+        final reply = await client.sendControlCommand(
+          endpointId: key,
+          command: bridge_protocol.CompanionCommand.padAction(
+            action: action.wireName,
+          ),
+        );
+        _assertCommandAccepted(reply, fallbackMessage: 'Action was refused.');
+      });
 
   @override
-  Future<void> openView(String instanceId, RemoteView view) =>
-      _unlinked('openView');
+  Future<void> openView(String instanceId, RemoteView view) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.openView(route: view.route),
+    );
+    _assertCommandAccepted(reply, fallbackMessage: 'Could not open view.');
+  });
 
   @override
   Future<Uint8List?> fetchGameThumbnail(
     String instanceId,
     String gameId,
     ThumbnailKind kind,
-  ) => _unlinked('fetchGameThumbnail');
+  ) async {
+    // Desktop Caskade serves library metadata on Purpose::Control; thumbnail
+    // streams fall back gracefully to generated artwork when unavailable.
+    return null;
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    final client = _client;
+    _client = null;
+    if (client != null && _ownsClient) {
+      try {
+        await client.shutdown();
+      } catch (_) {
+        // Best-effort cleanup during teardown.
+      }
+    }
+    final nearbySub = _nearbySub;
+    _nearbySub = null;
+    if (nearbySub != null) {
+      unawaited(nearbySub.cancel());
+    }
+    final forgottenSub = _forgottenSub;
+    _forgottenSub = null;
+    if (forgottenSub != null) {
+      unawaited(forgottenSub.cancel());
+    }
+    final subs = _controlSubs.values.toList(growable: false);
+    _controlSubs.clear();
+    for (final sub in subs) {
+      unawaited(sub.cancel());
+    }
+    await _nearbyChanges.close();
+    await _forgottenInstanceIds.close();
+    await _stateUpdates.close();
+  }
+
+  Future<PairedInstance> _registerPairedSummary(
+    bridge_api.CompanionClientHandle client,
+    bridge_api.PairedPeerSummary summary,
+  ) async {
+    final key = summary.endpointId.trim().toLowerCase();
+    _nearbyById.remove(key);
+    var instance = _instanceFromSummary(summary);
+    _pairedById[key] = instance;
+    _activeId = key;
+    _attachControlEventStream(client, key);
+    try {
+      final state = await client.connectControl(endpointId: key);
+      instance = _applyState(instance, state, lastSync: DateTime.now());
+      _pairedById[key] = instance;
+    } catch (_) {
+      // Pairing succeeded; control session can connect on selection or retry.
+    }
+    return instance;
+  }
+
+  Future<PairedInstance> _resolveOrLoadInstance(
+    bridge_api.CompanionClientHandle client,
+    String key,
+  ) async {
+    final cached = _pairedById[key];
+    if (cached != null) return cached;
+    final summaries = await client.pairedPeers();
+    for (final summary in summaries) {
+      final mapped = _instanceFromSummary(summary);
+      _pairedById.putIfAbsent(mapped.id, () => mapped);
+    }
+    final loaded = _pairedById[key];
+    if (loaded != null) return loaded;
+    throw StateError(
+      'That Caskade instance is not paired. Pair with it from the Devices tab first.',
+    );
+  }
+
+  PairedInstance _instanceFromSummary(bridge_api.PairedPeerSummary summary) {
+    final key = summary.endpointId.trim().toLowerCase();
+    return PairedInstance(
+      id: key,
+      name: summary.deviceName,
+      kind: _mapDeviceKind(summary.kind),
+      os: _mapDeviceOs(summary.os),
+      link: LinkQuality.offline,
+      activeAccount: 'Default',
+      consoleMode:
+          summary.kind == bridge_protocol.DeviceKind.tv ||
+          summary.kind == bridge_protocol.DeviceKind.handheld,
+      canWake: false,
+    );
+  }
+
+  PairedInstance _applyState(
+    PairedInstance current,
+    bridge_protocol.InstanceState state, {
+    DateTime? lastSync,
+  }) {
+    return current.copyWith(
+      name: state.deviceName.trim().isEmpty ? current.name : state.deviceName,
+      activeAccount: state.activeAccount ?? current.activeAccount,
+      consoleMode: state.consoleMode,
+      runningGameId: state.runningGameId,
+      runningGameTitle: state.runningGameTitle,
+      link: current.link.isReachable ? current.link : LinkQuality.lan,
+      lastSync: lastSync,
+    );
+  }
+
+  void _assertCommandAccepted(
+    bridge_protocol.CompanionEvent reply, {
+    required String fallbackMessage,
+  }) {
+    switch (reply) {
+      case bridge_protocol.CompanionEvent_CommandResult(ok: true):
+        return;
+      case bridge_protocol.CompanionEvent_CommandResult(
+        ok: false,
+        :final message,
+      ):
+        throw CommandRefusedException(
+          (message != null && message.trim().isNotEmpty)
+              ? message
+              : fallbackMessage,
+        );
+      default:
+        throw StateError(
+          'Received an unexpected reply from Caskade. Make sure both apps are up to date.',
+        );
+    }
+  }
+}
+
+DeviceKind _mapDeviceKind(bridge_protocol.DeviceKind kind) {
+  return switch (kind) {
+    bridge_protocol.DeviceKind.desktop => DeviceKind.desktop,
+    bridge_protocol.DeviceKind.laptop => DeviceKind.laptop,
+    bridge_protocol.DeviceKind.handheld => DeviceKind.handheld,
+    bridge_protocol.DeviceKind.tv => DeviceKind.tv,
+  };
+}
+
+DeviceOs _mapDeviceOs(bridge_protocol.DeviceOs os) {
+  return switch (os) {
+    bridge_protocol.DeviceOs.linux => DeviceOs.linux,
+    bridge_protocol.DeviceOs.windows => DeviceOs.windows,
+    bridge_protocol.DeviceOs.mac => DeviceOs.mac,
+  };
+}
+
+GameStatus _mapGameStatus(bridge_protocol.CompanionGameStatus status) {
+  return switch (status) {
+    bridge_protocol.CompanionGameStatus.installed => GameStatus.installed,
+    bridge_protocol.CompanionGameStatus.available => GameStatus.available,
+    bridge_protocol.CompanionGameStatus.emulated => GameStatus.emulated,
+    bridge_protocol.CompanionGameStatus.missing => GameStatus.missing,
+  };
+}
+
+bridge_protocol.DeviceOs _currentDeviceOs() {
+  if (Platform.isMacOS || Platform.isIOS) {
+    return bridge_protocol.DeviceOs.mac;
+  }
+  if (Platform.isWindows) {
+    return bridge_protocol.DeviceOs.windows;
+  }
+  return bridge_protocol.DeviceOs.linux;
+}
+
+int _accentSeedForId(String id) {
+  var hash = 0;
+  for (final codeUnit in id.codeUnits) {
+    hash = ((hash * 31) + codeUnit) & 0x7fffffff;
+  }
+  return hash % 8;
+}
+
+int? _parseReleaseYear(String? releaseDate) {
+  if (releaseDate == null || releaseDate.length < 4) return null;
+  final match = RegExp(r'\b(19|20)\d{2}\b').firstMatch(releaseDate);
+  if (match == null) return null;
+  return int.tryParse(match.group(0)!);
 }

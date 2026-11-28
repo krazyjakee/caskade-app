@@ -375,7 +375,12 @@ void main() {
         );
         addTearDown(deniedBridge.dispose);
 
-        await tester.pumpWidget(CaskadeApp(qrScannerBridge: deniedBridge));
+        await tester.pumpWidget(
+          CaskadeApp(
+            transport: DemoCompanionTransport(),
+            qrScannerBridge: deniedBridge,
+          ),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Devices'));
@@ -406,6 +411,7 @@ void main() {
         await tester.pumpWidget(
           CaskadeApp(
             key: const ValueKey<String>('blocked-camera'),
+            transport: DemoCompanionTransport(),
             qrScannerBridge: blockedBridge,
           ),
         );
@@ -433,6 +439,7 @@ void main() {
         await tester.pumpWidget(
           CaskadeApp(
             key: const ValueKey<String>('unavailable-camera'),
+            transport: DemoCompanionTransport(),
             qrScannerBridge: unavailableBridge,
           ),
         );

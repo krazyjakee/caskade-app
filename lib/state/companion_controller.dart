@@ -118,6 +118,10 @@ class CompanionController extends ChangeNotifier {
     _forgottenInstanceSub = _transport.forgottenInstanceIds.listen(
       _handleRemoteForget,
     );
+    _stateUpdatesSub = _transport.stateUpdates.listen(
+      _handleStatePush,
+      onError: (Object _) {},
+    );
   }
 
   /// Number of games loaded per virtual page from [LibraryCache] into Dart
@@ -142,6 +146,7 @@ class CompanionController extends ChangeNotifier {
   StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
   StreamSubscription<NearbyChange>? _nearbyChangesSub;
   StreamSubscription<String>? _forgottenInstanceSub;
+  StreamSubscription<InstanceStatePush>? _stateUpdatesSub;
   final StreamController<void> _openRemoteRequests =
       StreamController<void>.broadcast();
   bool _pendingOpenRemote = false;
@@ -318,9 +323,21 @@ class CompanionController extends ChangeNotifier {
   }
 
   GameSummary? get runningGame {
-    final runningId = activeInstance?.runningGameId;
-    if (runningId == null) return null;
-    return _findGame(runningId);
+    final instance = activeInstance;
+    final runningId = instance?.runningGameId;
+    if (instance == null || runningId == null) return null;
+    final cached = _findGame(runningId);
+    if (cached != null) return cached;
+    return GameSummary(
+      id: runningId,
+      title: instance.runningGameTitle ?? runningId,
+      platform: instance.os.label,
+      source: instance.name,
+      status: GameStatus.installed,
+      playtime: Duration.zero,
+      favourite: false,
+      accentSeed: runningId.hashCode.abs() % 8,
+    );
   }
 
   @override
@@ -339,6 +356,8 @@ class CompanionController extends ChangeNotifier {
     _activeSessionActionSub = null;
     unawaited(_forgottenInstanceSub?.cancel());
     _forgottenInstanceSub = null;
+    unawaited(_stateUpdatesSub?.cancel());
+    _stateUpdatesSub = null;
     unawaited(_openRemoteRequests.close());
     unawaited(
       _syncMulticastLock().whenComplete(() {
@@ -919,6 +938,41 @@ class CompanionController extends ChangeNotifier {
     _noticeMessage = notice;
     notifyListeners();
     unawaited(_syncActiveSession());
+  }
+
+  void _handleStatePush(InstanceStatePush push) {
+    if (_disposed) return;
+    final existing = _findInstance(push.instanceId);
+    if (existing == null) return;
+
+    final nextName = push.deviceName.trim().isEmpty
+        ? existing.name
+        : push.deviceName;
+    final nextAccount = push.activeAccount ?? existing.activeAccount;
+    final nextLink = existing.link.isReachable ? existing.link : push.link;
+
+    final unchanged =
+        existing.name == nextName &&
+        existing.activeAccount == nextAccount &&
+        existing.consoleMode == push.consoleMode &&
+        existing.runningGameId == push.runningGameId &&
+        existing.runningGameTitle == push.runningGameTitle &&
+        existing.link == nextLink;
+    if (unchanged) return;
+
+    final updated = existing.copyWith(
+      name: nextName,
+      activeAccount: nextAccount,
+      consoleMode: push.consoleMode,
+      runningGameId: push.runningGameId,
+      runningGameTitle: push.runningGameTitle,
+      link: nextLink,
+    );
+    _replaceInstance(updated);
+    notifyListeners();
+    if (updated.id == activeInstance?.id) {
+      unawaited(_syncActiveSession());
+    }
   }
 
   Future<bool> launchGame(String gameId) async {
