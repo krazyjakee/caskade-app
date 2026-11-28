@@ -379,10 +379,7 @@ class _PairedDeviceCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Waiting for ${device.name} to respond on LAN…',
-                    style: TextStyle(
-                      color: palette.fgMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
                 ),
               ],
