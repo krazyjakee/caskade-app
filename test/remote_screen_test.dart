@@ -299,6 +299,11 @@ void main() {
         await tester.tap(find.bySemanticsLabel('View'));
         await tester.tap(find.bySemanticsLabel('Menu'));
         await tester.tap(find.bySemanticsLabel('Search'));
+        await tester.pumpAndSettle();
+        // Pressing Y (Search) opens the mobile keyboard sheet immediately;
+        // close it before testing the remaining face buttons.
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
         await tester.tap(find.bySemanticsLabel('Quick look'));
         await tester.tap(find.bySemanticsLabel('Back'));
         await tester.tap(find.bySemanticsLabel('Select'));

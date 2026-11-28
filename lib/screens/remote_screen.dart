@@ -9,6 +9,7 @@ import '../models/remote_command.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
+import '../widgets/keyboard_entry_sheet.dart';
 
 /// Couch remote for driving a connected Caskade instance's UI and console mode.
 ///
@@ -20,7 +21,7 @@ import '../widgets/hud_panel.dart';
 /// Directional D-pad buttons support hold-to-repeat matching `caskade-input`'s
 /// `Timing` cadence, and the deck adapts between portrait and an ergonomic
 /// two-thumb landscape controller layout.
-class RemoteScreen extends StatelessWidget {
+class RemoteScreen extends StatefulWidget {
   const RemoteScreen({required this.controller, super.key});
 
   /// Delay before a held D-pad direction begins repeating.
@@ -34,6 +35,15 @@ class RemoteScreen extends StatelessWidget {
   static const double landscapeMinWidth = 560;
 
   final CompanionController controller;
+
+  @override
+  State<RemoteScreen> createState() => _RemoteScreenState();
+}
+
+class _RemoteScreenState extends State<RemoteScreen> {
+  bool _keyboardSheetOpen = false;
+
+  CompanionController get _controller => widget.controller;
 
   Future<void> _send(PadAction action) async {
     switch (action) {
@@ -55,24 +65,47 @@ class RemoteScreen extends StatelessWidget {
       case PadAction.pageNext:
         unawaited(HapticFeedback.selectionClick());
     }
-    await controller.sendPadAction(action);
+    await _controller.sendPadAction(action);
+  }
+
+  Future<void> _sendSearch() async {
+    await _send(PadAction.search);
+    if (!mounted || _controller.errorMessage != null) return;
+    await _openKeyboardSheet(fromSearchAction: true);
+  }
+
+  Future<void> _openKeyboardSheet({bool fromSearchAction = false}) async {
+    if (_keyboardSheetOpen || !mounted) return;
+    final instance = _controller.activeInstance;
+    if (instance == null || !instance.link.isReachable) return;
+    unawaited(HapticFeedback.selectionClick());
+    _keyboardSheetOpen = true;
+    try {
+      await showKeyboardEntrySheet(
+        context,
+        controller: _controller,
+        fromSearchAction: fromSearchAction,
+      );
+    } finally {
+      _keyboardSheetOpen = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final instance = controller.activeInstance;
+    final instance = _controller.activeInstance;
     final reachable = instance != null && instance.link.isReachable;
     final statusText = instance == null
         ? 'No connected instance'
         : reachable
-        ? (controller.lastRemoteAction ?? 'Controlling ${instance.name}')
+        ? (_controller.lastRemoteAction ?? 'Controlling ${instance.name}')
         : '${instance.name} is offline';
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isLandscape =
             constraints.maxWidth > constraints.maxHeight &&
-            constraints.maxWidth >= landscapeMinWidth;
+            constraints.maxWidth >= RemoteScreen.landscapeMinWidth;
         if (isLandscape) {
           return _buildLandscapeLayout(
             constraints: constraints,
@@ -97,7 +130,11 @@ class RemoteScreen extends StatelessWidget {
       children: [
         _StatusBanner(reachable: reachable, text: statusText),
         const SizedBox(height: 12),
-        _QuickViewBar(controller: controller, reachable: reachable, height: 38),
+        _QuickViewBar(
+          controller: _controller,
+          reachable: reachable,
+          height: 38,
+        ),
         const SizedBox(height: 14),
         // Triggers row (LT / RT)
         Row(
@@ -238,7 +275,7 @@ class RemoteScreen extends StatelessWidget {
                 label: 'Search',
                 semanticsLabel: 'Search',
                 enabled: reachable,
-                onPressed: () => unawaited(_send(PadAction.search)),
+                onPressed: () => unawaited(_sendSearch()),
               ),
             ),
           ],
@@ -267,6 +304,15 @@ class RemoteScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 10),
+        // Mobile keyboard forwarding into desktop search and console-mode inputs
+        _SystemActionButton(
+          icon: Icons.keyboard_rounded,
+          label: 'Keyboard…',
+          semanticsLabel: 'Keyboard',
+          enabled: reachable,
+          onPressed: () => unawaited(_openKeyboardSheet()),
         ),
       ],
     );
@@ -303,7 +349,7 @@ class RemoteScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _QuickViewBar(
-                  controller: controller,
+                  controller: _controller,
                   reachable: reachable,
                   height: compact ? 32 : 36,
                   compact: compact,
@@ -464,7 +510,7 @@ class RemoteScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // Center column: View and Menu
+                    // Center column: View, Menu, and Keyboard
                     Expanded(
                       flex: 2,
                       child: Center(
@@ -472,7 +518,7 @@ class RemoteScreen extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: SizedBox(
                             width: math.max(
-                              100,
+                              112,
                               (deckConstraints.maxWidth - 20) * 0.2,
                             ),
                             child: Column(
@@ -488,7 +534,7 @@ class RemoteScreen extends StatelessWidget {
                                   onPressed: () =>
                                       unawaited(_send(PadAction.view)),
                                 ),
-                                SizedBox(height: compact ? 8 : 12),
+                                SizedBox(height: compact ? 6 : 8),
                                 _SystemActionButton(
                                   icon: Icons.menu_rounded,
                                   label: 'Menu',
@@ -497,6 +543,16 @@ class RemoteScreen extends StatelessWidget {
                                   compact: true,
                                   onPressed: () =>
                                       unawaited(_send(PadAction.menu)),
+                                ),
+                                SizedBox(height: compact ? 6 : 8),
+                                _SystemActionButton(
+                                  icon: Icons.keyboard_rounded,
+                                  label: 'Keyboard…',
+                                  semanticsLabel: 'Keyboard',
+                                  enabled: reachable,
+                                  compact: true,
+                                  onPressed: () =>
+                                      unawaited(_openKeyboardSheet()),
                                 ),
                               ],
                             ),
@@ -523,8 +579,7 @@ class RemoteScreen extends StatelessWidget {
                                   semanticsLabel: 'Search',
                                   size: cellSize,
                                   enabled: reachable,
-                                  onPressed: () =>
-                                      unawaited(_send(PadAction.search)),
+                                  onPressed: () => unawaited(_sendSearch()),
                                 ),
                                 SizedBox(height: gap),
                                 Row(

@@ -22,6 +22,7 @@ pub mod lan;
 pub mod pairing;
 pub mod peer_store;
 pub mod protocol;
+pub mod text_entry;
 pub mod thumbnails;
 pub mod ticket;
 pub mod wol;

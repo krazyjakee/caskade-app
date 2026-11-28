@@ -166,6 +166,14 @@ abstract class CompanionTransport {
   /// Sends a normalised gamepad/navigation action to the connected instance.
   Future<void> sendPadAction(String instanceId, PadAction action);
 
+  /// Forwards mobile keyboard text input into the connected instance's active
+  /// search field or console-mode text input (`CompanionCommand::TypeText`).
+  Future<void> sendTextEntry(
+    String instanceId,
+    String text, {
+    bool submit = false,
+  }) async {}
+
   /// Navigates the connected Caskade window to a top-level view.
   Future<void> openView(String instanceId, RemoteView view);
 

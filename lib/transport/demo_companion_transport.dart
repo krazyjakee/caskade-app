@@ -161,12 +161,17 @@ class DemoCompanionTransport implements CompanionTransport {
   final List<PairedInstance> _paired;
   final List<NearbyInstance> _nearby;
   final List<GameSummary> _games;
+  final List<TextEntryPayload> _sentTextEntries = <TextEntryPayload>[];
   final StreamController<String> _forgottenInstances =
       StreamController<String>.broadcast();
   final StreamController<InstanceStatePush> _stateUpdates =
       StreamController<InstanceStatePush>.broadcast();
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
+
+  /// Recorded mobile keyboard text entries sent during this demo session.
+  List<TextEntryPayload> get sentTextEntries =>
+      List<TextEntryPayload>.unmodifiable(_sentTextEntries);
 
   @override
   bool get isDemoMode => true;
@@ -422,6 +427,19 @@ class DemoCompanionTransport implements CompanionTransport {
     if (!instance.link.isReachable) {
       throw StateError('${instance.name} is out of reach.');
     }
+  }
+
+  @override
+  Future<void> sendTextEntry(
+    String instanceId,
+    String text, {
+    bool submit = false,
+  }) async {
+    final instance = _findPaired(instanceId);
+    if (!instance.link.isReachable) {
+      throw StateError('${instance.name} is out of reach.');
+    }
+    _sentTextEntries.add(TextEntryPayload.sanitised(text, submit: submit));
   }
 
   @override

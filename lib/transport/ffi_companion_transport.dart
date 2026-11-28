@@ -734,6 +734,25 @@ class FfiCompanionTransport implements CompanionTransport {
       });
 
   @override
+  Future<void> sendTextEntry(
+    String instanceId,
+    String text, {
+    bool submit = false,
+  }) => _guard(() async {
+    final payload = TextEntryPayload.sanitised(text, submit: submit);
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    if (payload.text.isEmpty && !payload.submit) {
+      return;
+    }
+    // Wired to CompanionCommand.typeText in protocol integration commit.
+    throw const CommandRefusedException(
+      'This Caskade instance does not support remote text entry yet.',
+    );
+  });
+
+  @override
   Future<void> openView(String instanceId, RemoteView view) => _guard(() async {
     final client = await _ensureClient();
     final key = instanceId.trim().toLowerCase();

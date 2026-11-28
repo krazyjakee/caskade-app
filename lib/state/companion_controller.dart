@@ -1160,6 +1160,40 @@ class CompanionController extends ChangeNotifier {
     }
   }
 
+  /// Forwards sanitised, UTF-8 bounded keyboard text input to the active
+  /// Caskade instance's search field or console-mode input.
+  Future<void> sendTextEntry(String text, {bool submit = false}) async {
+    final target = activeInstance;
+    if (target == null) return;
+    final payload = TextEntryPayload.sanitised(text, submit: submit);
+    _errorMessage = null;
+    try {
+      await _transport.sendTextEntry(
+        target.id,
+        payload.text,
+        submit: payload.submit,
+      );
+      if (_disposed) return;
+      if (payload.text.isEmpty) {
+        _lastRemoteAction = payload.submit
+            ? 'Submitted on ${target.name}'
+            : 'Cleared input → ${target.name}';
+      } else {
+        final preview = payload.text.length > 36
+            ? '${payload.text.substring(0, 36)}…'
+            : payload.text;
+        _lastRemoteAction = payload.submit
+            ? 'Submitted "$preview" → ${target.name}'
+            : 'Typed "$preview" → ${target.name}';
+      }
+      notifyListeners();
+    } catch (error) {
+      if (_disposed) return;
+      _errorMessage = _formatError(error);
+      notifyListeners();
+    }
+  }
+
   Future<void> openView(RemoteView view) async {
     final target = activeInstance;
     if (target == null) return;
