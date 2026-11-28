@@ -71,6 +71,8 @@ InstanceStatePush mapInstanceStatePush(
     runningGameId: state.runningGameId,
     runningGameTitle: state.runningGameTitle,
     runningSessionId: state.runningSessionId,
+    wolMacs: WakeMacParser.normaliseList(state.wolMacs),
+    powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
   );
 }
 
@@ -811,6 +813,78 @@ class FfiCompanionTransport implements CompanionTransport {
   });
 
   @override
+  Future<void> sendPowerAction(String instanceId, HostPowerAction action) =>
+      _guard(() async {
+        final client = await _ensureClient();
+        final key = instanceId.trim().toLowerCase();
+        _attachControlEventStream(client, key);
+        final reply = await client.powerAction(
+          endpointId: key,
+          action: _toBridgePowerAction(action),
+        );
+        _assertCommandAccepted(
+          reply,
+          fallbackMessage: 'Power action was refused.',
+        );
+        final existing = _pairedById[key];
+        if (existing != null) {
+          _pairedById[key] = existing.copyWith(
+            link: LinkQuality.offline,
+            runningGameId: null,
+            runningGameTitle: null,
+          );
+        }
+      });
+
+  @override
+  Future<PairedInstance?> setWakeMacOverride(
+    String instanceId,
+    List<String> wakeMacs,
+  ) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    final existing = await _resolveOrLoadInstance(client, key);
+    final hasNonEmpty = wakeMacs.any((m) => m.trim().isNotEmpty);
+    final normalised = WakeMacParser.normaliseList(wakeMacs);
+    if (hasNonEmpty && normalised.isEmpty) {
+      throw const FormatException(
+        'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.',
+      );
+    }
+
+    if (normalised.isEmpty) {
+      final restored = existing.discoveredWolMacs;
+      await client.setPeerWakeMacs(
+        endpointId: key,
+        wakeMacs: restored,
+        userEdited: false,
+      );
+      final updated = existing.copyWith(
+        canWake: restored.isNotEmpty,
+        wakeMacs: restored,
+        wakeMacsUserEdited: false,
+        wakeMacsAutoDiscovered: restored.isNotEmpty,
+      );
+      _pairedById[key] = updated;
+      return updated;
+    }
+
+    final persisted = await client.setPeerWakeMacs(
+      endpointId: key,
+      wakeMacs: normalised,
+      userEdited: true,
+    );
+    final updated = existing.copyWith(
+      canWake: persisted.isNotEmpty,
+      wakeMacs: List<String>.unmodifiable(persisted),
+      wakeMacsUserEdited: true,
+      wakeMacsAutoDiscovered: false,
+    );
+    _pairedById[key] = updated;
+    return updated;
+  });
+
+  @override
   Future<Uint8List?> fetchGameThumbnail(
     String instanceId,
     String gameId,
@@ -945,6 +1019,9 @@ class FfiCompanionTransport implements CompanionTransport {
 
   PairedInstance _instanceFromSummary(bridge_api.PairedPeerSummary summary) {
     final key = summary.endpointId.trim().toLowerCase();
+    final wakeMacs = WakeMacParser.normaliseList(summary.wakeMacs);
+    final userEdited = summary.wakeMacsUserEdited && wakeMacs.isNotEmpty;
+    final autoDiscovered = !userEdited && wakeMacs.isNotEmpty;
     return PairedInstance(
       id: key,
       name: summary.deviceName,
@@ -955,7 +1032,11 @@ class FfiCompanionTransport implements CompanionTransport {
       consoleMode:
           summary.kind == bridge_protocol.DeviceKind.tv ||
           summary.kind == bridge_protocol.DeviceKind.handheld,
-      canWake: false,
+      canWake: wakeMacs.isNotEmpty,
+      wakeMacs: wakeMacs,
+      wakeMacsAutoDiscovered: autoDiscovered,
+      wakeMacsUserEdited: userEdited,
+      discoveredWolMacs: autoDiscovered ? wakeMacs : const <String>[],
     );
   }
 
@@ -964,10 +1045,22 @@ class FfiCompanionTransport implements CompanionTransport {
     bridge_protocol.InstanceState state, {
     DateTime? lastSync,
   }) {
+    final incomingMacs = WakeMacParser.normaliseList(state.wolMacs);
+    final nextDiscovered = incomingMacs.isNotEmpty
+        ? incomingMacs
+        : current.discoveredWolMacs;
+    final shouldAdoptMacs =
+        !current.wakeMacsUserEdited && incomingMacs.isNotEmpty;
     return current.copyWith(
       name: state.deviceName.trim().isEmpty ? current.name : state.deviceName,
       activeAccount: state.activeAccount ?? current.activeAccount,
       consoleMode: state.consoleMode,
+      wakeMacs: shouldAdoptMacs ? incomingMacs : current.wakeMacs,
+      wakeMacsAutoDiscovered: shouldAdoptMacs
+          ? true
+          : current.wakeMacsAutoDiscovered,
+      discoveredWolMacs: nextDiscovered,
+      powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
       runningGameId: state.runningGameId,
       runningGameTitle: state.runningGameTitle,
       link: current.link.isReachable ? current.link : LinkQuality.lan,
@@ -1013,6 +1106,24 @@ DeviceOs _mapDeviceOs(bridge_protocol.DeviceOs os) {
     bridge_protocol.DeviceOs.linux => DeviceOs.linux,
     bridge_protocol.DeviceOs.windows => DeviceOs.windows,
     bridge_protocol.DeviceOs.mac => DeviceOs.mac,
+  };
+}
+
+HostPowerCapabilities _mapPowerCapabilities(
+  bridge_protocol.PowerCapabilities caps,
+) {
+  return HostPowerCapabilities(
+    sleep: caps.sleep,
+    reboot: caps.reboot,
+    shutdown: caps.shutdown,
+  );
+}
+
+bridge_protocol.PowerAction _toBridgePowerAction(HostPowerAction action) {
+  return switch (action) {
+    HostPowerAction.sleep => bridge_protocol.PowerAction.sleep,
+    HostPowerAction.reboot => bridge_protocol.PowerAction.reboot,
+    HostPowerAction.shutdown => bridge_protocol.PowerAction.shutdown,
   };
 }
 

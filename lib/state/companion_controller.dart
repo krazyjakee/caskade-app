@@ -278,6 +278,9 @@ class CompanionController extends ChangeNotifier {
   String? _stoppingGameTitle;
   String? _stoppingInstanceId;
 
+  String? _powerActionInstanceId;
+  HostPowerAction? _pendingPowerAction;
+
   LibraryFilter _filter = LibraryFilter.all;
   LibrarySort _sort = LibrarySort.recentlyPlayed;
   String _searchQuery = '';
@@ -312,6 +315,10 @@ class CompanionController extends ChangeNotifier {
   bool get isStoppingGame => _isStoppingGame;
   String? get stoppingGameId => _stoppingGameId;
   String? get stoppingGameTitle => _stoppingGameTitle;
+  String? get powerActionInstanceId => _powerActionInstanceId;
+  HostPowerAction? get pendingPowerAction => _pendingPowerAction;
+  bool isSendingPowerAction(String instanceId) =>
+      _powerActionInstanceId == instanceId;
   LibraryFilter get filter => _filter;
   LibrarySort get sort => _sort;
   String get searchQuery => _searchQuery;
@@ -1040,6 +1047,16 @@ class CompanionController extends ChangeNotifier {
         : push.deviceName;
     final nextAccount = push.activeAccount ?? existing.activeAccount;
     final nextLink = existing.link.isReachable ? existing.link : push.link;
+    final incomingMacs = WakeMacParser.normaliseList(push.wolMacs);
+    final nextDiscovered = incomingMacs.isNotEmpty
+        ? incomingMacs
+        : existing.discoveredWolMacs;
+    final shouldAdoptMacs =
+        !existing.wakeMacsUserEdited && incomingMacs.isNotEmpty;
+    final nextWakeMacs = shouldAdoptMacs ? incomingMacs : existing.wakeMacs;
+    final nextAutoDiscovered = shouldAdoptMacs
+        ? true
+        : existing.wakeMacsAutoDiscovered;
 
     final unchanged =
         existing.name == nextName &&
@@ -1047,13 +1064,21 @@ class CompanionController extends ChangeNotifier {
         existing.consoleMode == push.consoleMode &&
         existing.runningGameId == push.runningGameId &&
         existing.runningGameTitle == push.runningGameTitle &&
-        existing.link == nextLink;
+        existing.link == nextLink &&
+        existing.powerCapabilities == push.powerCapabilities &&
+        existing.wakeMacsAutoDiscovered == nextAutoDiscovered &&
+        listEquals(existing.wakeMacs, nextWakeMacs) &&
+        listEquals(existing.discoveredWolMacs, nextDiscovered);
     if (unchanged) return;
 
     final updated = existing.copyWith(
       name: nextName,
       activeAccount: nextAccount,
       consoleMode: push.consoleMode,
+      wakeMacs: nextWakeMacs,
+      wakeMacsAutoDiscovered: nextAutoDiscovered,
+      discoveredWolMacs: nextDiscovered,
+      powerCapabilities: push.powerCapabilities,
       runningGameId: push.runningGameId,
       runningGameTitle: push.runningGameTitle,
       link: nextLink,
@@ -1342,6 +1367,112 @@ class CompanionController extends ChangeNotifier {
       if (_disposed) return;
       _errorMessage = _formatError(error);
       notifyListeners();
+    }
+  }
+
+  /// Requests a host OS power action (`sleep`, `reboot`, `shutdown`) on
+  /// `instanceId`. Refusals from the host surface verbatim in [errorMessage].
+  Future<bool> sendPowerAction(
+    String instanceId,
+    HostPowerAction action,
+  ) async {
+    final target = _findInstance(instanceId);
+    if (target == null ||
+        !target.link.isReachable ||
+        _powerActionInstanceId != null) {
+      return false;
+    }
+
+    _errorMessage = null;
+    _powerActionInstanceId = target.id;
+    _pendingPowerAction = action;
+    notifyListeners();
+
+    var succeeded = false;
+    try {
+      await _transport.sendPowerAction(target.id, action);
+      if (_disposed) return false;
+      final latest = _findInstance(target.id) ?? target;
+      _replaceInstance(
+        latest.copyWith(
+          link: LinkQuality.offline,
+          runningGameId: null,
+          runningGameTitle: null,
+        ),
+      );
+      _statusMessage = switch (action) {
+        HostPowerAction.sleep => 'Putting ${latest.name} to sleep…',
+        HostPowerAction.reboot => 'Restarting ${latest.name}…',
+        HostPowerAction.shutdown => 'Shutting down ${latest.name}…',
+      };
+      succeeded = true;
+    } catch (error) {
+      if (_disposed) return false;
+      _errorMessage = _formatError(error);
+    } finally {
+      if (!_disposed) {
+        _powerActionInstanceId = null;
+        _pendingPowerAction = null;
+        notifyListeners();
+      }
+    }
+
+    if (succeeded && !_disposed && target.id == activeInstance?.id) {
+      await _syncActiveSession();
+    }
+    return succeeded;
+  }
+
+  /// Saves a manual Wake-on-LAN MAC override for `instanceId`, or clears the
+  /// manual override when [rawMac] is blank so automatic discovery applies.
+  ///
+  /// Returns `null` on success, or a plain-language validation/error message.
+  Future<String?> updateWakeMacOverride(
+    String instanceId,
+    String rawMac,
+  ) async {
+    final target = _findInstance(instanceId);
+    if (target == null) return 'Device not found.';
+    final trimmed = rawMac.trim();
+    final List<String> payload;
+    if (trimmed.isEmpty) {
+      payload = const <String>[];
+    } else {
+      final parsed = WakeMacParser.parse(trimmed);
+      if (parsed == null) {
+        return 'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.';
+      }
+      payload = <String>[parsed];
+    }
+
+    _errorMessage = null;
+    try {
+      final fromTransport = await _transport.setWakeMacOverride(
+        instanceId,
+        payload,
+      );
+      if (_disposed) return null;
+      final current = _findInstance(instanceId) ?? target;
+      final updated =
+          fromTransport ??
+          (payload.isEmpty
+              ? current.copyWith(
+                  canWake: current.discoveredWolMacs.isNotEmpty,
+                  wakeMacs: current.discoveredWolMacs,
+                  wakeMacsUserEdited: false,
+                  wakeMacsAutoDiscovered: current.discoveredWolMacs.isNotEmpty,
+                )
+              : current.copyWith(
+                  canWake: true,
+                  wakeMacs: List<String>.unmodifiable(payload),
+                  wakeMacsUserEdited: true,
+                  wakeMacsAutoDiscovered: false,
+                ));
+      _replaceInstance(updated);
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return _formatError(error);
     }
   }
 

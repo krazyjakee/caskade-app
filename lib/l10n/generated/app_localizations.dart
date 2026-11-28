@@ -2111,6 +2111,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View {licence} licence'**
   String aboutViewSpdxLicenceSemantics(String licence);
+
+  /// Button label with ellipsis opening the remote host power actions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Power…'**
+  String get actionPowerPrompt;
+
+  /// Primary confirmation button label for saving edited settings in a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// Accessible label without ellipsis for the Power button on a connected host card.
+  ///
+  /// In en, this message translates to:
+  /// **'Power options for {instanceName}'**
+  String powerButtonSemantics(String instanceName);
+
+  /// Heading of the modal sheet listing available remote host power actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Power options'**
+  String get powerSheetTitle;
+
+  /// Warning displayed in the power action sheet and confirmation dialog when a game is currently running on the host.
+  ///
+  /// In en, this message translates to:
+  /// **'{gameTitle} is running. Unsaved progress may be lost.'**
+  String powerRunningGameWarning(String gameTitle);
+
+  /// Action label to put the connected host computer to sleep immediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get powerActionSleep;
+
+  /// Subtitle explaining the Sleep option inside the power action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {instanceName} to sleep'**
+  String powerActionSleepSubtitle(String instanceName);
+
+  /// Accessible label without ellipsis for the Sleep action in the power sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {instanceName} to sleep'**
+  String powerActionSleepSemantics(String instanceName);
+
+  /// Confirmation button verb to restart the connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get powerActionRestart;
+
+  /// Action label with ellipsis opening the restart confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart…'**
+  String get powerActionRestartPrompt;
+
+  /// Subtitle explaining the Restart option inside the power action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {instanceName}'**
+  String powerActionRestartSubtitle(String instanceName);
+
+  /// Accessible label without ellipsis for the Restart action in the power sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {instanceName}'**
+  String powerActionRestartSemantics(String instanceName);
+
+  /// Confirmation button verb to shut down the connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down'**
+  String get powerActionShutdown;
+
+  /// Action label with ellipsis opening the shut down confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down…'**
+  String get powerActionShutdownPrompt;
+
+  /// Subtitle explaining the Shut down option inside the power action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {instanceName}'**
+  String powerActionShutdownSubtitle(String instanceName);
+
+  /// Accessible label without ellipsis for the Shut down action in the power sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down {instanceName}'**
+  String powerActionShutdownSemantics(String instanceName);
+
+  /// Title of the confirmation dialog before restarting a connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {instanceName}?'**
+  String powerConfirmRestartTitle(String instanceName);
+
+  /// Body explanation in the confirmation dialog before restarting a connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {instanceName} now? Your connection will drop until it starts up again.'**
+  String powerConfirmRestartBody(String instanceName);
+
+  /// Title of the confirmation dialog before shutting down a connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down {instanceName}?'**
+  String powerConfirmShutdownTitle(String instanceName);
+
+  /// Body explanation in the confirmation dialog before shutting down a connected host computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down {instanceName} now? You can wake it later with Wake-on-LAN.'**
+  String powerConfirmShutdownBody(String instanceName);
+
+  /// Metadata line on a paired device card showing a Wake-on-LAN MAC address learned automatically from the host.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake-on-LAN: {macAddress} · Learned automatically'**
+  String devicesWolMacAuto(String macAddress);
+
+  /// Metadata line on a paired device card showing a manually overridden Wake-on-LAN MAC address.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake-on-LAN: {macAddress} · Manual'**
+  String devicesWolMacManual(String macAddress);
+
+  /// Metadata line on a paired device card showing a saved Wake-on-LAN MAC address.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake-on-LAN: {macAddress}'**
+  String devicesWolMacSaved(String macAddress);
+
+  /// Accessible label without ellipsis for the Wake MAC edit button on a paired device card.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Wake-on-LAN MAC address for {deviceName}'**
+  String devicesWakeMacButtonSemantics(String deviceName);
+
+  /// Title of the dialog for viewing or overriding a device's Wake-on-LAN MAC address.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake-on-LAN address'**
+  String get devicesWolDialogTitle;
+
+  /// Description in the Wake-on-LAN MAC address dialog explaining automatic discovery and manual override.
+  ///
+  /// In en, this message translates to:
+  /// **'Caskade learns the MAC address for {deviceName} automatically when connected. Enter an address below to override it.'**
+  String devicesWolDialogBody(String deviceName);
+
+  /// Input label for the Wake-on-LAN MAC address text field.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC address'**
+  String get devicesWolDialogFieldLabel;
+
+  /// Placeholder example MAC address shown in the Wake-on-LAN text field.
+  ///
+  /// In en, this message translates to:
+  /// **'aa:bb:cc:dd:ee:ff'**
+  String get devicesWolDialogFieldHint;
+
+  /// Button label clearing a manual Wake-on-LAN MAC override so automatic discovery is used.
+  ///
+  /// In en, this message translates to:
+  /// **'Use automatic'**
+  String get devicesWolUseAutomatic;
+
+  /// Validation error shown when the entered Wake-on-LAN MAC address is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.'**
+  String get devicesWolInvalidMac;
 }
 
 class _AppLocalizationsDelegate

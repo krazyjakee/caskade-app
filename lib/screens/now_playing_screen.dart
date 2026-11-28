@@ -12,6 +12,7 @@ import '../theme/caskade_tokens.dart';
 import '../widgets/game_cover.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
+import '../widgets/power_action_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stop_game_dialog.dart';
@@ -242,6 +243,12 @@ class NowPlayingScreen extends StatelessWidget {
               onCancelWake: isWakingInstance
                   ? () => controller.cancelWake(instance.id)
                   : null,
+              onPower:
+                  !isWakingInstance &&
+                      instance.canPowerControl &&
+                      !controller.isSendingPowerAction(instance.id)
+                  ? () => _openPowerSheet(context, instance)
+                  : null,
             ),
             if (pendingLaunch != null) ...[
               SizedBox(height: palette.listItemSpacing),
@@ -328,6 +335,18 @@ class NowPlayingScreen extends StatelessWidget {
       await controller.stopRunningGame();
     }
   }
+
+  Future<void> _openPowerSheet(
+    BuildContext context,
+    PairedInstance instance,
+  ) async {
+    await showPowerActionSheet(
+      context,
+      instance: instance,
+      onSelectAction: (action) =>
+          controller.sendPowerAction(instance.id, action),
+    );
+  }
 }
 
 class _InstanceBanner extends StatelessWidget {
@@ -339,6 +358,7 @@ class _InstanceBanner extends StatelessWidget {
     this.wakingElapsed,
     this.onWake,
     this.onCancelWake,
+    this.onPower,
   });
 
   final PairedInstance instance;
@@ -348,6 +368,7 @@ class _InstanceBanner extends StatelessWidget {
   final VoidCallback onOpenDevices;
   final VoidCallback? onWake;
   final VoidCallback? onCancelWake;
+  final VoidCallback? onPower;
 
   @override
   Widget build(BuildContext context) {
@@ -603,6 +624,32 @@ class _InstanceBanner extends StatelessWidget {
                   ),
                 ],
               ),
+          ] else if (onPower != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: stackTight ? Alignment.center : Alignment.centerLeft,
+              child: SizedBox(
+                width: stackTight ? double.infinity : null,
+                child: Semantics(
+                  container: true,
+                  label: l10n.powerButtonSemantics(instance.name),
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: onPower,
+                  child: OutlinedButton.icon(
+                    onPressed: onPower,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(kMinInteractiveDimension, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.power_settings_new_rounded, size: 16),
+                    ),
+                    label: Text(l10n.actionPowerPrompt),
+                  ),
+                ),
+              ),
+            ),
           ],
         ],
       ),

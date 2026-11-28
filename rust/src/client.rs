@@ -786,7 +786,8 @@ impl ExpectedReply {
             | CompanionCommand::PadAction { .. }
             | CompanionCommand::TypeText { .. }
             | CompanionCommand::OpenView { .. }
-            | CompanionCommand::SyncNow => Self::CommandResult,
+            | CompanionCommand::SyncNow
+            | CompanionCommand::PowerAction { .. } => Self::CommandResult,
         }
     }
 }
@@ -1173,7 +1174,7 @@ pub(crate) fn observed_addr(conn: &Connection) -> EndpointAddr {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{DeviceKind, DeviceOs, InstanceState};
+    use crate::protocol::{DeviceKind, DeviceOs, InstanceState, PowerCapabilities};
 
     async fn spawn_mock_host(
         expected_grant: Grant,
@@ -1229,6 +1230,8 @@ mod tests {
                     running_game_id: Some("hades-ii".into()),
                     running_game_title: Some("Hades II".into()),
                     running_session_id: Some("sess-1".into()),
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2026,6 +2029,8 @@ mod tests {
                     running_game_id: None,
                     running_game_title: None,
                     running_session_id: None,
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2042,6 +2047,8 @@ mod tests {
                     running_game_id: Some("celeste".into()),
                     running_game_title: Some("Celeste".into()),
                     running_session_id: Some("sess-42".into()),
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2082,6 +2089,8 @@ mod tests {
                     running_game_id: None,
                     running_game_title: None,
                     running_session_id: None,
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2104,6 +2113,8 @@ mod tests {
                     running_game_id: None,
                     running_game_title: None,
                     running_session_id: None,
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2232,6 +2243,8 @@ mod tests {
                     running_game_id: None,
                     running_game_title: None,
                     running_session_id: None,
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2308,6 +2321,8 @@ mod tests {
                         running_game_id: None,
                         running_game_title: None,
                         running_session_id: None,
+                        wol_macs: Vec::new(),
+                        power_capabilities: PowerCapabilities::default(),
                     }))
                     .await
                     .unwrap();

@@ -39,6 +39,8 @@ sealed class CompanionCommand with _$CompanionCommand {
   const factory CompanionCommand.openView({required String route}) =
       CompanionCommand_OpenView;
   const factory CompanionCommand.syncNow() = CompanionCommand_SyncNow;
+  const factory CompanionCommand.powerAction({required PowerAction action}) =
+      CompanionCommand_PowerAction;
 }
 
 @freezed
@@ -158,6 +160,12 @@ class InstanceState {
   final String? runningGameTitle;
   final String? runningSessionId;
 
+  /// Host wired/wireless MAC addresses for Wake-on-LAN.
+  final List<String> wolMacs;
+
+  /// Remote power actions the host currently allows from companions.
+  final PowerCapabilities powerCapabilities;
+
   const InstanceState({
     required this.deviceName,
     this.activeAccount,
@@ -165,6 +173,8 @@ class InstanceState {
     this.runningGameId,
     this.runningGameTitle,
     this.runningSessionId,
+    required this.wolMacs,
+    required this.powerCapabilities,
   });
 
   @override
@@ -174,7 +184,9 @@ class InstanceState {
       consoleMode.hashCode ^
       runningGameId.hashCode ^
       runningGameTitle.hashCode ^
-      runningSessionId.hashCode;
+      runningSessionId.hashCode ^
+      wolMacs.hashCode ^
+      powerCapabilities.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -186,5 +198,36 @@ class InstanceState {
           consoleMode == other.consoleMode &&
           runningGameId == other.runningGameId &&
           runningGameTitle == other.runningGameTitle &&
-          runningSessionId == other.runningSessionId;
+          runningSessionId == other.runningSessionId &&
+          wolMacs == other.wolMacs &&
+          powerCapabilities == other.powerCapabilities;
+}
+
+/// System power action a paired companion can request on a desktop host.
+enum PowerAction { sleep, reboot, shutdown }
+
+/// Which remote power actions a desktop host supports and permits for paired
+/// companions right now.
+class PowerCapabilities {
+  final bool sleep;
+  final bool reboot;
+  final bool shutdown;
+
+  const PowerCapabilities({
+    required this.sleep,
+    required this.reboot,
+    required this.shutdown,
+  });
+
+  @override
+  int get hashCode => sleep.hashCode ^ reboot.hashCode ^ shutdown.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PowerCapabilities &&
+          runtimeType == other.runtimeType &&
+          sleep == other.sleep &&
+          reboot == other.reboot &&
+          shutdown == other.shutdown;
 }

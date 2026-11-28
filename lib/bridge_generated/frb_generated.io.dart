@@ -218,6 +218,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   PlaytimeSourceDto dco_decode_playtime_source_dto(dynamic raw);
 
   @protected
+  PowerAction dco_decode_power_action(dynamic raw);
+
+  @protected
+  PowerCapabilities dco_decode_power_capabilities(dynamic raw);
+
+  @protected
   RecentSessionDto dco_decode_recent_session_dto(dynamic raw);
 
   @protected
@@ -461,6 +467,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   PlaytimeSourceDto sse_decode_playtime_source_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PowerAction sse_decode_power_action(SseDeserializer deserializer);
+
+  @protected
+  PowerCapabilities sse_decode_power_capabilities(SseDeserializer deserializer);
 
   @protected
   RecentSessionDto sse_decode_recent_session_dto(SseDeserializer deserializer);
@@ -768,6 +780,15 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   @protected
   void sse_encode_playtime_source_dto(
     PlaytimeSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_power_action(PowerAction self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_power_capabilities(
+    PowerCapabilities self,
     SseSerializer serializer,
   );
 

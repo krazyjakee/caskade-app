@@ -294,6 +294,12 @@ void main() {
             deviceName: 'Living room TV',
             activeAccount: 'Alex',
             consoleMode: true,
+            wolMacs: <String>['A4-BB-6D-12-34-56'],
+            powerCapabilities: bridge_protocol.PowerCapabilities(
+              sleep: true,
+              reboot: true,
+              shutdown: false,
+            ),
           ),
           games: <bridge_protocol.CompanionGame>[
             bridge_protocol.CompanionGame(
@@ -355,6 +361,15 @@ void main() {
         expect(controller.activeInstance?.activeAccount, equals('Alex'));
         expect(controller.activeInstance?.consoleMode, isTrue);
         expect(controller.activeInstance?.link, equals(LinkQuality.lan));
+        expect(
+          controller.activeInstance?.wakeMacs,
+          equals(const <String>['a4:bb:6d:12:34:56']),
+        );
+        expect(controller.activeInstance?.wakeMacsAutoDiscovered, isTrue);
+        expect(
+          controller.activeInstance?.powerCapabilities,
+          equals(const HostPowerCapabilities(sleep: true, reboot: true)),
+        );
         expect(controller.totalCachedGames, equals(2));
 
         // 3. Exercise selectInstance, listGamesPage, launchGame, stopGame,
@@ -414,6 +429,12 @@ void main() {
             runningGameId: 'celeste',
             runningGameTitle: 'Celeste',
             runningSessionId: 'sess-live-1',
+            wolMacs: <String>['A4-BB-6D-12-34-56'],
+            powerCapabilities: bridge_protocol.PowerCapabilities(
+              sleep: true,
+              reboot: true,
+              shutdown: false,
+            ),
           ),
         );
         await startedCompleter.future.timeout(
@@ -444,6 +465,12 @@ void main() {
             deviceName: 'Living room TV',
             activeAccount: 'Sam',
             consoleMode: true,
+            wolMacs: <String>['A4-BB-6D-12-34-56'],
+            powerCapabilities: bridge_protocol.PowerCapabilities(
+              sleep: true,
+              reboot: true,
+              shutdown: false,
+            ),
           ),
         );
         await exitedCompleter.future.timeout(const Duration(milliseconds: 500));
@@ -453,11 +480,18 @@ void main() {
         expect(controller.activeInstance?.runningGameId, isNull);
 
         // Confirm wire commands were actually received by the Rust host.
+        expect(
+          await controller.sendPowerAction(hostId, HostPowerAction.sleep),
+          isTrue,
+        );
+        expect(controller.activeInstance?.link, equals(LinkQuality.offline));
+
         final recorded = await host.recordedCommands();
         expect(recorded, contains('{"type":"padAction","action":"guide"}'));
         expect(recorded, contains('{"type":"openView","route":"/library"}'));
         expect(recorded, contains('{"type":"syncNow"}'));
         expect(recorded, contains('{"type":"setConsoleMode","enabled":false}'));
+        expect(recorded, contains('{"type":"powerAction","action":"sleep"}'));
 
         // 6. Forget removes peer locally and notifies host over Purpose::Forget.
         await controller.forgetInstance(hostId);

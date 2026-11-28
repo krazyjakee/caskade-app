@@ -54,6 +54,8 @@ class InstanceStatePush {
     this.runningGameId,
     this.runningGameTitle,
     this.runningSessionId,
+    this.wolMacs = const <String>[],
+    this.powerCapabilities = HostPowerCapabilities.none,
     this.link = LinkQuality.lan,
   });
 
@@ -64,6 +66,8 @@ class InstanceStatePush {
   final String? runningGameId;
   final String? runningGameTitle;
   final String? runningSessionId;
+  final List<String> wolMacs;
+  final HostPowerCapabilities powerCapabilities;
   final LinkQuality link;
 }
 
@@ -188,6 +192,21 @@ abstract class CompanionTransport {
 
   /// Navigates the connected Caskade window to a top-level view.
   Future<void> openView(String instanceId, RemoteView view);
+
+  /// Requests a host OS power action (`sleep`, `reboot`, `shutdown`) on
+  /// `instanceId` via `CompanionCommand::PowerAction`.
+  Future<void> sendPowerAction(
+    String instanceId,
+    HostPowerAction action,
+  ) async {}
+
+  /// Persists a manual Wake-on-LAN MAC override for `instanceId`, or clears it
+  /// when [wakeMacs] is empty so future host-advertised `wolMacs` can be
+  /// learned automatically.
+  Future<PairedInstance?> setWakeMacOverride(
+    String instanceId,
+    List<String> wakeMacs,
+  ) async => null;
 
   /// Fetches a bounded pre-generated thumbnail (`320 px` cover or `960 px`
   /// hero) for `gameId` from `instanceId`, or returns `null` when unavailable.

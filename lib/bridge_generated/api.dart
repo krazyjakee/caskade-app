@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'protocol.dart';
 part 'api.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `control_channel`, `dial_live_control_with_timeout`, `dial_live_control`, `ensure_live_control`, `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `resolved_peer_addr`, `summary_from_peer`
+// These functions are ignored because they are not marked as `pub`: `control_channel`, `dial_live_control_with_timeout`, `dial_live_control`, `ensure_live_control`, `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `record_discovered_wol_macs`, `resolved_peer_addr`, `summary_from_peer`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoadedVaultState`, `PendingCodePairing`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `open_control`, `paired_peer`
@@ -165,6 +165,13 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// companion handle. Grants remain strictly inside Rust / encrypted storage.
   Future<List<PairedPeerSummary>> pairedPeers();
 
+  /// Requests a host OS power action (`Sleep`, `Reboot`, or `Shutdown`) on
+  /// `endpoint_id` over `Purpose::Control` via `CompanionCommand::PowerAction`.
+  Future<CompanionEvent> powerAction({
+    required String endpointId,
+    required PowerAction action,
+  });
+
   /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
   /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
   /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),
@@ -177,6 +184,16 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   Future<CompanionEvent> sendControlCommand({
     required String endpointId,
     required CompanionCommand command,
+  });
+
+  /// Persists a manual Wake-on-LAN MAC address override (when `user_edited`
+  /// is `true` and `wake_macs` is non-empty) or clears the manual override
+  /// so future host-advertised `InstanceState.wol_macs` updates can be
+  /// learned automatically.
+  Future<List<String>> setPeerWakeMacs({
+    required String endpointId,
+    required List<String> wakeMacs,
+    required bool userEdited,
   });
 
   /// Gracefully cancels any in-flight pairings, closes active control
@@ -372,17 +389,26 @@ class PairedPeerSummary {
   final String deviceName;
   final DeviceKind kind;
   final DeviceOs os;
+  final List<String> wakeMacs;
+  final bool wakeMacsUserEdited;
 
   const PairedPeerSummary({
     required this.endpointId,
     required this.deviceName,
     required this.kind,
     required this.os,
+    required this.wakeMacs,
+    required this.wakeMacsUserEdited,
   });
 
   @override
   int get hashCode =>
-      endpointId.hashCode ^ deviceName.hashCode ^ kind.hashCode ^ os.hashCode;
+      endpointId.hashCode ^
+      deviceName.hashCode ^
+      kind.hashCode ^
+      os.hashCode ^
+      wakeMacs.hashCode ^
+      wakeMacsUserEdited.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -392,5 +418,7 @@ class PairedPeerSummary {
           endpointId == other.endpointId &&
           deviceName == other.deviceName &&
           kind == other.kind &&
-          os == other.os;
+          os == other.os &&
+          wakeMacs == other.wakeMacs &&
+          wakeMacsUserEdited == other.wakeMacsUserEdited;
 }

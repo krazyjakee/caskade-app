@@ -123,6 +123,30 @@ void main() {
           command: const CompanionCommand.stopGame(),
         );
         expect(stopJson, equals('{"type":"stopGame"}'));
+
+        final sleepJson = await encodeCommandJson(
+          command: const CompanionCommand.powerAction(
+            action: PowerAction.sleep,
+          ),
+        );
+        expect(sleepJson, equals('{"type":"powerAction","action":"sleep"}'));
+
+        final rebootJson = await encodeCommandJson(
+          command: const CompanionCommand.powerAction(
+            action: PowerAction.reboot,
+          ),
+        );
+        expect(rebootJson, equals('{"type":"powerAction","action":"reboot"}'));
+
+        final shutdownJson = await encodeCommandJson(
+          command: const CompanionCommand.powerAction(
+            action: PowerAction.shutdown,
+          ),
+        );
+        expect(
+          shutdownJson,
+          equals('{"type":"powerAction","action":"shutdown"}'),
+        );
       },
     );
 
@@ -134,6 +158,10 @@ void main() {
       expect(state.runningGameId, isNull);
       expect(state.runningGameTitle, isNull);
       expect(state.runningSessionId, isNull);
+      expect(state.wolMacs, isEmpty);
+      expect(state.powerCapabilities.sleep, isFalse);
+      expect(state.powerCapabilities.reboot, isFalse);
+      expect(state.powerCapabilities.shutdown, isFalse);
     });
 
     test(

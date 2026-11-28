@@ -1232,4 +1232,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutViewSpdxLicenceSemantics(String licence) {
     return 'View $licence licence';
   }
+
+  @override
+  String get actionPowerPrompt => 'Power…';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String powerButtonSemantics(String instanceName) {
+    return 'Power options for $instanceName';
+  }
+
+  @override
+  String get powerSheetTitle => 'Power options';
+
+  @override
+  String powerRunningGameWarning(String gameTitle) {
+    return '$gameTitle is running. Unsaved progress may be lost.';
+  }
+
+  @override
+  String get powerActionSleep => 'Sleep';
+
+  @override
+  String powerActionSleepSubtitle(String instanceName) {
+    return 'Put $instanceName to sleep';
+  }
+
+  @override
+  String powerActionSleepSemantics(String instanceName) {
+    return 'Put $instanceName to sleep';
+  }
+
+  @override
+  String get powerActionRestart => 'Restart';
+
+  @override
+  String get powerActionRestartPrompt => 'Restart…';
+
+  @override
+  String powerActionRestartSubtitle(String instanceName) {
+    return 'Restart $instanceName';
+  }
+
+  @override
+  String powerActionRestartSemantics(String instanceName) {
+    return 'Restart $instanceName';
+  }
+
+  @override
+  String get powerActionShutdown => 'Shut down';
+
+  @override
+  String get powerActionShutdownPrompt => 'Shut down…';
+
+  @override
+  String powerActionShutdownSubtitle(String instanceName) {
+    return 'Turn off $instanceName';
+  }
+
+  @override
+  String powerActionShutdownSemantics(String instanceName) {
+    return 'Shut down $instanceName';
+  }
+
+  @override
+  String powerConfirmRestartTitle(String instanceName) {
+    return 'Restart $instanceName?';
+  }
+
+  @override
+  String powerConfirmRestartBody(String instanceName) {
+    return 'Restart $instanceName now? Your connection will drop until it starts up again.';
+  }
+
+  @override
+  String powerConfirmShutdownTitle(String instanceName) {
+    return 'Shut down $instanceName?';
+  }
+
+  @override
+  String powerConfirmShutdownBody(String instanceName) {
+    return 'Shut down $instanceName now? You can wake it later with Wake-on-LAN.';
+  }
+
+  @override
+  String devicesWolMacAuto(String macAddress) {
+    return 'Wake-on-LAN: $macAddress · Learned automatically';
+  }
+
+  @override
+  String devicesWolMacManual(String macAddress) {
+    return 'Wake-on-LAN: $macAddress · Manual';
+  }
+
+  @override
+  String devicesWolMacSaved(String macAddress) {
+    return 'Wake-on-LAN: $macAddress';
+  }
+
+  @override
+  String devicesWakeMacButtonSemantics(String deviceName) {
+    return 'Edit Wake-on-LAN MAC address for $deviceName';
+  }
+
+  @override
+  String get devicesWolDialogTitle => 'Wake-on-LAN address';
+
+  @override
+  String devicesWolDialogBody(String deviceName) {
+    return 'Caskade learns the MAC address for $deviceName automatically when connected. Enter an address below to override it.';
+  }
+
+  @override
+  String get devicesWolDialogFieldLabel => 'MAC address';
+
+  @override
+  String get devicesWolDialogFieldHint => 'aa:bb:cc:dd:ee:ff';
+
+  @override
+  String get devicesWolUseAutomatic => 'Use automatic';
+
+  @override
+  String get devicesWolInvalidMac =>
+      'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.';
 }

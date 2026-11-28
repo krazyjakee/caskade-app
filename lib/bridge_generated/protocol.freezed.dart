@@ -55,7 +55,7 @@ extension CompanionCommandPatterns on CompanionCommand {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionCommand_GetState value)?  getState,TResult Function( CompanionCommand_ListGames value)?  listGames,TResult Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult Function( CompanionCommand_LaunchGame value)?  launchGame,TResult Function( CompanionCommand_StopGame value)?  stopGame,TResult Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult Function( CompanionCommand_PadAction value)?  padAction,TResult Function( CompanionCommand_TypeText value)?  typeText,TResult Function( CompanionCommand_OpenView value)?  openView,TResult Function( CompanionCommand_SyncNow value)?  syncNow,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionCommand_GetState value)?  getState,TResult Function( CompanionCommand_ListGames value)?  listGames,TResult Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult Function( CompanionCommand_LaunchGame value)?  launchGame,TResult Function( CompanionCommand_StopGame value)?  stopGame,TResult Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult Function( CompanionCommand_PadAction value)?  padAction,TResult Function( CompanionCommand_TypeText value)?  typeText,TResult Function( CompanionCommand_OpenView value)?  openView,TResult Function( CompanionCommand_SyncNow value)?  syncNow,TResult Function( CompanionCommand_PowerAction value)?  powerAction,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
@@ -69,7 +69,8 @@ return setConsoleMode(_that);case CompanionCommand_PadAction() when padAction !=
 return padAction(_that);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that);case CompanionCommand_OpenView() when openView != null:
 return openView(_that);case CompanionCommand_SyncNow() when syncNow != null:
-return syncNow(_that);case _:
+return syncNow(_that);case CompanionCommand_PowerAction() when powerAction != null:
+return powerAction(_that);case _:
   return orElse();
 
 }
@@ -87,7 +88,7 @@ return syncNow(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionCommand_GetState value)  getState,required TResult Function( CompanionCommand_ListGames value)  listGames,required TResult Function( CompanionCommand_GetGameDetails value)  getGameDetails,required TResult Function( CompanionCommand_ToggleFavourite value)  toggleFavourite,required TResult Function( CompanionCommand_LaunchGame value)  launchGame,required TResult Function( CompanionCommand_StopGame value)  stopGame,required TResult Function( CompanionCommand_SetConsoleMode value)  setConsoleMode,required TResult Function( CompanionCommand_PadAction value)  padAction,required TResult Function( CompanionCommand_TypeText value)  typeText,required TResult Function( CompanionCommand_OpenView value)  openView,required TResult Function( CompanionCommand_SyncNow value)  syncNow,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionCommand_GetState value)  getState,required TResult Function( CompanionCommand_ListGames value)  listGames,required TResult Function( CompanionCommand_GetGameDetails value)  getGameDetails,required TResult Function( CompanionCommand_ToggleFavourite value)  toggleFavourite,required TResult Function( CompanionCommand_LaunchGame value)  launchGame,required TResult Function( CompanionCommand_StopGame value)  stopGame,required TResult Function( CompanionCommand_SetConsoleMode value)  setConsoleMode,required TResult Function( CompanionCommand_PadAction value)  padAction,required TResult Function( CompanionCommand_TypeText value)  typeText,required TResult Function( CompanionCommand_OpenView value)  openView,required TResult Function( CompanionCommand_SyncNow value)  syncNow,required TResult Function( CompanionCommand_PowerAction value)  powerAction,}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState():
@@ -101,7 +102,8 @@ return setConsoleMode(_that);case CompanionCommand_PadAction():
 return padAction(_that);case CompanionCommand_TypeText():
 return typeText(_that);case CompanionCommand_OpenView():
 return openView(_that);case CompanionCommand_SyncNow():
-return syncNow(_that);}
+return syncNow(_that);case CompanionCommand_PowerAction():
+return powerAction(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -115,7 +117,7 @@ return syncNow(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionCommand_GetState value)?  getState,TResult? Function( CompanionCommand_ListGames value)?  listGames,TResult? Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult? Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult? Function( CompanionCommand_LaunchGame value)?  launchGame,TResult? Function( CompanionCommand_StopGame value)?  stopGame,TResult? Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult? Function( CompanionCommand_PadAction value)?  padAction,TResult? Function( CompanionCommand_TypeText value)?  typeText,TResult? Function( CompanionCommand_OpenView value)?  openView,TResult? Function( CompanionCommand_SyncNow value)?  syncNow,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionCommand_GetState value)?  getState,TResult? Function( CompanionCommand_ListGames value)?  listGames,TResult? Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult? Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult? Function( CompanionCommand_LaunchGame value)?  launchGame,TResult? Function( CompanionCommand_StopGame value)?  stopGame,TResult? Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult? Function( CompanionCommand_PadAction value)?  padAction,TResult? Function( CompanionCommand_TypeText value)?  typeText,TResult? Function( CompanionCommand_OpenView value)?  openView,TResult? Function( CompanionCommand_SyncNow value)?  syncNow,TResult? Function( CompanionCommand_PowerAction value)?  powerAction,}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
@@ -129,7 +131,8 @@ return setConsoleMode(_that);case CompanionCommand_PadAction() when padAction !=
 return padAction(_that);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that);case CompanionCommand_OpenView() when openView != null:
 return openView(_that);case CompanionCommand_SyncNow() when syncNow != null:
-return syncNow(_that);case _:
+return syncNow(_that);case CompanionCommand_PowerAction() when powerAction != null:
+return powerAction(_that);case _:
   return null;
 
 }
@@ -146,7 +149,7 @@ return syncNow(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  getState,TResult Function( int offset,  int limit)?  listGames,TResult Function( String gameId)?  getGameDetails,TResult Function( String gameId)?  toggleFavourite,TResult Function( String gameId,  String? releaseId)?  launchGame,TResult Function( String? gameId)?  stopGame,TResult Function( bool enabled)?  setConsoleMode,TResult Function( String action)?  padAction,TResult Function( String text,  bool submit)?  typeText,TResult Function( String route)?  openView,TResult Function()?  syncNow,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  getState,TResult Function( int offset,  int limit)?  listGames,TResult Function( String gameId)?  getGameDetails,TResult Function( String gameId)?  toggleFavourite,TResult Function( String gameId,  String? releaseId)?  launchGame,TResult Function( String? gameId)?  stopGame,TResult Function( bool enabled)?  setConsoleMode,TResult Function( String action)?  padAction,TResult Function( String text,  bool submit)?  typeText,TResult Function( String route)?  openView,TResult Function()?  syncNow,TResult Function( PowerAction action)?  powerAction,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
 return getState();case CompanionCommand_ListGames() when listGames != null:
@@ -159,7 +162,8 @@ return setConsoleMode(_that.enabled);case CompanionCommand_PadAction() when padA
 return padAction(_that.action);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView() when openView != null:
 return openView(_that.route);case CompanionCommand_SyncNow() when syncNow != null:
-return syncNow();case _:
+return syncNow();case CompanionCommand_PowerAction() when powerAction != null:
+return powerAction(_that.action);case _:
   return orElse();
 
 }
@@ -177,7 +181,7 @@ return syncNow();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  getState,required TResult Function( int offset,  int limit)  listGames,required TResult Function( String gameId)  getGameDetails,required TResult Function( String gameId)  toggleFavourite,required TResult Function( String gameId,  String? releaseId)  launchGame,required TResult Function( String? gameId)  stopGame,required TResult Function( bool enabled)  setConsoleMode,required TResult Function( String action)  padAction,required TResult Function( String text,  bool submit)  typeText,required TResult Function( String route)  openView,required TResult Function()  syncNow,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  getState,required TResult Function( int offset,  int limit)  listGames,required TResult Function( String gameId)  getGameDetails,required TResult Function( String gameId)  toggleFavourite,required TResult Function( String gameId,  String? releaseId)  launchGame,required TResult Function( String? gameId)  stopGame,required TResult Function( bool enabled)  setConsoleMode,required TResult Function( String action)  padAction,required TResult Function( String text,  bool submit)  typeText,required TResult Function( String route)  openView,required TResult Function()  syncNow,required TResult Function( PowerAction action)  powerAction,}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState():
 return getState();case CompanionCommand_ListGames():
@@ -190,7 +194,8 @@ return setConsoleMode(_that.enabled);case CompanionCommand_PadAction():
 return padAction(_that.action);case CompanionCommand_TypeText():
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView():
 return openView(_that.route);case CompanionCommand_SyncNow():
-return syncNow();}
+return syncNow();case CompanionCommand_PowerAction():
+return powerAction(_that.action);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -204,7 +209,7 @@ return syncNow();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  getState,TResult? Function( int offset,  int limit)?  listGames,TResult? Function( String gameId)?  getGameDetails,TResult? Function( String gameId)?  toggleFavourite,TResult? Function( String gameId,  String? releaseId)?  launchGame,TResult? Function( String? gameId)?  stopGame,TResult? Function( bool enabled)?  setConsoleMode,TResult? Function( String action)?  padAction,TResult? Function( String text,  bool submit)?  typeText,TResult? Function( String route)?  openView,TResult? Function()?  syncNow,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  getState,TResult? Function( int offset,  int limit)?  listGames,TResult? Function( String gameId)?  getGameDetails,TResult? Function( String gameId)?  toggleFavourite,TResult? Function( String gameId,  String? releaseId)?  launchGame,TResult? Function( String? gameId)?  stopGame,TResult? Function( bool enabled)?  setConsoleMode,TResult? Function( String action)?  padAction,TResult? Function( String text,  bool submit)?  typeText,TResult? Function( String route)?  openView,TResult? Function()?  syncNow,TResult? Function( PowerAction action)?  powerAction,}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
 return getState();case CompanionCommand_ListGames() when listGames != null:
@@ -217,7 +222,8 @@ return setConsoleMode(_that.enabled);case CompanionCommand_PadAction() when padA
 return padAction(_that.action);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView() when openView != null:
 return openView(_that.route);case CompanionCommand_SyncNow() when syncNow != null:
-return syncNow();case _:
+return syncNow();case CompanionCommand_PowerAction() when powerAction != null:
+return powerAction(_that.action);case _:
   return null;
 
 }
@@ -888,6 +894,72 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class CompanionCommand_PowerAction extends CompanionCommand {
+  const CompanionCommand_PowerAction({required this.action}): super._();
+  
+
+ final  PowerAction action;
+
+/// Create a copy of CompanionCommand
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionCommand_PowerActionCopyWith<CompanionCommand_PowerAction> get copyWith => _$CompanionCommand_PowerActionCopyWithImpl<CompanionCommand_PowerAction>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionCommand_PowerAction&&(identical(other.action, action) || other.action == action));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,action);
+
+@override
+String toString() {
+  return 'CompanionCommand.powerAction(action: $action)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionCommand_PowerActionCopyWith<$Res> implements $CompanionCommandCopyWith<$Res> {
+  factory $CompanionCommand_PowerActionCopyWith(CompanionCommand_PowerAction value, $Res Function(CompanionCommand_PowerAction) _then) = _$CompanionCommand_PowerActionCopyWithImpl;
+@useResult
+$Res call({
+ PowerAction action
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionCommand_PowerActionCopyWithImpl<$Res>
+    implements $CompanionCommand_PowerActionCopyWith<$Res> {
+  _$CompanionCommand_PowerActionCopyWithImpl(this._self, this._then);
+
+  final CompanionCommand_PowerAction _self;
+  final $Res Function(CompanionCommand_PowerAction) _then;
+
+/// Create a copy of CompanionCommand
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? action = null,}) {
+  return _then(CompanionCommand_PowerAction(
+action: null == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
+as PowerAction,
+  ));
+}
+
+
+}
 
 /// @nodoc
 mixin _$CompanionEvent {

@@ -1235,4 +1235,129 @@ class AppLocalizationsSv extends AppLocalizations {
   String aboutViewSpdxLicenceSemantics(String licence) {
     return 'Visa $licence-licens';
   }
+
+  @override
+  String get actionPowerPrompt => 'Ström…';
+
+  @override
+  String get actionSave => 'Spara';
+
+  @override
+  String powerButtonSemantics(String instanceName) {
+    return 'Strömalternativ för $instanceName';
+  }
+
+  @override
+  String get powerSheetTitle => 'Strömalternativ';
+
+  @override
+  String powerRunningGameWarning(String gameTitle) {
+    return '$gameTitle körs. Osparat arbete kan gå förlorat.';
+  }
+
+  @override
+  String get powerActionSleep => 'Viloläge';
+
+  @override
+  String powerActionSleepSubtitle(String instanceName) {
+    return 'Försätt $instanceName i viloläge';
+  }
+
+  @override
+  String powerActionSleepSemantics(String instanceName) {
+    return 'Försätt $instanceName i viloläge';
+  }
+
+  @override
+  String get powerActionRestart => 'Starta om';
+
+  @override
+  String get powerActionRestartPrompt => 'Starta om…';
+
+  @override
+  String powerActionRestartSubtitle(String instanceName) {
+    return 'Starta om $instanceName';
+  }
+
+  @override
+  String powerActionRestartSemantics(String instanceName) {
+    return 'Starta om $instanceName';
+  }
+
+  @override
+  String get powerActionShutdown => 'Stäng av';
+
+  @override
+  String get powerActionShutdownPrompt => 'Stäng av…';
+
+  @override
+  String powerActionShutdownSubtitle(String instanceName) {
+    return 'Stäng av $instanceName';
+  }
+
+  @override
+  String powerActionShutdownSemantics(String instanceName) {
+    return 'Stäng av $instanceName';
+  }
+
+  @override
+  String powerConfirmRestartTitle(String instanceName) {
+    return 'Starta om $instanceName?';
+  }
+
+  @override
+  String powerConfirmRestartBody(String instanceName) {
+    return 'Vill du starta om $instanceName nu? Anslutningen bryts tills datorn har startat igen.';
+  }
+
+  @override
+  String powerConfirmShutdownTitle(String instanceName) {
+    return 'Stänga av $instanceName?';
+  }
+
+  @override
+  String powerConfirmShutdownBody(String instanceName) {
+    return 'Vill du stänga av $instanceName nu? Du kan väcka den senare med Wake-on-LAN.';
+  }
+
+  @override
+  String devicesWolMacAuto(String macAddress) {
+    return 'Wake-on-LAN: $macAddress · Inlärd automatiskt';
+  }
+
+  @override
+  String devicesWolMacManual(String macAddress) {
+    return 'Wake-on-LAN: $macAddress · Manuell';
+  }
+
+  @override
+  String devicesWolMacSaved(String macAddress) {
+    return 'Wake-on-LAN: $macAddress';
+  }
+
+  @override
+  String devicesWakeMacButtonSemantics(String deviceName) {
+    return 'Redigera Wake-on-LAN MAC-adress för $deviceName';
+  }
+
+  @override
+  String get devicesWolDialogTitle => 'Wake-on-LAN-adress';
+
+  @override
+  String devicesWolDialogBody(String deviceName) {
+    return 'Caskade lär sig MAC-adressen för $deviceName automatiskt vid anslutning. Ange en adress nedan för att åsidosätta den.';
+  }
+
+  @override
+  String get devicesWolDialogFieldLabel => 'MAC-adress';
+
+  @override
+  String get devicesWolDialogFieldHint => 'aa:bb:cc:dd:ee:ff';
+
+  @override
+  String get devicesWolUseAutomatic => 'Använd automatisk';
+
+  @override
+  String get devicesWolInvalidMac =>
+      'Ange en giltig MAC-adress, till exempel aa:bb:cc:dd:ee:ff.';
 }

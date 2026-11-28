@@ -1885,5 +1885,227 @@
         "example": "MIT"
       }
     }
+  },
+  "actionPowerPrompt": "Power…",
+  "@actionPowerPrompt": {
+    "description": "Button label with ellipsis opening the remote host power actions sheet."
+  },
+  "actionSave": "Save",
+  "@actionSave": {
+    "description": "Primary confirmation button label for saving edited settings in a dialog."
+  },
+  "powerButtonSemantics": "Power options for {instanceName}",
+  "@powerButtonSemantics": {
+    "description": "Accessible label without ellipsis for the Power button on a connected host card.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerSheetTitle": "Power options",
+  "@powerSheetTitle": {
+    "description": "Heading of the modal sheet listing available remote host power actions."
+  },
+  "powerRunningGameWarning": "{gameTitle} is running. Unsaved progress may be lost.",
+  "@powerRunningGameWarning": {
+    "description": "Warning displayed in the power action sheet and confirmation dialog when a game is currently running on the host.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "powerActionSleep": "Sleep",
+  "@powerActionSleep": {
+    "description": "Action label to put the connected host computer to sleep immediately."
+  },
+  "powerActionSleepSubtitle": "Put {instanceName} to sleep",
+  "@powerActionSleepSubtitle": {
+    "description": "Subtitle explaining the Sleep option inside the power action sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerActionSleepSemantics": "Put {instanceName} to sleep",
+  "@powerActionSleepSemantics": {
+    "description": "Accessible label without ellipsis for the Sleep action in the power sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerActionRestart": "Restart",
+  "@powerActionRestart": {
+    "description": "Confirmation button verb to restart the connected host computer."
+  },
+  "powerActionRestartPrompt": "Restart…",
+  "@powerActionRestartPrompt": {
+    "description": "Action label with ellipsis opening the restart confirmation dialog."
+  },
+  "powerActionRestartSubtitle": "Restart {instanceName}",
+  "@powerActionRestartSubtitle": {
+    "description": "Subtitle explaining the Restart option inside the power action sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerActionRestartSemantics": "Restart {instanceName}",
+  "@powerActionRestartSemantics": {
+    "description": "Accessible label without ellipsis for the Restart action in the power sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerActionShutdown": "Shut down",
+  "@powerActionShutdown": {
+    "description": "Confirmation button verb to shut down the connected host computer."
+  },
+  "powerActionShutdownPrompt": "Shut down…",
+  "@powerActionShutdownPrompt": {
+    "description": "Action label with ellipsis opening the shut down confirmation dialog."
+  },
+  "powerActionShutdownSubtitle": "Turn off {instanceName}",
+  "@powerActionShutdownSubtitle": {
+    "description": "Subtitle explaining the Shut down option inside the power action sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerActionShutdownSemantics": "Shut down {instanceName}",
+  "@powerActionShutdownSemantics": {
+    "description": "Accessible label without ellipsis for the Shut down action in the power sheet.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerConfirmRestartTitle": "Restart {instanceName}?",
+  "@powerConfirmRestartTitle": {
+    "description": "Title of the confirmation dialog before restarting a connected host computer.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerConfirmRestartBody": "Restart {instanceName} now? Your connection will drop until it starts up again.",
+  "@powerConfirmRestartBody": {
+    "description": "Body explanation in the confirmation dialog before restarting a connected host computer.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerConfirmShutdownTitle": "Shut down {instanceName}?",
+  "@powerConfirmShutdownTitle": {
+    "description": "Title of the confirmation dialog before shutting down a connected host computer.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "powerConfirmShutdownBody": "Shut down {instanceName} now? You can wake it later with Wake-on-LAN.",
+  "@powerConfirmShutdownBody": {
+    "description": "Body explanation in the confirmation dialog before shutting down a connected host computer.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "devicesWolMacAuto": "Wake-on-LAN: {macAddress} · Learned automatically",
+  "@devicesWolMacAuto": {
+    "description": "Metadata line on a paired device card showing a Wake-on-LAN MAC address learned automatically from the host.",
+    "placeholders": {
+      "macAddress": {
+        "type": "String",
+        "example": "a4:bb:6d:12:34:56"
+      }
+    }
+  },
+  "devicesWolMacManual": "Wake-on-LAN: {macAddress} · Manual",
+  "@devicesWolMacManual": {
+    "description": "Metadata line on a paired device card showing a manually overridden Wake-on-LAN MAC address.",
+    "placeholders": {
+      "macAddress": {
+        "type": "String",
+        "example": "aa:bb:cc:dd:ee:ff"
+      }
+    }
+  },
+  "devicesWolMacSaved": "Wake-on-LAN: {macAddress}",
+  "@devicesWolMacSaved": {
+    "description": "Metadata line on a paired device card showing a saved Wake-on-LAN MAC address.",
+    "placeholders": {
+      "macAddress": {
+        "type": "String",
+        "example": "a4:bb:6d:12:34:56"
+      }
+    }
+  },
+  "devicesWakeMacButtonSemantics": "Edit Wake-on-LAN MAC address for {deviceName}",
+  "@devicesWakeMacButtonSemantics": {
+    "description": "Accessible label without ellipsis for the Wake MAC edit button on a paired device card.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "devicesWolDialogTitle": "Wake-on-LAN address",
+  "@devicesWolDialogTitle": {
+    "description": "Title of the dialog for viewing or overriding a device's Wake-on-LAN MAC address."
+  },
+  "devicesWolDialogBody": "Caskade learns the MAC address for {deviceName} automatically when connected. Enter an address below to override it.",
+  "@devicesWolDialogBody": {
+    "description": "Description in the Wake-on-LAN MAC address dialog explaining automatic discovery and manual override.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "devicesWolDialogFieldLabel": "MAC address",
+  "@devicesWolDialogFieldLabel": {
+    "description": "Input label for the Wake-on-LAN MAC address text field."
+  },
+  "devicesWolDialogFieldHint": "aa:bb:cc:dd:ee:ff",
+  "@devicesWolDialogFieldHint": {
+    "description": "Placeholder example MAC address shown in the Wake-on-LAN text field."
+  },
+  "devicesWolUseAutomatic": "Use automatic",
+  "@devicesWolUseAutomatic": {
+    "description": "Button label clearing a manual Wake-on-LAN MAC override so automatic discovery is used."
+  },
+  "devicesWolInvalidMac": "Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.",
+  "@devicesWolInvalidMac": {
+    "description": "Validation error shown when the entered Wake-on-LAN MAC address is invalid."
   }
 }

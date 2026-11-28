@@ -551,6 +551,12 @@ void main() {
             runningGameId: null,
             runningGameTitle: null,
             runningSessionId: null,
+            wolMacs: <String>[],
+            powerCapabilities: bridge_protocol.PowerCapabilities(
+              sleep: false,
+              reboot: false,
+              shutdown: false,
+            ),
           ),
           games: const <bridge_protocol.CompanionGame>[],
         );
@@ -587,6 +593,12 @@ void main() {
               runningGameId: 'hades-ii',
               runningGameTitle: 'Hades II',
               runningSessionId: 'sess-locked',
+              wolMacs: <String>[],
+              powerCapabilities: bridge_protocol.PowerCapabilities(
+                sleep: false,
+                reboot: false,
+                shutdown: false,
+              ),
             ),
           );
 
@@ -622,6 +634,12 @@ void main() {
               runningGameId: 'celeste',
               runningGameTitle: 'Celeste',
               runningSessionId: 'sess-resumed',
+              wolMacs: <String>[],
+              powerCapabilities: bridge_protocol.PowerCapabilities(
+                sleep: false,
+                reboot: false,
+                shutdown: false,
+              ),
             ),
           );
           await resumedPush.future.timeout(const Duration(seconds: 2));
@@ -657,6 +675,12 @@ void main() {
               runningGameId: null,
               runningGameTitle: null,
               runningSessionId: null,
+              wolMacs: <String>[],
+              powerCapabilities: bridge_protocol.PowerCapabilities(
+                sleep: false,
+                reboot: false,
+                shutdown: false,
+              ),
             ),
           );
           await postHandoffPush.future.timeout(const Duration(seconds: 2));

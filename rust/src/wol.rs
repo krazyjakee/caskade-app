@@ -142,6 +142,23 @@ pub fn format_mac_list<S: AsRef<str>>(raw_macs: &[S]) -> Vec<String> {
         .collect()
 }
 
+/// Parses, deduplicates, and formats valid unicast MAC strings in canonical
+/// lowercase `aa:bb:cc:dd:ee:ff` form while preserving the input order so the
+/// host's preferred/first valid interface stays first.
+pub fn format_mac_list_preserving_order<S: AsRef<str>>(raw_macs: &[S]) -> Vec<String> {
+    let mut seen = Vec::with_capacity(raw_macs.len());
+    let mut out = Vec::with_capacity(raw_macs.len());
+    for raw in raw_macs {
+        if let Some(mac) = parse_mac(raw.as_ref())
+            && !seen.contains(&mac)
+        {
+            seen.push(mac);
+            out.push(mac.to_string());
+        }
+    }
+    out
+}
+
 /// This device's wired and wireless MAC addresses in canonical
 /// `aa:bb:cc:dd:ee:ff` form, matching desktop Caskade's
 /// `remote_play::local_macs`.

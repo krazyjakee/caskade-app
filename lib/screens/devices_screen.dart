@@ -8,6 +8,7 @@ import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/pairing_sheet.dart';
+import '../widgets/power_action_sheet.dart';
 import '../widgets/qr_scanner_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
@@ -126,6 +127,15 @@ class DevicesScreen extends StatelessWidget {
                 : null,
             onCancelWake: controller.isWaking(device.id)
                 ? () => controller.cancelWake(device.id)
+                : null,
+            onPower:
+                !controller.isWaking(device.id) &&
+                    device.canPowerControl &&
+                    !controller.isSendingPowerAction(device.id)
+                ? () => _openPowerSheet(context, device)
+                : null,
+            onEditWakeMac: !controller.isWaking(device.id)
+                ? () => _openWakeMacDialog(context, device)
                 : null,
             onForget: () => _confirmForget(context, device),
           ),
@@ -504,6 +514,30 @@ class DevicesScreen extends StatelessWidget {
       await controller.forgetInstance(device.id);
     }
   }
+
+  Future<void> _openPowerSheet(
+    BuildContext context,
+    PairedInstance device,
+  ) async {
+    await showPowerActionSheet(
+      context,
+      instance: device,
+      onSelectAction: (action) => controller.sendPowerAction(device.id, action),
+    );
+  }
+
+  Future<void> _openWakeMacDialog(
+    BuildContext context,
+    PairedInstance device,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _WakeMacDialog(
+        device: device,
+        onSave: (rawMac) => controller.updateWakeMacOverride(device.id, rawMac),
+      ),
+    );
+  }
 }
 
 class _PairedDeviceCard extends StatelessWidget {
@@ -517,6 +551,8 @@ class _PairedDeviceCard extends StatelessWidget {
     this.wakingElapsed,
     this.onWake,
     this.onCancelWake,
+    this.onPower,
+    this.onEditWakeMac,
   });
 
   final PairedInstance device;
@@ -527,6 +563,8 @@ class _PairedDeviceCard extends StatelessWidget {
   final VoidCallback onSync;
   final VoidCallback? onWake;
   final VoidCallback? onCancelWake;
+  final VoidCallback? onPower;
+  final VoidCallback? onEditWakeMac;
   final VoidCallback onForget;
 
   @override
@@ -538,12 +576,39 @@ class _PairedDeviceCard extends StatelessWidget {
         ? WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
         : LinkStatusBadge(link: device.link);
 
+    final editMacButton = onEditWakeMac == null
+        ? null
+        : Semantics(
+            container: true,
+            label: l10n.devicesWakeMacButtonSemantics(device.name),
+            button: true,
+            excludeSemantics: true,
+            onTap: onEditWakeMac,
+            child: IconButton(
+              tooltip: l10n.devicesWakeMacButtonSemantics(device.name),
+              onPressed: onEditWakeMac,
+              constraints: const BoxConstraints(
+                minWidth: kMinInteractiveDimension,
+                minHeight: kMinInteractiveDimension,
+              ),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.settings_ethernet_rounded,
+                size: 18,
+                color: palette.fgMuted,
+              ),
+            ),
+          );
+
     return Semantics(
       container: true,
       selected: isActive,
       child: HudPanel(
         highlighted: isActive || isWaking,
-        padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
+        padding: EdgeInsets.symmetric(
+          horizontal: palette.isCompact ? 10 : 12,
+          vertical: palette.isCompact ? 9 : 10,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -585,6 +650,19 @@ class _PairedDeviceCard extends StatelessWidget {
               const SizedBox(height: 8),
               Align(alignment: Alignment.centerLeft, child: statusBadge),
             ],
+            if (!isWaking && device.primaryWakeMac != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                device.wakeMacsAutoDiscovered
+                    ? l10n.devicesWolMacAuto(device.primaryWakeMac!)
+                    : device.wakeMacsUserEdited
+                    ? l10n.devicesWolMacManual(device.primaryWakeMac!)
+                    : l10n.devicesWolMacSaved(device.primaryWakeMac!),
+                maxLines: stackTight ? null : 1,
+                overflow: stackTight ? null : TextOverflow.ellipsis,
+                style: TextStyle(color: palette.fgMuted, fontSize: 11),
+              ),
+            ],
             if (isWaking) ...[
               const SizedBox(height: 10),
               Semantics(
@@ -613,7 +691,7 @@ class _PairedDeviceCard extends StatelessWidget {
                 ),
               ),
             ] else if (device.isPlaying) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 3),
               Text(
                 l10n.devicesPlayingGame(device.runningGameTitle ?? ''),
                 style: TextStyle(
@@ -623,10 +701,10 @@ class _PairedDeviceCard extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 6,
+              runSpacing: 0,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (!isActive)
@@ -640,7 +718,7 @@ class _PairedDeviceCard extends StatelessWidget {
                       onPressed: onSelect,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                       child: Text(l10n.devicesControlButton),
                     ),
@@ -653,7 +731,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 34),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 8,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
@@ -686,7 +764,7 @@ class _PairedDeviceCard extends StatelessWidget {
                                   : palette.accent,
                             ),
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Text(
                             l10n.devicesActiveBadge,
                             style: TextStyle(
@@ -707,7 +785,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     onPressed: onCancelWake,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     child: Text(l10n.actionCancel),
                   )
@@ -722,7 +800,7 @@ class _PairedDeviceCard extends StatelessWidget {
                       onPressed: onWake,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                       icon: const ExcludeSemantics(
                         child: Icon(Icons.power_settings_new_rounded, size: 16),
@@ -741,9 +819,28 @@ class _PairedDeviceCard extends StatelessWidget {
                       onPressed: onSync,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                       child: Text(l10n.actionSyncNow),
+                    ),
+                  ),
+                if (onPower != null)
+                  Semantics(
+                    container: true,
+                    label: l10n.powerButtonSemantics(device.name),
+                    button: true,
+                    excludeSemantics: true,
+                    onTap: onPower,
+                    child: OutlinedButton.icon(
+                      onPressed: onPower,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(kMinInteractiveDimension, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      icon: const ExcludeSemantics(
+                        child: Icon(Icons.power_settings_new_rounded, size: 15),
+                      ),
+                      label: Text(l10n.actionPowerPrompt),
                     ),
                   ),
                 Semantics(
@@ -763,11 +860,12 @@ class _PairedDeviceCard extends StatelessWidget {
                         width: palette.isHighContrast ? 1.5 : 1.0,
                       ),
                       minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     child: Text(l10n.actionForgetPrompt),
                   ),
                 ),
+                ?editMacButton,
               ],
             ),
           ],
@@ -784,4 +882,113 @@ IconData _iconForKind(DeviceKind kind) {
     DeviceKind.handheld => Icons.sports_esports_rounded,
     DeviceKind.tv => Icons.tv_rounded,
   };
+}
+
+class _WakeMacDialog extends StatefulWidget {
+  const _WakeMacDialog({required this.device, required this.onSave});
+
+  final PairedInstance device;
+  final Future<String?> Function(String rawMac) onSave;
+
+  @override
+  State<_WakeMacDialog> createState() => _WakeMacDialogState();
+}
+
+class _WakeMacDialogState extends State<_WakeMacDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.device.primaryWakeMac ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(String rawValue) async {
+    if (_saving) return;
+    final l10n = l10nOf(context);
+    final trimmed = rawValue.trim();
+    if (trimmed.isNotEmpty && WakeMacParser.parse(trimmed) == null) {
+      setState(() => _error = l10n.devicesWolInvalidMac);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await widget.onSave(trimmed);
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _saving = false;
+        _error = error;
+      });
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
+
+    return AlertDialog(
+      title: Text(l10n.devicesWolDialogTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.devicesWolDialogBody(widget.device.name),
+              style: TextStyle(color: palette.fgMuted, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              enabled: !_saving,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: l10n.devicesWolDialogFieldLabel,
+                hintText: l10n.devicesWolDialogFieldHint,
+                errorText: _error,
+              ),
+              onChanged: (_) {
+                if (_error != null) {
+                  setState(() => _error = null);
+                }
+              },
+              onSubmitted: _submit,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (widget.device.wakeMacsUserEdited)
+          TextButton(
+            onPressed: _saving ? null : () => _submit(''),
+            child: Text(l10n.devicesWolUseAutomatic),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.actionCancel),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : () => _submit(_controller.text),
+          child: Text(l10n.actionSave),
+        ),
+      ],
+    );
+  }
 }

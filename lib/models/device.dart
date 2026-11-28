@@ -35,6 +35,110 @@ enum LinkQuality {
       this == LinkQuality.relay;
 }
 
+/// Host OS power action a paired companion can request over `Purpose::Control`.
+enum HostPowerAction {
+  sleep('sleep', 'Sleep'),
+  reboot('reboot', 'Restart'),
+  shutdown('shutdown', 'Shut down');
+
+  const HostPowerAction(this.wireName, this.label);
+
+  /// Wire identifier matching `crates/caskade-sync/src/control.rs::PowerAction`.
+  final String wireName;
+  final String label;
+
+  /// Whether this action requires explicit confirmation before dispatching.
+  bool get isDestructive =>
+      this == HostPowerAction.reboot || this == HostPowerAction.shutdown;
+}
+
+/// Which remote power actions a connected Caskade host supports and permits
+/// right now.
+class HostPowerCapabilities {
+  const HostPowerCapabilities({
+    this.sleep = false,
+    this.reboot = false,
+    this.shutdown = false,
+  });
+
+  static const HostPowerCapabilities none = HostPowerCapabilities();
+
+  final bool sleep;
+  final bool reboot;
+  final bool shutdown;
+
+  bool get any => sleep || reboot || shutdown;
+  bool get isEmpty => !any;
+
+  bool supports(HostPowerAction action) {
+    return switch (action) {
+      HostPowerAction.sleep => sleep,
+      HostPowerAction.reboot => reboot,
+      HostPowerAction.shutdown => shutdown,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is HostPowerCapabilities &&
+            other.sleep == sleep &&
+            other.reboot == reboot &&
+            other.shutdown == shutdown);
+  }
+
+  @override
+  int get hashCode => Object.hash(sleep, reboot, shutdown);
+}
+
+/// Validator and normaliser for Wake-on-LAN IEEE 48-bit unicast MAC addresses,
+/// matching `rust/src/wol.rs`.
+abstract final class WakeMacParser {
+  static final RegExp _hexByte = RegExp(r'^[0-9a-fA-F]{2}$');
+
+  /// Parses `aa:bb:cc:dd:ee:ff` or `aa-bb-cc-dd-ee-ff` into canonical lowercase
+  /// colon-separated form, rejecting mixed separators, malformed octets,
+  /// all-zero, broadcast (`ff:ff:ff:ff:ff:ff`), and multicast addresses.
+  static String? parse(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final hasColon = trimmed.contains(':');
+    final hasDash = trimmed.contains('-');
+    if (hasColon == hasDash) return null;
+    final separator = hasColon ? ':' : '-';
+    final parts = trimmed.split(separator);
+    if (parts.length != 6) return null;
+
+    final octets = List<int>.filled(6, 0);
+    for (var i = 0; i < 6; i++) {
+      final part = parts[i];
+      if (!_hexByte.hasMatch(part)) return null;
+      octets[i] = int.parse(part, radix: 16);
+    }
+
+    final allZero = octets.every((b) => b == 0);
+    final allFf = octets.every((b) => b == 0xff);
+    final isMulticast = (octets[0] & 0x01) != 0;
+    if (allZero || allFf || isMulticast) return null;
+
+    return octets.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':');
+  }
+
+  /// Parses and deduplicates valid unicast MAC addresses while preserving the
+  /// input order so the host's preferred/first valid interface stays first.
+  static List<String> normaliseList(Iterable<String> rawMacs) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final raw in rawMacs) {
+      final parsed = parse(raw);
+      if (parsed != null && seen.add(parsed)) {
+        out.add(parsed);
+      }
+    }
+    return List<String>.unmodifiable(out);
+  }
+}
+
 /// A paired Caskade instance that this phone or tablet can control.
 class PairedInstance {
   const PairedInstance({
@@ -47,6 +151,10 @@ class PairedInstance {
     required this.consoleMode,
     required bool canWake,
     this.wakeMacs = const [],
+    this.wakeMacsAutoDiscovered = false,
+    this.wakeMacsUserEdited = false,
+    this.discoveredWolMacs = const [],
+    this.powerCapabilities = HostPowerCapabilities.none,
     this.runningGameId,
     this.runningGameTitle,
     this.lastSync,
@@ -63,13 +171,32 @@ class PairedInstance {
   final bool _canWake;
 
   /// Wired and wireless MAC addresses (`aa:bb:cc:dd:ee:ff`) reported by the
-  /// paired desktop Caskade instance (`remote_play::local_macs`).
+  /// paired desktop Caskade instance (`remote_play::local_macs`) or overridden
+  /// manually by the user.
   final List<String> wakeMacs;
+
+  /// Whether [wakeMacs] were learned automatically from the host's
+  /// `InstanceState.wolMacs`.
+  final bool wakeMacsAutoDiscovered;
+
+  /// Whether the user explicitly saved a custom Wake-on-LAN MAC override that
+  /// automatic `InstanceState.wolMacs` updates must not overwrite.
+  final bool wakeMacsUserEdited;
+
+  /// Most recent valid `wolMacs` advertised by the host, retained so clearing
+  /// a manual override can fall back to automatic discovery immediately.
+  final List<String> discoveredWolMacs;
+
+  /// Remote power actions the connected host currently permits.
+  final HostPowerCapabilities powerCapabilities;
+
   final String? runningGameId;
   final String? runningGameTitle;
   final DateTime? lastSync;
 
   bool get canWake => _canWake || wakeMacs.isNotEmpty;
+  String? get primaryWakeMac => wakeMacs.isEmpty ? null : wakeMacs.first;
+  bool get canPowerControl => link.isReachable && powerCapabilities.any;
   bool get isPlaying => runningGameId != null;
 
   PairedInstance copyWith({
@@ -81,6 +208,10 @@ class PairedInstance {
     bool? consoleMode,
     bool? canWake,
     List<String>? wakeMacs,
+    bool? wakeMacsAutoDiscovered,
+    bool? wakeMacsUserEdited,
+    List<String>? discoveredWolMacs,
+    HostPowerCapabilities? powerCapabilities,
     Object? runningGameId = _unset,
     Object? runningGameTitle = _unset,
     DateTime? lastSync,
@@ -95,6 +226,11 @@ class PairedInstance {
       consoleMode: consoleMode ?? this.consoleMode,
       canWake: canWake ?? _canWake,
       wakeMacs: wakeMacs ?? this.wakeMacs,
+      wakeMacsAutoDiscovered:
+          wakeMacsAutoDiscovered ?? this.wakeMacsAutoDiscovered,
+      wakeMacsUserEdited: wakeMacsUserEdited ?? this.wakeMacsUserEdited,
+      discoveredWolMacs: discoveredWolMacs ?? this.discoveredWolMacs,
+      powerCapabilities: powerCapabilities ?? this.powerCapabilities,
       runningGameId: identical(runningGameId, _unset)
           ? this.runningGameId
           : runningGameId as String?,

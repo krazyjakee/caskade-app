@@ -26,6 +26,13 @@ class DemoCompanionTransport implements CompanionTransport {
           consoleMode: true,
           canWake: true,
           wakeMacs: const ['a4:bb:6d:12:34:56'],
+          wakeMacsAutoDiscovered: true,
+          discoveredWolMacs: const ['a4:bb:6d:12:34:56'],
+          powerCapabilities: const HostPowerCapabilities(
+            sleep: true,
+            reboot: true,
+            shutdown: true,
+          ),
           runningGameId: 'hades-ii',
           runningGameTitle: 'Hades II',
           lastSync: DateTime.now().subtract(const Duration(minutes: 2)),
@@ -40,6 +47,13 @@ class DemoCompanionTransport implements CompanionTransport {
           consoleMode: false,
           canWake: true,
           wakeMacs: const ['d8:bb:c1:42:10:aa', '7c:5a:1c:90:22:04'],
+          wakeMacsAutoDiscovered: true,
+          discoveredWolMacs: const ['d8:bb:c1:42:10:aa', '7c:5a:1c:90:22:04'],
+          powerCapabilities: const HostPowerCapabilities(
+            sleep: true,
+            reboot: true,
+            shutdown: true,
+          ),
           lastSync: DateTime.now().subtract(const Duration(hours: 3)),
         ),
       ],
@@ -163,6 +177,8 @@ class DemoCompanionTransport implements CompanionTransport {
   final List<NearbyInstance> _nearby;
   final List<GameSummary> _games;
   final List<TextEntryPayload> _sentTextEntries = <TextEntryPayload>[];
+  final List<(String instanceId, HostPowerAction action)> _sentPowerActions =
+      <(String, HostPowerAction)>[];
   final StreamController<String> _forgottenInstances =
       StreamController<String>.broadcast();
   final StreamController<InstanceStatePush> _stateUpdates =
@@ -170,6 +186,7 @@ class DemoCompanionTransport implements CompanionTransport {
   final Map<String, LinkQuality> _preSuspendLinks = <String, LinkQuality>{};
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
+  String? nextPowerRefusal;
   int _suspendCount = 0;
   int _networkChangeCount = 0;
   int _resumeCount = 0;
@@ -178,6 +195,10 @@ class DemoCompanionTransport implements CompanionTransport {
   /// Recorded mobile keyboard text entries sent during this demo session.
   List<TextEntryPayload> get sentTextEntries =>
       List<TextEntryPayload>.unmodifiable(_sentTextEntries);
+
+  /// Recorded host power actions dispatched during this demo session.
+  List<(String instanceId, HostPowerAction action)> get sentPowerActions =>
+      List<(String, HostPowerAction)>.unmodifiable(_sentPowerActions);
 
   /// Number of times [suspendConnections] has been called.
   int get suspendCount => _suspendCount;
@@ -210,10 +231,22 @@ class DemoCompanionTransport implements CompanionTransport {
     final index = _indexOfPaired(push.instanceId);
     if (index != -1) {
       final current = _paired[index];
+      final incomingMacs = WakeMacParser.normaliseList(push.wolMacs);
+      final nextDiscovered = incomingMacs.isNotEmpty
+          ? incomingMacs
+          : current.discoveredWolMacs;
+      final shouldAdoptMacs =
+          !current.wakeMacsUserEdited && incomingMacs.isNotEmpty;
       _paired[index] = current.copyWith(
         name: push.deviceName.trim().isEmpty ? current.name : push.deviceName,
         activeAccount: push.activeAccount ?? current.activeAccount,
         consoleMode: push.consoleMode,
+        wakeMacs: shouldAdoptMacs ? incomingMacs : current.wakeMacs,
+        wakeMacsAutoDiscovered: shouldAdoptMacs
+            ? true
+            : current.wakeMacsAutoDiscovered,
+        discoveredWolMacs: nextDiscovered,
+        powerCapabilities: push.powerCapabilities,
         runningGameId: push.runningGameId,
         runningGameTitle: push.runningGameTitle,
         link: current.link.isReachable ? current.link : push.link,
@@ -494,6 +527,66 @@ class DemoCompanionTransport implements CompanionTransport {
     if (!instance.link.isReachable) {
       throw StateError('${instance.name} is out of reach.');
     }
+  }
+
+  @override
+  Future<void> sendPowerAction(
+    String instanceId,
+    HostPowerAction action,
+  ) async {
+    final index = _indexOfPaired(instanceId);
+    final instance = _paired[index];
+    if (!instance.link.isReachable) {
+      throw StateError('${instance.name} is out of reach.');
+    }
+    final refusal = nextPowerRefusal;
+    if (refusal != null) {
+      nextPowerRefusal = null;
+      throw CommandRefusedException(refusal);
+    }
+    if (!instance.powerCapabilities.supports(action)) {
+      throw CommandRefusedException(
+        '${action.label} is not enabled on ${instance.name}.',
+      );
+    }
+    _sentPowerActions.add((instanceId, action));
+    _paired[index] = instance.copyWith(
+      link: LinkQuality.offline,
+      runningGameId: null,
+      runningGameTitle: null,
+    );
+  }
+
+  @override
+  Future<PairedInstance?> setWakeMacOverride(
+    String instanceId,
+    List<String> wakeMacs,
+  ) async {
+    final index = _indexOfPaired(instanceId);
+    if (index == -1) return null;
+    final hasNonEmpty = wakeMacs.any((m) => m.trim().isNotEmpty);
+    final normalised = WakeMacParser.normaliseList(wakeMacs);
+    if (hasNonEmpty && normalised.isEmpty) {
+      throw const FormatException(
+        'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.',
+      );
+    }
+    final current = _paired[index];
+    final updated = normalised.isEmpty
+        ? current.copyWith(
+            canWake: current.discoveredWolMacs.isNotEmpty,
+            wakeMacs: current.discoveredWolMacs,
+            wakeMacsUserEdited: false,
+            wakeMacsAutoDiscovered: current.discoveredWolMacs.isNotEmpty,
+          )
+        : current.copyWith(
+            canWake: true,
+            wakeMacs: normalised,
+            wakeMacsUserEdited: true,
+            wakeMacsAutoDiscovered: false,
+          );
+    _paired[index] = updated;
+    return updated;
   }
 
   @override

@@ -28,11 +28,12 @@ use crate::pairing::{DECISION_TIMEOUT, MAX_PAIR_MESSAGE_BYTES, PairMessage};
 use crate::peer_store::{PeerMetadataStore, StoredPeerMetadata, now_ms};
 use crate::protocol::{
     ALPN, CompanionCommand, CompanionEvent, CompanionGame, DeviceInfo, DeviceKind, DeviceOs,
-    InstanceState, MAX_COMMAND_BYTES, MAX_OPENING_BYTES, Purpose,
+    InstanceState, MAX_COMMAND_BYTES, MAX_OPENING_BYTES, PowerAction, PowerCapabilities, Purpose,
 };
 use crate::ticket::{Grant, PairingLink};
 use crate::wol::{
-    WAKE_PORTS, WakeOptions, WakeOutcome, normalise_macs, wake_and_wait, wake_targets,
+    WAKE_PORTS, WakeOptions, WakeOutcome, format_mac_list_preserving_order, normalise_macs,
+    wake_and_wait, wake_targets,
 };
 
 /// Result of inspecting the encrypted device keystore before binding an
@@ -57,6 +58,8 @@ pub struct PairedPeerSummary {
     pub device_name: String,
     pub kind: DeviceKind,
     pub os: DeviceOs,
+    pub wake_macs: Vec<String>,
+    pub wake_macs_user_edited: bool,
 }
 
 /// Redacted summary of an in-flight 6-digit code pairing session safe to cross
@@ -390,7 +393,7 @@ impl CompanionClientHandle {
             .await
             .map_err(|error| error.to_string())?;
         self.persist_paired_peer(&paired)?;
-        let summary = summary_from_peer(&paired);
+        let summary = self.summary_from_peer(&paired);
         self.paired_peers
             .lock()
             .await
@@ -501,7 +504,7 @@ impl CompanionClientHandle {
             .map_err(|error| error.to_string())?;
 
         self.persist_paired_peer(&paired)?;
-        let summary = summary_from_peer(&paired);
+        let summary = self.summary_from_peer(&paired);
         self.paired_peers
             .lock()
             .await
@@ -534,7 +537,10 @@ impl CompanionClientHandle {
     /// companion handle. Grants remain strictly inside Rust / encrypted storage.
     pub async fn paired_peers(&self) -> Vec<PairedPeerSummary> {
         let guard = self.paired_peers.lock().await;
-        let mut summaries: Vec<PairedPeerSummary> = guard.values().map(summary_from_peer).collect();
+        let mut summaries: Vec<PairedPeerSummary> = guard
+            .values()
+            .map(|peer| self.summary_from_peer(peer))
+            .collect();
         summaries.sort_by(|a, b| a.endpoint_id.cmp(&b.endpoint_id));
         summaries
     }
@@ -655,9 +661,13 @@ impl CompanionClientHandle {
 
         if let Some(session) = existing {
             match session.request(&CompanionCommand::GetState).await {
-                Ok(CompanionEvent::State(state)) => return Ok(state),
+                Ok(CompanionEvent::State(state)) => {
+                    self.record_discovered_wol_macs(&key, &state.wol_macs);
+                    return Ok(state);
+                }
                 Ok(_) => {
                     if let Some(latest) = session.latest_state() {
+                        self.record_discovered_wol_macs(&key, &latest.wol_macs);
                         return Ok(latest);
                     }
                 }
@@ -839,6 +849,9 @@ impl CompanionClientHandle {
                 event = rx.recv() => {
                     match event {
                         Ok(ev) => {
+                            if let CompanionEvent::State(ref state) = ev {
+                                self.record_discovered_wol_macs(&key, &state.wol_macs);
+                            }
                             if sink.add(ev).is_err() {
                                 break;
                             }
@@ -848,10 +861,11 @@ impl CompanionClientHandle {
                                 let sessions = self.control_sessions.lock().await;
                                 sessions.get(&key).and_then(|s| s.latest_state())
                             };
-                            if let Some(state) = latest
-                                && sink.add(CompanionEvent::State(state)).is_err()
-                            {
-                                break;
+                            if let Some(state) = latest {
+                                self.record_discovered_wol_macs(&key, &state.wol_macs);
+                                if sink.add(CompanionEvent::State(state)).is_err() {
+                                    break;
+                                }
                             }
                         }
                         Err(broadcast::error::RecvError::Closed) => break,
@@ -873,7 +887,12 @@ impl CompanionClientHandle {
         let key = endpoint_id.trim().to_ascii_lowercase();
         let session = self.ensure_live_control(&key).await?;
         match session.request(&command).await {
-            Ok(event) => Ok(event),
+            Ok(event) => {
+                if let CompanionEvent::State(ref state) = event {
+                    self.record_discovered_wol_macs(&key, &state.wol_macs);
+                }
+                Ok(event)
+            }
             Err(error) => {
                 if session.is_closed() {
                     self.control_sessions.lock().await.remove(&key);
@@ -881,6 +900,42 @@ impl CompanionClientHandle {
                 Err(error.to_string())
             }
         }
+    }
+
+    /// Requests a host OS power action (`Sleep`, `Reboot`, or `Shutdown`) on
+    /// `endpoint_id` over `Purpose::Control` via `CompanionCommand::PowerAction`.
+    pub async fn power_action(
+        &self,
+        endpoint_id: String,
+        action: PowerAction,
+    ) -> Result<CompanionEvent, String> {
+        self.send_control_command(endpoint_id, CompanionCommand::PowerAction { action })
+            .await
+    }
+
+    /// Persists a manual Wake-on-LAN MAC address override (when `user_edited`
+    /// is `true` and `wake_macs` is non-empty) or clears the manual override
+    /// so future host-advertised `InstanceState.wol_macs` updates can be
+    /// learned automatically.
+    pub async fn set_peer_wake_macs(
+        &self,
+        endpoint_id: String,
+        wake_macs: Vec<String>,
+        user_edited: bool,
+    ) -> Result<Vec<String>, String> {
+        let _client = self.live_client().await?;
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let has_non_empty_input = wake_macs.iter().any(|item| !item.trim().is_empty());
+        let cleaned = format_mac_list_preserving_order(&wake_macs);
+        if has_non_empty_input && cleaned.is_empty() {
+            return Err("Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.".to_owned());
+        }
+        if let Some(peer_store) = &self.peer_store {
+            return peer_store
+                .set_peer_wake_macs(&key, &cleaned, user_edited)
+                .map_err(|error| error.to_string());
+        }
+        Ok(cleaned)
     }
 
     /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
@@ -1015,6 +1070,7 @@ impl CompanionClientHandle {
             }
         };
 
+        self.record_discovered_wol_macs(key, &initial_state.wol_macs);
         let event_tx = self.control_channel(key).await;
         let live = Arc::new(raw_session.into_live(Some(initial_state.clone()), event_tx));
         Ok((live, initial_state))
@@ -1040,6 +1096,7 @@ impl CompanionClientHandle {
             }
         };
 
+        self.record_discovered_wol_macs(key, &initial_state.wol_macs);
         let event_tx = self.control_channel(key).await;
         let live = Arc::new(raw_session.into_live(Some(initial_state.clone()), event_tx));
         Ok((live, initial_state))
@@ -1087,6 +1144,35 @@ impl CompanionClientHandle {
             .await
             .ok_or(ClientError::Refused)?;
         client.open_control(peer.addr, peer.grant_out).await
+    }
+
+    fn record_discovered_wol_macs(&self, key: &str, wol_macs: &[String]) {
+        if wol_macs.is_empty() {
+            return;
+        }
+        if let Some(peer_store) = &self.peer_store {
+            let _ = peer_store.update_discovered_wake_macs(key, wol_macs);
+        }
+    }
+
+    fn summary_from_peer(&self, peer: &PairedPeer) -> PairedPeerSummary {
+        let stored = self
+            .peer_store
+            .as_ref()
+            .and_then(|store| store.get_peer(&peer.endpoint_id).ok().flatten());
+        PairedPeerSummary {
+            endpoint_id: peer.endpoint_id.clone(),
+            device_name: peer.info.name.clone(),
+            kind: peer.info.kind,
+            os: peer.info.os,
+            wake_macs: stored
+                .as_ref()
+                .map(|meta| meta.wake_macs.clone())
+                .unwrap_or_default(),
+            wake_macs_user_edited: stored
+                .as_ref()
+                .is_some_and(|meta| meta.wake_macs_user_edited),
+        }
     }
 
     fn persist_paired_peer(&self, peer: &PairedPeer) -> Result<(), String> {
@@ -1453,6 +1539,23 @@ impl LoopbackMockHostHandle {
                                                         message: None,
                                                     }
                                                 }
+                                                CompanionCommand::PowerAction { action } => {
+                                                    let caps = state_tx.borrow().power_capabilities;
+                                                    if caps.supports(action) {
+                                                        CompanionEvent::CommandResult {
+                                                            ok: true,
+                                                            message: None,
+                                                        }
+                                                    } else {
+                                                        CompanionEvent::CommandResult {
+                                                            ok: false,
+                                                            message: Some(
+                                                                "Remote power actions are disabled on this host."
+                                                                    .to_owned(),
+                                                            ),
+                                                        }
+                                                    }
+                                                }
                                             }
                                         };
                                         if writer.write(&reply).await.is_err() {
@@ -1568,15 +1671,6 @@ fn open_vault_and_load(
     })
 }
 
-fn summary_from_peer(peer: &PairedPeer) -> PairedPeerSummary {
-    PairedPeerSummary {
-        endpoint_id: peer.endpoint_id.clone(),
-        device_name: peer.info.name.clone(),
-        kind: peer.info.kind,
-        os: peer.info.os,
-    }
-}
-
 /// Inspects the encrypted keystore at `vault_dir` using the 32-byte
 /// OS-protected `master_key_bytes` without modifying on-disk state.
 ///
@@ -1626,6 +1720,8 @@ pub fn empty_state(device_name: String) -> InstanceState {
         running_game_id: None,
         running_game_title: None,
         running_session_id: None,
+        wol_macs: Vec::new(),
+        power_capabilities: PowerCapabilities::default(),
     }
 }
 
@@ -2030,6 +2126,8 @@ mod tests {
                     running_game_id: None,
                     running_game_title: None,
                     running_session_id: None,
+                    wol_macs: Vec::new(),
+                    power_capabilities: PowerCapabilities::default(),
                 }))
                 .await
                 .unwrap();
@@ -2270,6 +2368,8 @@ mod tests {
                 running_game_id: None,
                 running_game_title: None,
                 running_session_id: None,
+                wol_macs: Vec::new(),
+                power_capabilities: PowerCapabilities::default(),
             },
             vec![CompanionGame {
                 id: "hades-ii".into(),
@@ -2340,6 +2440,8 @@ mod tests {
             running_game_id: Some("hades-ii".into()),
             running_game_title: Some("Hades II".into()),
             running_session_id: Some("sess-9".into()),
+            wol_macs: Vec::new(),
+            power_capabilities: PowerCapabilities::default(),
         })
         .await
         .unwrap();
@@ -2399,6 +2501,8 @@ mod tests {
                 running_game_id: None,
                 running_game_title: None,
                 running_session_id: None,
+                wol_macs: Vec::new(),
+                power_capabilities: PowerCapabilities::default(),
             },
             Vec::new(),
         )
@@ -2448,6 +2552,8 @@ mod tests {
             running_game_id: Some("celeste".into()),
             running_game_title: Some("Celeste".into()),
             running_session_id: Some("sess-bg".into()),
+            wol_macs: Vec::new(),
+            power_capabilities: PowerCapabilities::default(),
         })
         .await
         .unwrap();
@@ -2485,6 +2591,8 @@ mod tests {
             running_game_id: Some("hades-ii".into()),
             running_game_title: Some("Hades II".into()),
             running_session_id: Some("sess-after-resume".into()),
+            wol_macs: Vec::new(),
+            power_capabilities: PowerCapabilities::default(),
         })
         .await
         .unwrap();
@@ -2518,5 +2626,165 @@ mod tests {
         );
 
         client.shutdown().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn power_actions_and_automatic_wol_mac_discovery_over_loopback_quic() {
+        let vault_dir = TempApiVault::new("power_and_wol");
+        let master_key = vec![0x71u8; 32];
+        let companion_info = DeviceInfo {
+            name: "Companion Phone".to_owned(),
+            kind: DeviceKind::Handheld,
+            os: DeviceOs::Linux,
+        };
+
+        let host = LoopbackMockHostHandle::spawn(
+            InstanceState {
+                device_name: "Living room TV".into(),
+                active_account: Some("Alex".into()),
+                console_mode: true,
+                running_game_id: Some("hades-ii".into()),
+                running_game_title: Some("Hades II".into()),
+                running_session_id: Some("sess-1".into()),
+                wol_macs: vec![
+                    "A4-BB-6D-12-34-56".into(),
+                    "00:00:00:00:00:00".into(),
+                    "7c:5a:1c:90:22:04".into(),
+                ],
+                power_capabilities: PowerCapabilities {
+                    sleep: true,
+                    reboot: true,
+                    shutdown: false,
+                },
+            },
+            Vec::new(),
+        )
+        .await
+        .unwrap();
+        let host_id = host.endpoint_id();
+
+        let client = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+        client.pair_with_link(host.pairing_link()).await.unwrap();
+
+        let state = client.connect_control(host_id.clone()).await.unwrap();
+        assert_eq!(
+            state.power_capabilities,
+            PowerCapabilities {
+                sleep: true,
+                reboot: true,
+                shutdown: false,
+            }
+        );
+        assert_eq!(state.wol_macs.len(), 3);
+
+        // Discovered MACs are persisted automatically in PeerMetadataStore.
+        let peers = client.paired_peers().await;
+        assert_eq!(peers.len(), 1);
+        assert_eq!(
+            peers[0].wake_macs,
+            vec!["a4:bb:6d:12:34:56", "7c:5a:1c:90:22:04"]
+        );
+        assert!(!peers[0].wake_macs_user_edited);
+
+        // Supported power actions succeed and emit exact camelCase JSON wire frames.
+        let sleep_reply = client
+            .power_action(host_id.clone(), PowerAction::Sleep)
+            .await
+            .unwrap();
+        assert_eq!(
+            sleep_reply,
+            CompanionEvent::CommandResult {
+                ok: true,
+                message: None
+            }
+        );
+
+        let reboot_reply = client
+            .power_action(host_id.clone(), PowerAction::Reboot)
+            .await
+            .unwrap();
+        assert_eq!(
+            reboot_reply,
+            CompanionEvent::CommandResult {
+                ok: true,
+                message: None
+            }
+        );
+
+        // Unsupported action receives host refusal verbatim.
+        let shutdown_reply = client
+            .power_action(host_id.clone(), PowerAction::Shutdown)
+            .await
+            .unwrap();
+        assert!(matches!(
+            shutdown_reply,
+            CompanionEvent::CommandResult {
+                ok: false,
+                message: Some(_)
+            }
+        ));
+
+        // Forced refusal message surfaces verbatim.
+        host.set_next_refusal(Some(
+            "Power actions are blocked while a recording is active.".into(),
+        ))
+        .await
+        .unwrap();
+        let forced_reply = client
+            .power_action(host_id.clone(), PowerAction::Sleep)
+            .await
+            .unwrap();
+        assert_eq!(
+            forced_reply,
+            CompanionEvent::CommandResult {
+                ok: false,
+                message: Some("Power actions are blocked while a recording is active.".into()),
+            }
+        );
+
+        let recorded = host.recorded_commands().await;
+        assert!(recorded.contains(&r#"{"type":"powerAction","action":"sleep"}"#.to_owned()));
+        assert!(recorded.contains(&r#"{"type":"powerAction","action":"reboot"}"#.to_owned()));
+        assert!(recorded.contains(&r#"{"type":"powerAction","action":"shutdown"}"#.to_owned()));
+
+        // User-edited manual MAC override persists across restarts and is NOT
+        // clobbered by subsequent InstanceState.wol_macs updates.
+        let saved = client
+            .set_peer_wake_macs(host_id.clone(), vec!["DE:AD:BE:EF:00:01".into()], true)
+            .await
+            .unwrap();
+        assert_eq!(saved, vec!["de:ad:be:ef:00:01"]);
+
+        client.shutdown().await.unwrap();
+
+        let restarted = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key,
+            companion_info,
+            false,
+            false,
+        )
+        .await
+        .unwrap();
+        let reloaded_peers = restarted.paired_peers().await;
+        assert_eq!(reloaded_peers[0].wake_macs, vec!["de:ad:be:ef:00:01"]);
+        assert!(reloaded_peers[0].wake_macs_user_edited);
+
+        // Reconnect and verify host wol_macs does not clobber user override.
+        let _ = restarted.connect_control(host_id.clone()).await.unwrap();
+        let after_connect = restarted.paired_peers().await;
+        assert_eq!(after_connect[0].wake_macs, vec!["de:ad:be:ef:00:01"]);
+        assert!(after_connect[0].wake_macs_user_edited);
+
+        restarted.shutdown().await.unwrap();
+        host.shutdown().await.unwrap();
     }
 }

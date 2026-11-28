@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 930950720;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 815715061;
 
 // Section: executor
 
@@ -978,6 +978,68 @@ fn wire__crate__api__CompanionClientHandle_paired_peers_impl(
         },
     )
 }
+fn wire__crate__api__CompanionClientHandle_power_action_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CompanionClientHandle_power_action",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CompanionClientHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_endpoint_id = <String>::sse_decode(&mut deserializer);
+            let api_action = <crate::protocol::PowerAction>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::CompanionClientHandle::power_action(
+                            &*api_that_guard,
+                            api_endpoint_id,
+                            api_action,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__CompanionClientHandle_resume_control_session_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1090,6 +1152,70 @@ fn wire__crate__api__CompanionClientHandle_send_control_command_impl(
                             &*api_that_guard,
                             api_endpoint_id,
                             api_command,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__CompanionClientHandle_set_peer_wake_macs_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CompanionClientHandle_set_peer_wake_macs",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CompanionClientHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_endpoint_id = <String>::sse_decode(&mut deserializer);
+            let api_wake_macs = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_user_edited = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::CompanionClientHandle::set_peer_wake_macs(
+                            &*api_that_guard,
+                            api_endpoint_id,
+                            api_wake_macs,
+                            api_user_edited,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -2244,6 +2370,10 @@ impl SseDecode for crate::protocol::CompanionCommand {
             10 => {
                 return crate::protocol::CompanionCommand::SyncNow;
             }
+            11 => {
+                let mut var_action = <crate::protocol::PowerAction>::sse_decode(deserializer);
+                return crate::protocol::CompanionCommand::PowerAction { action: var_action };
+            }
             _ => {
                 unimplemented!("");
             }
@@ -2474,6 +2604,9 @@ impl SseDecode for crate::protocol::InstanceState {
         let mut var_runningGameId = <Option<String>>::sse_decode(deserializer);
         let mut var_runningGameTitle = <Option<String>>::sse_decode(deserializer);
         let mut var_runningSessionId = <Option<String>>::sse_decode(deserializer);
+        let mut var_wolMacs = <Vec<String>>::sse_decode(deserializer);
+        let mut var_powerCapabilities =
+            <crate::protocol::PowerCapabilities>::sse_decode(deserializer);
         return crate::protocol::InstanceState {
             device_name: var_deviceName,
             active_account: var_activeAccount,
@@ -2481,6 +2614,8 @@ impl SseDecode for crate::protocol::InstanceState {
             running_game_id: var_runningGameId,
             running_game_title: var_runningGameTitle,
             running_session_id: var_runningSessionId,
+            wol_macs: var_wolMacs,
+            power_capabilities: var_powerCapabilities,
         };
     }
 }
@@ -2693,11 +2828,15 @@ impl SseDecode for crate::api::PairedPeerSummary {
         let mut var_deviceName = <String>::sse_decode(deserializer);
         let mut var_kind = <crate::protocol::DeviceKind>::sse_decode(deserializer);
         let mut var_os = <crate::protocol::DeviceOs>::sse_decode(deserializer);
+        let mut var_wakeMacs = <Vec<String>>::sse_decode(deserializer);
+        let mut var_wakeMacsUserEdited = <bool>::sse_decode(deserializer);
         return crate::api::PairedPeerSummary {
             endpoint_id: var_endpointId,
             device_name: var_deviceName,
             kind: var_kind,
             os: var_os,
+            wake_macs: var_wakeMacs,
+            wake_macs_user_edited: var_wakeMacsUserEdited,
         };
     }
 }
@@ -2710,6 +2849,33 @@ impl SseDecode for crate::game_details::PlaytimeSourceDto {
         return crate::game_details::PlaytimeSourceDto {
             source: var_source,
             playtime_ms: var_playtimeMs,
+        };
+    }
+}
+
+impl SseDecode for crate::protocol::PowerAction {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::protocol::PowerAction::Sleep,
+            1 => crate::protocol::PowerAction::Reboot,
+            2 => crate::protocol::PowerAction::Shutdown,
+            _ => unreachable!("Invalid variant for PowerAction: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::protocol::PowerCapabilities {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sleep = <bool>::sse_decode(deserializer);
+        let mut var_reboot = <bool>::sse_decode(deserializer);
+        let mut var_shutdown = <bool>::sse_decode(deserializer);
+        return crate::protocol::PowerCapabilities {
+            sleep: var_sleep,
+            reboot: var_reboot,
+            shutdown: var_shutdown,
         };
     }
 }
@@ -2882,88 +3048,100 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        18 => wire__crate__api__CompanionClientHandle_resume_control_session_impl(
+        18 => wire__crate__api__CompanionClientHandle_power_action_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__CompanionClientHandle_send_control_command_impl(
+        19 => wire__crate__api__CompanionClientHandle_resume_control_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => {
+        20 => wire__crate__api__CompanionClientHandle_send_control_command_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        21 => wire__crate__api__CompanionClientHandle_set_peer_wake_macs_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        22 => {
             wire__crate__api__CompanionClientHandle_shutdown_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => wire__crate__api__CompanionClientHandle_start_code_pairing_impl(
+        23 => wire__crate__api__CompanionClientHandle_start_code_pairing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__CompanionClientHandle_subscribe_control_events_impl(
+        24 => wire__crate__api__CompanionClientHandle_subscribe_control_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => wire__crate__api__CompanionClientHandle_subscribe_forgotten_peers_impl(
+        25 => wire__crate__api__CompanionClientHandle_subscribe_forgotten_peers_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__CompanionClientHandle_subscribe_nearby_instances_impl(
+        26 => wire__crate__api__CompanionClientHandle_subscribe_nearby_instances_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__crate__api__CompanionClientHandle_suspend_control_sessions_impl(
+        27 => wire__crate__api__CompanionClientHandle_suspend_control_sessions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__CompanionClientHandle_wake_peer_impl(
+        28 => wire__crate__api__CompanionClientHandle_wake_peer_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__LoopbackMockHostHandle_push_state_impl(
+        31 => wire__crate__api__LoopbackMockHostHandle_push_state_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__LoopbackMockHostHandle_recorded_commands_impl(
+        32 => wire__crate__api__LoopbackMockHostHandle_recorded_commands_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__LoopbackMockHostHandle_set_next_refusal_impl(
+        33 => wire__crate__api__LoopbackMockHostHandle_set_next_refusal_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__LoopbackMockHostHandle_shutdown_impl(
+        34 => wire__crate__api__LoopbackMockHostHandle_shutdown_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => {
+        35 => {
             wire__crate__api__LoopbackMockHostHandle_spawn_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api__empty_state_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__encode_command_json_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__inspect_keystore_identity_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__inspect_pairing_link_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__empty_state_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__encode_command_json_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__inspect_keystore_identity_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__inspect_pairing_link_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2977,10 +3155,10 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         10 => wire__crate__api__CompanionClientHandle_endpoint_id_impl(ptr, rust_vec_len, data_len),
-        27 => {
+        29 => {
             wire__crate__api__LoopbackMockHostHandle_endpoint_id_impl(ptr, rust_vec_len, data_len)
         }
-        28 => {
+        30 => {
             wire__crate__api__LoopbackMockHostHandle_pairing_link_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -3118,6 +3296,9 @@ impl flutter_rust_bridge::IntoDart for crate::protocol::CompanionCommand {
                 [9.into_dart(), route.into_into_dart().into_dart()].into_dart()
             }
             crate::protocol::CompanionCommand::SyncNow => [10.into_dart()].into_dart(),
+            crate::protocol::CompanionCommand::PowerAction { action } => {
+                [11.into_dart(), action.into_into_dart().into_dart()].into_dart()
+            }
             _ => {
                 unimplemented!("");
             }
@@ -3370,6 +3551,8 @@ impl flutter_rust_bridge::IntoDart for crate::protocol::InstanceState {
             self.running_game_id.into_into_dart().into_dart(),
             self.running_game_title.into_into_dart().into_dart(),
             self.running_session_id.into_into_dart().into_dart(),
+            self.wol_macs.into_into_dart().into_dart(),
+            self.power_capabilities.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3436,6 +3619,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::PairedPeerSummary {
             self.device_name.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
             self.os.into_into_dart().into_dart(),
+            self.wake_macs.into_into_dart().into_dart(),
+            self.wake_macs_user_edited.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3466,6 +3651,47 @@ impl flutter_rust_bridge::IntoIntoDart<crate::game_details::PlaytimeSourceDto>
     for crate::game_details::PlaytimeSourceDto
 {
     fn into_into_dart(self) -> crate::game_details::PlaytimeSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::protocol::PowerAction {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Sleep => 0.into_dart(),
+            Self::Reboot => 1.into_dart(),
+            Self::Shutdown => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::protocol::PowerAction {}
+impl flutter_rust_bridge::IntoIntoDart<crate::protocol::PowerAction>
+    for crate::protocol::PowerAction
+{
+    fn into_into_dart(self) -> crate::protocol::PowerAction {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::protocol::PowerCapabilities {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sleep.into_into_dart().into_dart(),
+            self.reboot.into_into_dart().into_dart(),
+            self.shutdown.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::protocol::PowerCapabilities
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::protocol::PowerCapabilities>
+    for crate::protocol::PowerCapabilities
+{
+    fn into_into_dart(self) -> crate::protocol::PowerCapabilities {
         self
     }
 }
@@ -3684,6 +3910,10 @@ impl SseEncode for crate::protocol::CompanionCommand {
             crate::protocol::CompanionCommand::SyncNow => {
                 <i32>::sse_encode(10, serializer);
             }
+            crate::protocol::CompanionCommand::PowerAction { action } => {
+                <i32>::sse_encode(11, serializer);
+                <crate::protocol::PowerAction>::sse_encode(action, serializer);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -3878,6 +4108,8 @@ impl SseEncode for crate::protocol::InstanceState {
         <Option<String>>::sse_encode(self.running_game_id, serializer);
         <Option<String>>::sse_encode(self.running_game_title, serializer);
         <Option<String>>::sse_encode(self.running_session_id, serializer);
+        <Vec<String>>::sse_encode(self.wol_macs, serializer);
+        <crate::protocol::PowerCapabilities>::sse_encode(self.power_capabilities, serializer);
     }
 }
 
@@ -4048,6 +4280,8 @@ impl SseEncode for crate::api::PairedPeerSummary {
         <String>::sse_encode(self.device_name, serializer);
         <crate::protocol::DeviceKind>::sse_encode(self.kind, serializer);
         <crate::protocol::DeviceOs>::sse_encode(self.os, serializer);
+        <Vec<String>>::sse_encode(self.wake_macs, serializer);
+        <bool>::sse_encode(self.wake_macs_user_edited, serializer);
     }
 }
 
@@ -4056,6 +4290,32 @@ impl SseEncode for crate::game_details::PlaytimeSourceDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.source, serializer);
         <u64>::sse_encode(self.playtime_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::protocol::PowerAction {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::protocol::PowerAction::Sleep => 0,
+                crate::protocol::PowerAction::Reboot => 1,
+                crate::protocol::PowerAction::Shutdown => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::protocol::PowerCapabilities {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.sleep, serializer);
+        <bool>::sse_encode(self.reboot, serializer);
+        <bool>::sse_encode(self.shutdown, serializer);
     }
 }
 

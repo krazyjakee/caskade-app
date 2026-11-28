@@ -72,7 +72,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 930950720;
+  int get rustContentHash => 815715061;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -169,6 +169,12 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required CompanionClientHandle that,
   });
 
+  Future<CompanionEvent> crateApiCompanionClientHandlePowerAction({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required PowerAction action,
+  });
+
   Future<InstanceState> crateApiCompanionClientHandleResumeControlSession({
     required CompanionClientHandle that,
     required String endpointId,
@@ -178,6 +184,13 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required CompanionClientHandle that,
     required String endpointId,
     required CompanionCommand command,
+  });
+
+  Future<List<String>> crateApiCompanionClientHandleSetPeerWakeMacs({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> wakeMacs,
+    required bool userEdited,
   });
 
   Future<void> crateApiCompanionClientHandleShutdown({
@@ -945,6 +958,46 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<CompanionEvent> crateApiCompanionClientHandlePowerAction({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required PowerAction action,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_power_action(action, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_companion_event,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandlePowerActionConstMeta,
+        argValues: [that, endpointId, action],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandlePowerActionConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_power_action",
+        argNames: ["that", "endpointId", "action"],
+      );
+
+  @override
   Future<InstanceState> crateApiCompanionClientHandleResumeControlSession({
     required CompanionClientHandle that,
     required String endpointId,
@@ -961,7 +1014,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -1002,7 +1055,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1024,6 +1077,48 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<List<String>> crateApiCompanionClientHandleSetPeerWakeMacs({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> wakeMacs,
+    required bool userEdited,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_list_String(wakeMacs, serializer);
+          sse_encode_bool(userEdited, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleSetPeerWakeMacsConstMeta,
+        argValues: [that, endpointId, wakeMacs, userEdited],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleSetPeerWakeMacsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_set_peer_wake_macs",
+        argNames: ["that", "endpointId", "wakeMacs", "userEdited"],
+      );
+
+  @override
   Future<void> crateApiCompanionClientHandleShutdown({
     required CompanionClientHandle that,
   }) {
@@ -1038,7 +1133,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1078,7 +1173,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1119,7 +1214,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 22,
+              funcId: 24,
               port: port_,
             );
           },
@@ -1162,7 +1257,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 23,
+              funcId: 25,
               port: port_,
             );
           },
@@ -1205,7 +1300,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 24,
+              funcId: 26,
               port: port_,
             );
           },
@@ -1245,7 +1340,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1287,7 +1382,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1320,7 +1415,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1351,7 +1446,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1387,7 +1482,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1423,7 +1518,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1461,7 +1556,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1497,7 +1592,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1532,7 +1627,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1564,7 +1659,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1594,7 +1689,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1628,7 +1723,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1659,7 +1754,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1921,6 +2016,10 @@ class CaskadeCompanionBridgeApiImpl
         return CompanionCommand_OpenView(route: dco_decode_String(raw[1]));
       case 10:
         return CompanionCommand_SyncNow();
+      case 11:
+        return CompanionCommand_PowerAction(
+          action: dco_decode_power_action(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -2072,8 +2171,8 @@ class CaskadeCompanionBridgeApiImpl
   InstanceState dco_decode_instance_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return InstanceState(
       deviceName: dco_decode_String(arr[0]),
       activeAccount: dco_decode_opt_String(arr[1]),
@@ -2081,6 +2180,8 @@ class CaskadeCompanionBridgeApiImpl
       runningGameId: dco_decode_opt_String(arr[3]),
       runningGameTitle: dco_decode_opt_String(arr[4]),
       runningSessionId: dco_decode_opt_String(arr[5]),
+      wolMacs: dco_decode_list_String(arr[6]),
+      powerCapabilities: dco_decode_power_capabilities(arr[7]),
     );
   }
 
@@ -2206,13 +2307,15 @@ class CaskadeCompanionBridgeApiImpl
   PairedPeerSummary dco_decode_paired_peer_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return PairedPeerSummary(
       endpointId: dco_decode_String(arr[0]),
       deviceName: dco_decode_String(arr[1]),
       kind: dco_decode_device_kind(arr[2]),
       os: dco_decode_device_os(arr[3]),
+      wakeMacs: dco_decode_list_String(arr[4]),
+      wakeMacsUserEdited: dco_decode_bool(arr[5]),
     );
   }
 
@@ -2225,6 +2328,25 @@ class CaskadeCompanionBridgeApiImpl
     return PlaytimeSourceDto(
       source: dco_decode_String(arr[0]),
       playtimeMs: dco_decode_u_64(arr[1]),
+    );
+  }
+
+  @protected
+  PowerAction dco_decode_power_action(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PowerAction.values[raw as int];
+  }
+
+  @protected
+  PowerCapabilities dco_decode_power_capabilities(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PowerCapabilities(
+      sleep: dco_decode_bool(arr[0]),
+      reboot: dco_decode_bool(arr[1]),
+      shutdown: dco_decode_bool(arr[2]),
     );
   }
 
@@ -2544,6 +2666,9 @@ class CaskadeCompanionBridgeApiImpl
         return CompanionCommand_OpenView(route: var_route);
       case 10:
         return CompanionCommand_SyncNow();
+      case 11:
+        var var_action = sse_decode_power_action(deserializer);
+        return CompanionCommand_PowerAction(action: var_action);
       default:
         throw UnimplementedError('');
     }
@@ -2727,6 +2852,8 @@ class CaskadeCompanionBridgeApiImpl
     var var_runningGameId = sse_decode_opt_String(deserializer);
     var var_runningGameTitle = sse_decode_opt_String(deserializer);
     var var_runningSessionId = sse_decode_opt_String(deserializer);
+    var var_wolMacs = sse_decode_list_String(deserializer);
+    var var_powerCapabilities = sse_decode_power_capabilities(deserializer);
     return InstanceState(
       deviceName: var_deviceName,
       activeAccount: var_activeAccount,
@@ -2734,6 +2861,8 @@ class CaskadeCompanionBridgeApiImpl
       runningGameId: var_runningGameId,
       runningGameTitle: var_runningGameTitle,
       runningSessionId: var_runningSessionId,
+      wolMacs: var_wolMacs,
+      powerCapabilities: var_powerCapabilities,
     );
   }
 
@@ -2949,11 +3078,15 @@ class CaskadeCompanionBridgeApiImpl
     var var_deviceName = sse_decode_String(deserializer);
     var var_kind = sse_decode_device_kind(deserializer);
     var var_os = sse_decode_device_os(deserializer);
+    var var_wakeMacs = sse_decode_list_String(deserializer);
+    var var_wakeMacsUserEdited = sse_decode_bool(deserializer);
     return PairedPeerSummary(
       endpointId: var_endpointId,
       deviceName: var_deviceName,
       kind: var_kind,
       os: var_os,
+      wakeMacs: var_wakeMacs,
+      wakeMacsUserEdited: var_wakeMacsUserEdited,
     );
   }
 
@@ -2965,6 +3098,28 @@ class CaskadeCompanionBridgeApiImpl
     var var_source = sse_decode_String(deserializer);
     var var_playtimeMs = sse_decode_u_64(deserializer);
     return PlaytimeSourceDto(source: var_source, playtimeMs: var_playtimeMs);
+  }
+
+  @protected
+  PowerAction sse_decode_power_action(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PowerAction.values[inner];
+  }
+
+  @protected
+  PowerCapabilities sse_decode_power_capabilities(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sleep = sse_decode_bool(deserializer);
+    var var_reboot = sse_decode_bool(deserializer);
+    var var_shutdown = sse_decode_bool(deserializer);
+    return PowerCapabilities(
+      sleep: var_sleep,
+      reboot: var_reboot,
+      shutdown: var_shutdown,
+    );
   }
 
   @protected
@@ -3321,6 +3476,9 @@ class CaskadeCompanionBridgeApiImpl
         sse_encode_String(route, serializer);
       case CompanionCommand_SyncNow():
         sse_encode_i_32(10, serializer);
+      case CompanionCommand_PowerAction(action: final action):
+        sse_encode_i_32(11, serializer);
+        sse_encode_power_action(action, serializer);
     }
   }
 
@@ -3467,6 +3625,8 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_opt_String(self.runningGameId, serializer);
     sse_encode_opt_String(self.runningGameTitle, serializer);
     sse_encode_opt_String(self.runningSessionId, serializer);
+    sse_encode_list_String(self.wolMacs, serializer);
+    sse_encode_power_capabilities(self.powerCapabilities, serializer);
   }
 
   @protected
@@ -3670,6 +3830,8 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_String(self.deviceName, serializer);
     sse_encode_device_kind(self.kind, serializer);
     sse_encode_device_os(self.os, serializer);
+    sse_encode_list_String(self.wakeMacs, serializer);
+    sse_encode_bool(self.wakeMacsUserEdited, serializer);
   }
 
   @protected
@@ -3680,6 +3842,23 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.source, serializer);
     sse_encode_u_64(self.playtimeMs, serializer);
+  }
+
+  @protected
+  void sse_encode_power_action(PowerAction self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_power_capabilities(
+    PowerCapabilities self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.sleep, serializer);
+    sse_encode_bool(self.reboot, serializer);
+    sse_encode_bool(self.shutdown, serializer);
   }
 
   @protected
@@ -3870,6 +4049,18 @@ class CompanionClientHandleImpl extends RustOpaque
       .api
       .crateApiCompanionClientHandlePairedPeers(that: this);
 
+  /// Requests a host OS power action (`Sleep`, `Reboot`, or `Shutdown`) on
+  /// `endpoint_id` over `Purpose::Control` via `CompanionCommand::PowerAction`.
+  Future<CompanionEvent> powerAction({
+    required String endpointId,
+    required PowerAction action,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandlePowerAction(
+        that: this,
+        endpointId: endpointId,
+        action: action,
+      );
+
   /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
   /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
   /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),
@@ -3892,6 +4083,22 @@ class CompanionClientHandleImpl extends RustOpaque
         that: this,
         endpointId: endpointId,
         command: command,
+      );
+
+  /// Persists a manual Wake-on-LAN MAC address override (when `user_edited`
+  /// is `true` and `wake_macs` is non-empty) or clears the manual override
+  /// so future host-advertised `InstanceState.wol_macs` updates can be
+  /// learned automatically.
+  Future<List<String>> setPeerWakeMacs({
+    required String endpointId,
+    required List<String> wakeMacs,
+    required bool userEdited,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleSetPeerWakeMacs(
+        that: this,
+        endpointId: endpointId,
+        wakeMacs: wakeMacs,
+        userEdited: userEdited,
       );
 
   /// Gracefully cancels any in-flight pairings, closes active control

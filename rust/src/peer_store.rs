@@ -28,6 +28,7 @@ use thiserror::Error;
 
 use crate::client::PairedPeer;
 use crate::protocol::{DeviceKind, DeviceOs};
+use crate::wol::format_mac_list_preserving_order;
 
 /// Default filename for the non-secret paired instance metadata store.
 pub const PEERS_FILE_NAME: &str = "peers.json";
@@ -57,6 +58,10 @@ pub struct StoredPeerMetadata {
     pub direct_addrs: Vec<String>,
     #[serde(default)]
     pub wake_macs: Vec<String>,
+    /// True when the user explicitly saved a manual Wake-on-LAN MAC override
+    /// so automatic `InstanceState.wol_macs` discovery must not overwrite it.
+    #[serde(default)]
+    pub wake_macs_user_edited: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_sync_ms: Option<i64>,
     pub paired_at_ms: i64,
@@ -73,6 +78,7 @@ impl StoredPeerMetadata {
             os: peer.info.os,
             direct_addrs: extract_direct_addrs(&peer.addr),
             wake_macs: Vec::new(),
+            wake_macs_user_edited: false,
             last_sync_ms: None,
             paired_at_ms,
         }
@@ -273,6 +279,63 @@ impl PeerMetadataStore {
             }
             None => (false, false),
         })
+    }
+
+    /// Persists Wake-on-LAN MAC addresses automatically advertised by a
+    /// connected host (`InstanceState.wol_macs`).
+    ///
+    /// Invalid, broadcast, all-zero, or multicast entries are discarded. If
+    /// the user has explicitly saved a manual MAC override
+    /// (`wake_macs_user_edited == true`), existing MACs are left untouched.
+    /// Returns `true` when the persisted record changed.
+    pub fn update_discovered_wake_macs(
+        &self,
+        endpoint_id: &str,
+        raw_wol_macs: &[String],
+    ) -> Result<bool, PeerStoreError> {
+        let cleaned = format_mac_list_preserving_order(raw_wol_macs);
+        if cleaned.is_empty() {
+            return Ok(false);
+        }
+        let id = normalise_endpoint_id(endpoint_id);
+        self.mutate_if(|store| match store.peers.get_mut(&id) {
+            Some(peer) if !peer.wake_macs_user_edited && peer.wake_macs != cleaned => {
+                peer.wake_macs = cleaned;
+                (true, true)
+            }
+            _ => (false, false),
+        })
+    }
+
+    /// Sets or clears a user-edited Wake-on-LAN MAC override for an existing
+    /// paired instance.
+    ///
+    /// When `user_edited` is `true` and `cleaned` is non-empty, the MAC list
+    /// is marked user-edited so automatic `InstanceState.wol_macs` updates
+    /// will not overwrite it. Passing an empty list (or `user_edited == false`)
+    /// clears the manual-override flag so automatic discovery can resume.
+    pub fn set_peer_wake_macs(
+        &self,
+        endpoint_id: &str,
+        raw_macs: &[String],
+        user_edited: bool,
+    ) -> Result<Vec<String>, PeerStoreError> {
+        let cleaned = format_mac_list_preserving_order(raw_macs);
+        let effective_user_edited = user_edited && !cleaned.is_empty();
+        let id = normalise_endpoint_id(endpoint_id);
+        let result = cleaned.clone();
+        self.mutate_if(|store| match store.peers.get_mut(&id) {
+            Some(peer)
+                if peer.wake_macs != cleaned
+                    || peer.wake_macs_user_edited != effective_user_edited =>
+            {
+                peer.wake_macs = cleaned;
+                peer.wake_macs_user_edited = effective_user_edited;
+                (true, ())
+            }
+            _ => (false, ()),
+        })?;
+        Ok(result)
     }
 
     /// Updates the last known direct/relay transport addresses for an existing
@@ -762,5 +825,69 @@ mod tests {
         fs::write(store.path(), b"{not-valid-json").expect("corrupt file");
         let err = PeerMetadataStore::open(store.path()).unwrap_err();
         assert!(matches!(err, PeerStoreError::Corrupted(_)));
+    }
+
+    #[test]
+    fn discovered_wol_macs_persist_without_overwriting_user_edited_override() {
+        let dir = TempDir::new("wol_discovery");
+        let peer = sample_paired_peer();
+        let store = PeerMetadataStore::open_in_dir(dir.path()).expect("open store");
+        store
+            .upsert_peer(StoredPeerMetadata::from_paired_peer(
+                &peer,
+                1_700_000_000_000,
+            ))
+            .expect("upsert");
+
+        // Auto-discovery filters invalid/broadcast MACs and preserves host order.
+        let changed = store
+            .update_discovered_wake_macs(
+                &peer.endpoint_id,
+                &[
+                    "00:00:00:00:00:00".into(),
+                    "A4-BB-6D-12-34-56".into(),
+                    "ff:ff:ff:ff:ff:ff".into(),
+                    "7c:5a:1c:90:22:04".into(),
+                ],
+            )
+            .expect("update discovered");
+        assert!(changed);
+        let loaded = store.get_peer(&peer.endpoint_id).unwrap().unwrap();
+        assert_eq!(
+            loaded.wake_macs,
+            vec!["a4:bb:6d:12:34:56", "7c:5a:1c:90:22:04"]
+        );
+        assert!(!loaded.wake_macs_user_edited);
+
+        // Manual override replaces MACs and protects them from future discovery.
+        let saved = store
+            .set_peer_wake_macs(&peer.endpoint_id, &["DE:AD:BE:EF:00:01".into()], true)
+            .expect("set manual");
+        assert_eq!(saved, vec!["de:ad:be:ef:00:01"]);
+
+        let overwritten = store
+            .update_discovered_wake_macs(&peer.endpoint_id, &["12:34:56:78:9a:bc".into()])
+            .expect("auto discovery ignored");
+        assert!(!overwritten);
+
+        // Reload from disk and verify override persisted.
+        let reopened = PeerMetadataStore::open_in_dir(dir.path()).expect("reopen");
+        let persisted = reopened.get_peer(&peer.endpoint_id).unwrap().unwrap();
+        assert_eq!(persisted.wake_macs, vec!["de:ad:be:ef:00:01"]);
+        assert!(persisted.wake_macs_user_edited);
+
+        // Clearing manual override lets auto-discovery populate again.
+        let cleared = reopened
+            .set_peer_wake_macs(&peer.endpoint_id, &[], false)
+            .expect("clear manual");
+        assert!(cleared.is_empty());
+        assert!(
+            reopened
+                .update_discovered_wake_macs(&peer.endpoint_id, &["12:34:56:78:9a:bc".into()])
+                .expect("re-discover")
+        );
+        let updated = reopened.get_peer(&peer.endpoint_id).unwrap().unwrap();
+        assert_eq!(updated.wake_macs, vec!["12:34:56:78:9a:bc"]);
+        assert!(!updated.wake_macs_user_edited);
     }
 }
