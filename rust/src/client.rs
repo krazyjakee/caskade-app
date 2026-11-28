@@ -753,6 +753,7 @@ impl ControlSession {
 enum ExpectedReply {
     State,
     GamesOrError,
+    GameDetailsOrError,
     CommandResult,
 }
 
@@ -761,11 +762,13 @@ impl ExpectedReply {
         match command {
             CompanionCommand::GetState => Self::State,
             CompanionCommand::ListGames { .. } => Self::GamesOrError,
+            CompanionCommand::GetGameDetails { .. } => Self::GameDetailsOrError,
             CompanionCommand::ToggleFavourite { .. }
             | CompanionCommand::LaunchGame { .. }
             | CompanionCommand::StopGame { .. }
             | CompanionCommand::SetConsoleMode { .. }
             | CompanionCommand::PadAction { .. }
+            | CompanionCommand::TypeText { .. }
             | CompanionCommand::OpenView { .. }
             | CompanionCommand::SyncNow => Self::CommandResult,
         }
@@ -852,6 +855,17 @@ impl LiveControlSession {
                             let pos = queue
                                 .iter()
                                 .position(|entry| entry.expected == ExpectedReply::GamesOrError)?;
+                            queue.remove(pos)
+                        });
+                        if let Some(waiter) = waiter {
+                            let _ = waiter.tx.send(Ok(event));
+                        }
+                    }
+                    Ok(event @ CompanionEvent::GameDetails(_)) => {
+                        let waiter = reader_waiters.lock().ok().and_then(|mut queue| {
+                            let pos = queue.iter().position(|entry| {
+                                entry.expected == ExpectedReply::GameDetailsOrError
+                            })?;
                             queue.remove(pos)
                         });
                         if let Some(waiter) = waiter {

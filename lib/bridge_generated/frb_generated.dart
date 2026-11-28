@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'game_details.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'protocol.dart';
 
@@ -1662,9 +1663,30 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  AchievementSummaryDto dco_decode_achievement_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return AchievementSummaryDto(
+      unlocked: dco_decode_u_32(arr[0]),
+      total: dco_decode_u_32(arr[1]),
+      recentUnlocked: dco_decode_list_String(arr[2]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
+  }
+
+  @protected
+  AchievementSummaryDto dco_decode_box_autoadd_achievement_summary_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_achievement_summary_dto(raw);
   }
 
   @protected
@@ -1677,6 +1699,12 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_device_info(raw);
+  }
+
+  @protected
+  GameDetailsPayload dco_decode_box_autoadd_game_details_payload(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_game_details_payload(raw);
   }
 
   @protected
@@ -1695,6 +1723,18 @@ class CaskadeCompanionBridgeApiImpl
   NearbyDeviceDto dco_decode_box_autoadd_nearby_device_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_nearby_device_dto(raw);
+  }
+
+  @protected
+  SaveSummaryDto dco_decode_box_autoadd_save_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_save_summary_dto(raw);
+  }
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
   }
 
   @protected
@@ -1725,22 +1765,34 @@ class CaskadeCompanionBridgeApiImpl
           limit: dco_decode_u_32(raw[2]),
         );
       case 2:
-        return CompanionCommand_ToggleFavourite(
+        return CompanionCommand_GetGameDetails(
           gameId: dco_decode_String(raw[1]),
         );
       case 3:
-        return CompanionCommand_LaunchGame(gameId: dco_decode_String(raw[1]));
+        return CompanionCommand_ToggleFavourite(
+          gameId: dco_decode_String(raw[1]),
+        );
       case 4:
-        return CompanionCommand_StopGame(gameId: dco_decode_opt_String(raw[1]));
+        return CompanionCommand_LaunchGame(
+          gameId: dco_decode_String(raw[1]),
+          releaseId: dco_decode_opt_String(raw[2]),
+        );
       case 5:
+        return CompanionCommand_StopGame(gameId: dco_decode_opt_String(raw[1]));
+      case 6:
         return CompanionCommand_SetConsoleMode(
           enabled: dco_decode_bool(raw[1]),
         );
-      case 6:
-        return CompanionCommand_PadAction(action: dco_decode_String(raw[1]));
       case 7:
-        return CompanionCommand_OpenView(route: dco_decode_String(raw[1]));
+        return CompanionCommand_PadAction(action: dco_decode_String(raw[1]));
       case 8:
+        return CompanionCommand_TypeText(
+          text: dco_decode_String(raw[1]),
+          submit: dco_decode_bool(raw[2]),
+        );
+      case 9:
+        return CompanionCommand_OpenView(route: dco_decode_String(raw[1]));
+      case 10:
         return CompanionCommand_SyncNow();
       default:
         throw Exception("unreachable");
@@ -1761,6 +1813,10 @@ class CaskadeCompanionBridgeApiImpl
           total: dco_decode_u_64(raw[2]),
         );
       case 2:
+        return CompanionEvent_GameDetails(
+          dco_decode_box_autoadd_game_details_payload(raw[1]),
+        );
+      case 3:
         return CompanionEvent_CommandResult(
           ok: dco_decode_bool(raw[1]),
           message: dco_decode_opt_String(raw[2]),
@@ -1823,6 +1879,42 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  GameDetailsPayload dco_decode_game_details_payload(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return GameDetailsPayload(
+      gameId: dco_decode_String(arr[0]),
+      releases: dco_decode_list_game_release_dto(arr[1]),
+      playtimeSources: dco_decode_list_playtime_source_dto(arr[2]),
+      tags: dco_decode_list_String(arr[3]),
+      ageRating: dco_decode_opt_String(arr[4]),
+      recentSessions: dco_decode_list_recent_session_dto(arr[5]),
+      achievements: dco_decode_opt_box_autoadd_achievement_summary_dto(arr[6]),
+      saves: dco_decode_opt_box_autoadd_save_summary_dto(arr[7]),
+    );
+  }
+
+  @protected
+  GameReleaseDto dco_decode_game_release_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return GameReleaseDto(
+      id: dco_decode_String(arr[0]),
+      label: dco_decode_String(arr[1]),
+      store: dco_decode_String(arr[2]),
+      platform: dco_decode_String(arr[3]),
+      status: dco_decode_companion_game_status(arr[4]),
+      playtimeMs: dco_decode_u_64(arr[5]),
+      installSizeBytes: dco_decode_opt_box_autoadd_u_64(arr[6]),
+      isPreferred: dco_decode_bool(arr[7]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1878,6 +1970,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<GameReleaseDto> dco_decode_list_game_release_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_game_release_dto).toList();
+  }
+
+  @protected
   List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_nearby_device_dto).toList();
@@ -1890,6 +1988,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<PlaytimeSourceDto> dco_decode_list_playtime_source_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_playtime_source_dto).toList();
+  }
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as List<int>;
@@ -1899,6 +2003,12 @@ class CaskadeCompanionBridgeApiImpl
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<RecentSessionDto> dco_decode_list_recent_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_recent_session_dto).toList();
   }
 
   @protected
@@ -1938,9 +2048,31 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  AchievementSummaryDto? dco_decode_opt_box_autoadd_achievement_summary_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_achievement_summary_dto(raw);
+  }
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  SaveSummaryDto? dco_decode_opt_box_autoadd_save_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_save_summary_dto(raw);
+  }
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
   }
 
   @protected
@@ -1954,6 +2086,45 @@ class CaskadeCompanionBridgeApiImpl
       deviceName: dco_decode_String(arr[1]),
       kind: dco_decode_device_kind(arr[2]),
       os: dco_decode_device_os(arr[3]),
+    );
+  }
+
+  @protected
+  PlaytimeSourceDto dco_decode_playtime_source_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PlaytimeSourceDto(
+      source: dco_decode_String(arr[0]),
+      playtimeMs: dco_decode_u_64(arr[1]),
+    );
+  }
+
+  @protected
+  RecentSessionDto dco_decode_recent_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RecentSessionDto(
+      startedAtMs: dco_decode_i_64(arr[0]),
+      durationMs: dco_decode_u_64(arr[1]),
+      deviceName: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  SaveSummaryDto dco_decode_save_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SaveSummaryDto(
+      slotCount: dco_decode_u_32(arr[0]),
+      lastSyncedAtMs: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      locationLabel: dco_decode_String(arr[2]),
+      readOnlyNote: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -2098,9 +2269,32 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  AchievementSummaryDto sse_decode_achievement_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_unlocked = sse_decode_u_32(deserializer);
+    var var_total = sse_decode_u_32(deserializer);
+    var var_recentUnlocked = sse_decode_list_String(deserializer);
+    return AchievementSummaryDto(
+      unlocked: var_unlocked,
+      total: var_total,
+      recentUnlocked: var_recentUnlocked,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  AchievementSummaryDto sse_decode_box_autoadd_achievement_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_achievement_summary_dto(deserializer));
   }
 
   @protected
@@ -2115,6 +2309,14 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_device_info(deserializer));
+  }
+
+  @protected
+  GameDetailsPayload sse_decode_box_autoadd_game_details_payload(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_game_details_payload(deserializer));
   }
 
   @protected
@@ -2137,6 +2339,20 @@ class CaskadeCompanionBridgeApiImpl
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_nearby_device_dto(deserializer));
+  }
+
+  @protected
+  SaveSummaryDto sse_decode_box_autoadd_save_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_save_summary_dto(deserializer));
+  }
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
   }
 
   @protected
@@ -2172,23 +2388,34 @@ class CaskadeCompanionBridgeApiImpl
         return CompanionCommand_ListGames(offset: var_offset, limit: var_limit);
       case 2:
         var var_gameId = sse_decode_String(deserializer);
-        return CompanionCommand_ToggleFavourite(gameId: var_gameId);
+        return CompanionCommand_GetGameDetails(gameId: var_gameId);
       case 3:
         var var_gameId = sse_decode_String(deserializer);
-        return CompanionCommand_LaunchGame(gameId: var_gameId);
+        return CompanionCommand_ToggleFavourite(gameId: var_gameId);
       case 4:
+        var var_gameId = sse_decode_String(deserializer);
+        var var_releaseId = sse_decode_opt_String(deserializer);
+        return CompanionCommand_LaunchGame(
+          gameId: var_gameId,
+          releaseId: var_releaseId,
+        );
+      case 5:
         var var_gameId = sse_decode_opt_String(deserializer);
         return CompanionCommand_StopGame(gameId: var_gameId);
-      case 5:
+      case 6:
         var var_enabled = sse_decode_bool(deserializer);
         return CompanionCommand_SetConsoleMode(enabled: var_enabled);
-      case 6:
+      case 7:
         var var_action = sse_decode_String(deserializer);
         return CompanionCommand_PadAction(action: var_action);
-      case 7:
+      case 8:
+        var var_text = sse_decode_String(deserializer);
+        var var_submit = sse_decode_bool(deserializer);
+        return CompanionCommand_TypeText(text: var_text, submit: var_submit);
+      case 9:
         var var_route = sse_decode_String(deserializer);
         return CompanionCommand_OpenView(route: var_route);
-      case 8:
+      case 10:
         return CompanionCommand_SyncNow();
       default:
         throw UnimplementedError('');
@@ -2209,6 +2436,11 @@ class CaskadeCompanionBridgeApiImpl
         var var_total = sse_decode_u_64(deserializer);
         return CompanionEvent_Games(games: var_games, total: var_total);
       case 2:
+        var var_field0 = sse_decode_box_autoadd_game_details_payload(
+          deserializer,
+        );
+        return CompanionEvent_GameDetails(var_field0);
+      case 3:
         var var_ok = sse_decode_bool(deserializer);
         var var_message = sse_decode_opt_String(deserializer);
         return CompanionEvent_CommandResult(ok: var_ok, message: var_message);
@@ -2276,6 +2508,56 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return DeviceOs.values[inner];
+  }
+
+  @protected
+  GameDetailsPayload sse_decode_game_details_payload(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_gameId = sse_decode_String(deserializer);
+    var var_releases = sse_decode_list_game_release_dto(deserializer);
+    var var_playtimeSources = sse_decode_list_playtime_source_dto(deserializer);
+    var var_tags = sse_decode_list_String(deserializer);
+    var var_ageRating = sse_decode_opt_String(deserializer);
+    var var_recentSessions = sse_decode_list_recent_session_dto(deserializer);
+    var var_achievements = sse_decode_opt_box_autoadd_achievement_summary_dto(
+      deserializer,
+    );
+    var var_saves = sse_decode_opt_box_autoadd_save_summary_dto(deserializer);
+    return GameDetailsPayload(
+      gameId: var_gameId,
+      releases: var_releases,
+      playtimeSources: var_playtimeSources,
+      tags: var_tags,
+      ageRating: var_ageRating,
+      recentSessions: var_recentSessions,
+      achievements: var_achievements,
+      saves: var_saves,
+    );
+  }
+
+  @protected
+  GameReleaseDto sse_decode_game_release_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_label = sse_decode_String(deserializer);
+    var var_store = sse_decode_String(deserializer);
+    var var_platform = sse_decode_String(deserializer);
+    var var_status = sse_decode_companion_game_status(deserializer);
+    var var_playtimeMs = sse_decode_u_64(deserializer);
+    var var_installSizeBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_isPreferred = sse_decode_bool(deserializer);
+    return GameReleaseDto(
+      id: var_id,
+      label: var_label,
+      store: var_store,
+      platform: var_platform,
+      status: var_status,
+      playtimeMs: var_playtimeMs,
+      installSizeBytes: var_installSizeBytes,
+      isPreferred: var_isPreferred,
+    );
   }
 
   @protected
@@ -2355,6 +2637,20 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<GameReleaseDto> sse_decode_list_game_release_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GameReleaseDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_game_release_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<NearbyDeviceDto> sse_decode_list_nearby_device_dto(
     SseDeserializer deserializer,
   ) {
@@ -2383,6 +2679,20 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<PlaytimeSourceDto> sse_decode_list_playtime_source_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PlaytimeSourceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_playtime_source_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -2394,6 +2704,20 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<RecentSessionDto> sse_decode_list_recent_session_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RecentSessionDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_recent_session_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -2442,11 +2766,48 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  AchievementSummaryDto? sse_decode_opt_box_autoadd_achievement_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_achievement_summary_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SaveSummaryDto? sse_decode_opt_box_autoadd_save_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_save_summary_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
     } else {
       return null;
     }
@@ -2466,6 +2827,44 @@ class CaskadeCompanionBridgeApiImpl
       deviceName: var_deviceName,
       kind: var_kind,
       os: var_os,
+    );
+  }
+
+  @protected
+  PlaytimeSourceDto sse_decode_playtime_source_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_source = sse_decode_String(deserializer);
+    var var_playtimeMs = sse_decode_u_64(deserializer);
+    return PlaytimeSourceDto(source: var_source, playtimeMs: var_playtimeMs);
+  }
+
+  @protected
+  RecentSessionDto sse_decode_recent_session_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_startedAtMs = sse_decode_i_64(deserializer);
+    var var_durationMs = sse_decode_u_64(deserializer);
+    var var_deviceName = sse_decode_String(deserializer);
+    return RecentSessionDto(
+      startedAtMs: var_startedAtMs,
+      durationMs: var_durationMs,
+      deviceName: var_deviceName,
+    );
+  }
+
+  @protected
+  SaveSummaryDto sse_decode_save_summary_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_slotCount = sse_decode_u_32(deserializer);
+    var var_lastSyncedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_locationLabel = sse_decode_String(deserializer);
+    var var_readOnlyNote = sse_decode_opt_String(deserializer);
+    return SaveSummaryDto(
+      slotCount: var_slotCount,
+      lastSyncedAtMs: var_lastSyncedAtMs,
+      locationLabel: var_locationLabel,
+      readOnlyNote: var_readOnlyNote,
     );
   }
 
@@ -2643,9 +3042,29 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_achievement_summary_dto(
+    AchievementSummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.unlocked, serializer);
+    sse_encode_u_32(self.total, serializer);
+    sse_encode_list_String(self.recentUnlocked, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_achievement_summary_dto(
+    AchievementSummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_achievement_summary_dto(self, serializer);
   }
 
   @protected
@@ -2664,6 +3083,15 @@ class CaskadeCompanionBridgeApiImpl
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_device_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_game_details_payload(
+    GameDetailsPayload self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_game_details_payload(self, serializer);
   }
 
   @protected
@@ -2694,6 +3122,21 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_box_autoadd_save_summary_dto(
+    SaveSummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_save_summary_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_code_pairing_info(
     CodePairingInfo self,
     SseSerializer serializer,
@@ -2720,26 +3163,37 @@ class CaskadeCompanionBridgeApiImpl
         sse_encode_i_32(1, serializer);
         sse_encode_u_32(offset, serializer);
         sse_encode_u_32(limit, serializer);
-      case CompanionCommand_ToggleFavourite(gameId: final gameId):
+      case CompanionCommand_GetGameDetails(gameId: final gameId):
         sse_encode_i_32(2, serializer);
         sse_encode_String(gameId, serializer);
-      case CompanionCommand_LaunchGame(gameId: final gameId):
+      case CompanionCommand_ToggleFavourite(gameId: final gameId):
         sse_encode_i_32(3, serializer);
         sse_encode_String(gameId, serializer);
-      case CompanionCommand_StopGame(gameId: final gameId):
+      case CompanionCommand_LaunchGame(
+        gameId: final gameId,
+        releaseId: final releaseId,
+      ):
         sse_encode_i_32(4, serializer);
+        sse_encode_String(gameId, serializer);
+        sse_encode_opt_String(releaseId, serializer);
+      case CompanionCommand_StopGame(gameId: final gameId):
+        sse_encode_i_32(5, serializer);
         sse_encode_opt_String(gameId, serializer);
       case CompanionCommand_SetConsoleMode(enabled: final enabled):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_bool(enabled, serializer);
       case CompanionCommand_PadAction(action: final action):
-        sse_encode_i_32(6, serializer);
-        sse_encode_String(action, serializer);
-      case CompanionCommand_OpenView(route: final route):
         sse_encode_i_32(7, serializer);
+        sse_encode_String(action, serializer);
+      case CompanionCommand_TypeText(text: final text, submit: final submit):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(text, serializer);
+        sse_encode_bool(submit, serializer);
+      case CompanionCommand_OpenView(route: final route):
+        sse_encode_i_32(9, serializer);
         sse_encode_String(route, serializer);
       case CompanionCommand_SyncNow():
-        sse_encode_i_32(8, serializer);
+        sse_encode_i_32(10, serializer);
     }
   }
 
@@ -2757,8 +3211,11 @@ class CaskadeCompanionBridgeApiImpl
         sse_encode_i_32(1, serializer);
         sse_encode_list_companion_game(games, serializer);
         sse_encode_u_64(total, serializer);
-      case CompanionEvent_CommandResult(ok: final ok, message: final message):
+      case CompanionEvent_GameDetails(field0: final field0):
         sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_game_details_payload(field0, serializer);
+      case CompanionEvent_CommandResult(ok: final ok, message: final message):
+        sse_encode_i_32(3, serializer);
         sse_encode_bool(ok, serializer);
         sse_encode_opt_String(message, serializer);
     }
@@ -2807,6 +3264,41 @@ class CaskadeCompanionBridgeApiImpl
   void sse_encode_device_os(DeviceOs self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_game_details_payload(
+    GameDetailsPayload self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.gameId, serializer);
+    sse_encode_list_game_release_dto(self.releases, serializer);
+    sse_encode_list_playtime_source_dto(self.playtimeSources, serializer);
+    sse_encode_list_String(self.tags, serializer);
+    sse_encode_opt_String(self.ageRating, serializer);
+    sse_encode_list_recent_session_dto(self.recentSessions, serializer);
+    sse_encode_opt_box_autoadd_achievement_summary_dto(
+      self.achievements,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_save_summary_dto(self.saves, serializer);
+  }
+
+  @protected
+  void sse_encode_game_release_dto(
+    GameReleaseDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.label, serializer);
+    sse_encode_String(self.store, serializer);
+    sse_encode_String(self.platform, serializer);
+    sse_encode_companion_game_status(self.status, serializer);
+    sse_encode_u_64(self.playtimeMs, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.installSizeBytes, serializer);
+    sse_encode_bool(self.isPreferred, serializer);
   }
 
   @protected
@@ -2872,6 +3364,18 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_list_game_release_dto(
+    List<GameReleaseDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_game_release_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_nearby_device_dto(
     List<NearbyDeviceDto> self,
     SseSerializer serializer,
@@ -2896,6 +3400,18 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_list_playtime_source_dto(
+    List<PlaytimeSourceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_playtime_source_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_loose(
     List<int> self,
     SseSerializer serializer,
@@ -2915,6 +3431,18 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_recent_session_dto(
+    List<RecentSessionDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_recent_session_dto(item, serializer);
+    }
   }
 
   @protected
@@ -2957,6 +3485,19 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_achievement_summary_dto(
+    AchievementSummaryDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_achievement_summary_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
     SseSerializer serializer,
@@ -2970,6 +3511,29 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_save_summary_dto(
+    SaveSummaryDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_save_summary_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_paired_peer_summary(
     PairedPeerSummary self,
     SseSerializer serializer,
@@ -2979,6 +3543,39 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_String(self.deviceName, serializer);
     sse_encode_device_kind(self.kind, serializer);
     sse_encode_device_os(self.os, serializer);
+  }
+
+  @protected
+  void sse_encode_playtime_source_dto(
+    PlaytimeSourceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.source, serializer);
+    sse_encode_u_64(self.playtimeMs, serializer);
+  }
+
+  @protected
+  void sse_encode_recent_session_dto(
+    RecentSessionDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.startedAtMs, serializer);
+    sse_encode_u_64(self.durationMs, serializer);
+    sse_encode_String(self.deviceName, serializer);
+  }
+
+  @protected
+  void sse_encode_save_summary_dto(
+    SaveSummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.slotCount, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.lastSyncedAtMs, serializer);
+    sse_encode_String(self.locationLabel, serializer);
+    sse_encode_opt_String(self.readOnlyNote, serializer);
   }
 
   @protected

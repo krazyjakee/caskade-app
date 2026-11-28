@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
+import 'game_details.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'protocol.freezed.dart';
@@ -17,16 +18,24 @@ sealed class CompanionCommand with _$CompanionCommand {
     required int offset,
     required int limit,
   }) = CompanionCommand_ListGames;
+  const factory CompanionCommand.getGameDetails({required String gameId}) =
+      CompanionCommand_GetGameDetails;
   const factory CompanionCommand.toggleFavourite({required String gameId}) =
       CompanionCommand_ToggleFavourite;
-  const factory CompanionCommand.launchGame({required String gameId}) =
-      CompanionCommand_LaunchGame;
+  const factory CompanionCommand.launchGame({
+    required String gameId,
+    String? releaseId,
+  }) = CompanionCommand_LaunchGame;
   const factory CompanionCommand.stopGame({String? gameId}) =
       CompanionCommand_StopGame;
   const factory CompanionCommand.setConsoleMode({required bool enabled}) =
       CompanionCommand_SetConsoleMode;
   const factory CompanionCommand.padAction({required String action}) =
       CompanionCommand_PadAction;
+  const factory CompanionCommand.typeText({
+    required String text,
+    required bool submit,
+  }) = CompanionCommand_TypeText;
   const factory CompanionCommand.openView({required String route}) =
       CompanionCommand_OpenView;
   const factory CompanionCommand.syncNow() = CompanionCommand_SyncNow;
@@ -42,6 +51,8 @@ sealed class CompanionEvent with _$CompanionEvent {
     required List<CompanionGame> games,
     required BigInt total,
   }) = CompanionEvent_Games;
+  const factory CompanionEvent.gameDetails(GameDetailsPayload field0) =
+      CompanionEvent_GameDetails;
   const factory CompanionEvent.commandResult({
     required bool ok,
     String? message,

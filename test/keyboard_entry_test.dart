@@ -117,7 +117,7 @@ void main() {
           const TextEntryPayload(text: '', submit: false),
         );
 
-        const ffi = FfiCompanionTransport();
+        final ffi = FfiCompanionTransport();
         expect(
           () => ffi.sendTextEntry('peer', 'Hades'),
           throwsA(isA<StateError>()),

@@ -1959,6 +1959,20 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::game_details::AchievementSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_unlocked = <u32>::sse_decode(deserializer);
+        let mut var_total = <u32>::sse_decode(deserializer);
+        let mut var_recentUnlocked = <Vec<String>>::sse_decode(deserializer);
+        return crate::game_details::AchievementSummaryDto {
+            unlocked: var_unlocked,
+            total: var_total,
+            recent_unlocked: var_recentUnlocked,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2004,37 +2018,53 @@ impl SseDecode for crate::protocol::CompanionCommand {
             }
             2 => {
                 let mut var_gameId = <String>::sse_decode(deserializer);
-                return crate::protocol::CompanionCommand::ToggleFavourite {
+                return crate::protocol::CompanionCommand::GetGameDetails {
                     game_id: var_gameId,
                 };
             }
             3 => {
                 let mut var_gameId = <String>::sse_decode(deserializer);
-                return crate::protocol::CompanionCommand::LaunchGame {
+                return crate::protocol::CompanionCommand::ToggleFavourite {
                     game_id: var_gameId,
                 };
             }
             4 => {
+                let mut var_gameId = <String>::sse_decode(deserializer);
+                let mut var_releaseId = <Option<String>>::sse_decode(deserializer);
+                return crate::protocol::CompanionCommand::LaunchGame {
+                    game_id: var_gameId,
+                    release_id: var_releaseId,
+                };
+            }
+            5 => {
                 let mut var_gameId = <Option<String>>::sse_decode(deserializer);
                 return crate::protocol::CompanionCommand::StopGame {
                     game_id: var_gameId,
                 };
             }
-            5 => {
+            6 => {
                 let mut var_enabled = <bool>::sse_decode(deserializer);
                 return crate::protocol::CompanionCommand::SetConsoleMode {
                     enabled: var_enabled,
                 };
             }
-            6 => {
+            7 => {
                 let mut var_action = <String>::sse_decode(deserializer);
                 return crate::protocol::CompanionCommand::PadAction { action: var_action };
             }
-            7 => {
+            8 => {
+                let mut var_text = <String>::sse_decode(deserializer);
+                let mut var_submit = <bool>::sse_decode(deserializer);
+                return crate::protocol::CompanionCommand::TypeText {
+                    text: var_text,
+                    submit: var_submit,
+                };
+            }
+            9 => {
                 let mut var_route = <String>::sse_decode(deserializer);
                 return crate::protocol::CompanionCommand::OpenView { route: var_route };
             }
-            8 => {
+            10 => {
                 return crate::protocol::CompanionCommand::SyncNow;
             }
             _ => {
@@ -2062,6 +2092,11 @@ impl SseDecode for crate::protocol::CompanionEvent {
                 };
             }
             2 => {
+                let mut var_field0 =
+                    <crate::game_details::GameDetailsPayload>::sse_decode(deserializer);
+                return crate::protocol::CompanionEvent::GameDetails(var_field0);
+            }
+            3 => {
                 let mut var_ok = <bool>::sse_decode(deserializer);
                 let mut var_message = <Option<String>>::sse_decode(deserializer);
                 return crate::protocol::CompanionEvent::CommandResult {
@@ -2161,6 +2196,57 @@ impl SseDecode for crate::protocol::DeviceOs {
     }
 }
 
+impl SseDecode for crate::game_details::GameDetailsPayload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_gameId = <String>::sse_decode(deserializer);
+        let mut var_releases = <Vec<crate::game_details::GameReleaseDto>>::sse_decode(deserializer);
+        let mut var_playtimeSources =
+            <Vec<crate::game_details::PlaytimeSourceDto>>::sse_decode(deserializer);
+        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
+        let mut var_ageRating = <Option<String>>::sse_decode(deserializer);
+        let mut var_recentSessions =
+            <Vec<crate::game_details::RecentSessionDto>>::sse_decode(deserializer);
+        let mut var_achievements =
+            <Option<crate::game_details::AchievementSummaryDto>>::sse_decode(deserializer);
+        let mut var_saves = <Option<crate::game_details::SaveSummaryDto>>::sse_decode(deserializer);
+        return crate::game_details::GameDetailsPayload {
+            game_id: var_gameId,
+            releases: var_releases,
+            playtime_sources: var_playtimeSources,
+            tags: var_tags,
+            age_rating: var_ageRating,
+            recent_sessions: var_recentSessions,
+            achievements: var_achievements,
+            saves: var_saves,
+        };
+    }
+}
+
+impl SseDecode for crate::game_details::GameReleaseDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_store = <String>::sse_decode(deserializer);
+        let mut var_platform = <String>::sse_decode(deserializer);
+        let mut var_status = <crate::protocol::CompanionGameStatus>::sse_decode(deserializer);
+        let mut var_playtimeMs = <u64>::sse_decode(deserializer);
+        let mut var_installSizeBytes = <Option<u64>>::sse_decode(deserializer);
+        let mut var_isPreferred = <bool>::sse_decode(deserializer);
+        return crate::game_details::GameReleaseDto {
+            id: var_id,
+            label: var_label,
+            store: var_store,
+            platform: var_platform,
+            status: var_status,
+            playtime_ms: var_playtimeMs,
+            install_size_bytes: var_installSizeBytes,
+            is_preferred: var_isPreferred,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2246,6 +2332,20 @@ impl SseDecode for Vec<crate::protocol::CompanionGame> {
     }
 }
 
+impl SseDecode for Vec<crate::game_details::GameReleaseDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::game_details::GameReleaseDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::NearbyDeviceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2270,6 +2370,20 @@ impl SseDecode for Vec<crate::api::PairedPeerSummary> {
     }
 }
 
+impl SseDecode for Vec<crate::game_details::PlaytimeSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::game_details::PlaytimeSourceDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2277,6 +2391,20 @@ impl SseDecode for Vec<u8> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<u8>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::game_details::RecentSessionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::game_details::RecentSessionDto>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -2333,11 +2461,48 @@ impl SseDecode for Option<String> {
     }
 }
 
+impl SseDecode for Option<crate::game_details::AchievementSummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::game_details::AchievementSummaryDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::game_details::SaveSummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::game_details::SaveSummaryDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -2356,6 +2521,48 @@ impl SseDecode for crate::api::PairedPeerSummary {
             device_name: var_deviceName,
             kind: var_kind,
             os: var_os,
+        };
+    }
+}
+
+impl SseDecode for crate::game_details::PlaytimeSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_playtimeMs = <u64>::sse_decode(deserializer);
+        return crate::game_details::PlaytimeSourceDto {
+            source: var_source,
+            playtime_ms: var_playtimeMs,
+        };
+    }
+}
+
+impl SseDecode for crate::game_details::RecentSessionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_startedAtMs = <i64>::sse_decode(deserializer);
+        let mut var_durationMs = <u64>::sse_decode(deserializer);
+        let mut var_deviceName = <String>::sse_decode(deserializer);
+        return crate::game_details::RecentSessionDto {
+            started_at_ms: var_startedAtMs,
+            duration_ms: var_durationMs,
+            device_name: var_deviceName,
+        };
+    }
+}
+
+impl SseDecode for crate::game_details::SaveSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_slotCount = <u32>::sse_decode(deserializer);
+        let mut var_lastSyncedAtMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_locationLabel = <String>::sse_decode(deserializer);
+        let mut var_readOnlyNote = <Option<String>>::sse_decode(deserializer);
+        return crate::game_details::SaveSummaryDto {
+            slot_count: var_slotCount,
+            last_synced_at_ms: var_lastSyncedAtMs,
+            location_label: var_locationLabel,
+            read_only_note: var_readOnlyNote,
         };
     }
 }
@@ -2628,6 +2835,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<LoopbackMockHostHandle>>
 }
 
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::AchievementSummaryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.unlocked.into_into_dart().into_dart(),
+            self.total.into_into_dart().into_dart(),
+            self.recent_unlocked.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::AchievementSummaryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::AchievementSummaryDto>
+    for crate::game_details::AchievementSummaryDto
+{
+    fn into_into_dart(self) -> crate::game_details::AchievementSummaryDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::CodePairingInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2660,25 +2889,40 @@ impl flutter_rust_bridge::IntoDart for crate::protocol::CompanionCommand {
                 limit.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::protocol::CompanionCommand::ToggleFavourite { game_id } => {
+            crate::protocol::CompanionCommand::GetGameDetails { game_id } => {
                 [2.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
             }
-            crate::protocol::CompanionCommand::LaunchGame { game_id } => {
+            crate::protocol::CompanionCommand::ToggleFavourite { game_id } => {
                 [3.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
             }
+            crate::protocol::CompanionCommand::LaunchGame {
+                game_id,
+                release_id,
+            } => [
+                4.into_dart(),
+                game_id.into_into_dart().into_dart(),
+                release_id.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             crate::protocol::CompanionCommand::StopGame { game_id } => {
-                [4.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
+                [5.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
             }
             crate::protocol::CompanionCommand::SetConsoleMode { enabled } => {
-                [5.into_dart(), enabled.into_into_dart().into_dart()].into_dart()
+                [6.into_dart(), enabled.into_into_dart().into_dart()].into_dart()
             }
             crate::protocol::CompanionCommand::PadAction { action } => {
-                [6.into_dart(), action.into_into_dart().into_dart()].into_dart()
+                [7.into_dart(), action.into_into_dart().into_dart()].into_dart()
             }
+            crate::protocol::CompanionCommand::TypeText { text, submit } => [
+                8.into_dart(),
+                text.into_into_dart().into_dart(),
+                submit.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             crate::protocol::CompanionCommand::OpenView { route } => {
-                [7.into_dart(), route.into_into_dart().into_dart()].into_dart()
+                [9.into_dart(), route.into_into_dart().into_dart()].into_dart()
             }
-            crate::protocol::CompanionCommand::SyncNow => [8.into_dart()].into_dart(),
+            crate::protocol::CompanionCommand::SyncNow => [10.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -2709,8 +2953,11 @@ impl flutter_rust_bridge::IntoDart for crate::protocol::CompanionEvent {
                 total.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::protocol::CompanionEvent::GameDetails(field0) => {
+                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
             crate::protocol::CompanionEvent::CommandResult { ok, message } => [
-                2.into_dart(),
+                3.into_dart(),
                 ok.into_into_dart().into_dart(),
                 message.into_into_dart().into_dart(),
             ]
@@ -2842,6 +3089,60 @@ impl flutter_rust_bridge::IntoIntoDart<crate::protocol::DeviceOs> for crate::pro
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::GameDetailsPayload {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.game_id.into_into_dart().into_dart(),
+            self.releases.into_into_dart().into_dart(),
+            self.playtime_sources.into_into_dart().into_dart(),
+            self.tags.into_into_dart().into_dart(),
+            self.age_rating.into_into_dart().into_dart(),
+            self.recent_sessions.into_into_dart().into_dart(),
+            self.achievements.into_into_dart().into_dart(),
+            self.saves.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::GameDetailsPayload
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::GameDetailsPayload>
+    for crate::game_details::GameDetailsPayload
+{
+    fn into_into_dart(self) -> crate::game_details::GameDetailsPayload {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::GameReleaseDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.store.into_into_dart().into_dart(),
+            self.platform.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.playtime_ms.into_into_dart().into_dart(),
+            self.install_size_bytes.into_into_dart().into_dart(),
+            self.is_preferred.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::GameReleaseDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::GameReleaseDto>
+    for crate::game_details::GameReleaseDto
+{
+    fn into_into_dart(self) -> crate::game_details::GameReleaseDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::IdentityStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -2952,6 +3253,72 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::PairedPeerSummary>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::PlaytimeSourceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source.into_into_dart().into_dart(),
+            self.playtime_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::PlaytimeSourceDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::PlaytimeSourceDto>
+    for crate::game_details::PlaytimeSourceDto
+{
+    fn into_into_dart(self) -> crate::game_details::PlaytimeSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::RecentSessionDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.started_at_ms.into_into_dart().into_dart(),
+            self.duration_ms.into_into_dart().into_dart(),
+            self.device_name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::RecentSessionDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::RecentSessionDto>
+    for crate::game_details::RecentSessionDto
+{
+    fn into_into_dart(self) -> crate::game_details::RecentSessionDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::game_details::SaveSummaryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.slot_count.into_into_dart().into_dart(),
+            self.last_synced_at_ms.into_into_dart().into_dart(),
+            self.location_label.into_into_dart().into_dart(),
+            self.read_only_note.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::game_details::SaveSummaryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::game_details::SaveSummaryDto>
+    for crate::game_details::SaveSummaryDto
+{
+    fn into_into_dart(self) -> crate::game_details::SaveSummaryDto {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -3042,6 +3409,15 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::game_details::AchievementSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.unlocked, serializer);
+        <u32>::sse_encode(self.total, serializer);
+        <Vec<String>>::sse_encode(self.recent_unlocked, serializer);
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3073,32 +3449,45 @@ impl SseEncode for crate::protocol::CompanionCommand {
                 <u32>::sse_encode(offset, serializer);
                 <u32>::sse_encode(limit, serializer);
             }
-            crate::protocol::CompanionCommand::ToggleFavourite { game_id } => {
+            crate::protocol::CompanionCommand::GetGameDetails { game_id } => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(game_id, serializer);
             }
-            crate::protocol::CompanionCommand::LaunchGame { game_id } => {
+            crate::protocol::CompanionCommand::ToggleFavourite { game_id } => {
                 <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(game_id, serializer);
             }
-            crate::protocol::CompanionCommand::StopGame { game_id } => {
+            crate::protocol::CompanionCommand::LaunchGame {
+                game_id,
+                release_id,
+            } => {
                 <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(game_id, serializer);
+                <Option<String>>::sse_encode(release_id, serializer);
+            }
+            crate::protocol::CompanionCommand::StopGame { game_id } => {
+                <i32>::sse_encode(5, serializer);
                 <Option<String>>::sse_encode(game_id, serializer);
             }
             crate::protocol::CompanionCommand::SetConsoleMode { enabled } => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <bool>::sse_encode(enabled, serializer);
             }
             crate::protocol::CompanionCommand::PadAction { action } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(action, serializer);
             }
+            crate::protocol::CompanionCommand::TypeText { text, submit } => {
+                <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(text, serializer);
+                <bool>::sse_encode(submit, serializer);
+            }
             crate::protocol::CompanionCommand::OpenView { route } => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(route, serializer);
             }
             crate::protocol::CompanionCommand::SyncNow => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(10, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -3120,8 +3509,12 @@ impl SseEncode for crate::protocol::CompanionEvent {
                 <Vec<crate::protocol::CompanionGame>>::sse_encode(games, serializer);
                 <u64>::sse_encode(total, serializer);
             }
-            crate::protocol::CompanionEvent::CommandResult { ok, message } => {
+            crate::protocol::CompanionEvent::GameDetails(field0) => {
                 <i32>::sse_encode(2, serializer);
+                <crate::game_details::GameDetailsPayload>::sse_encode(field0, serializer);
+            }
+            crate::protocol::CompanionEvent::CommandResult { ok, message } => {
+                <i32>::sse_encode(3, serializer);
                 <bool>::sse_encode(ok, serializer);
                 <Option<String>>::sse_encode(message, serializer);
             }
@@ -3211,6 +3604,40 @@ impl SseEncode for crate::protocol::DeviceOs {
     }
 }
 
+impl SseEncode for crate::game_details::GameDetailsPayload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.game_id, serializer);
+        <Vec<crate::game_details::GameReleaseDto>>::sse_encode(self.releases, serializer);
+        <Vec<crate::game_details::PlaytimeSourceDto>>::sse_encode(
+            self.playtime_sources,
+            serializer,
+        );
+        <Vec<String>>::sse_encode(self.tags, serializer);
+        <Option<String>>::sse_encode(self.age_rating, serializer);
+        <Vec<crate::game_details::RecentSessionDto>>::sse_encode(self.recent_sessions, serializer);
+        <Option<crate::game_details::AchievementSummaryDto>>::sse_encode(
+            self.achievements,
+            serializer,
+        );
+        <Option<crate::game_details::SaveSummaryDto>>::sse_encode(self.saves, serializer);
+    }
+}
+
+impl SseEncode for crate::game_details::GameReleaseDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <String>::sse_encode(self.store, serializer);
+        <String>::sse_encode(self.platform, serializer);
+        <crate::protocol::CompanionGameStatus>::sse_encode(self.status, serializer);
+        <u64>::sse_encode(self.playtime_ms, serializer);
+        <Option<u64>>::sse_encode(self.install_size_bytes, serializer);
+        <bool>::sse_encode(self.is_preferred, serializer);
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3279,6 +3706,16 @@ impl SseEncode for Vec<crate::protocol::CompanionGame> {
     }
 }
 
+impl SseEncode for Vec<crate::game_details::GameReleaseDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::game_details::GameReleaseDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::NearbyDeviceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3299,12 +3736,32 @@ impl SseEncode for Vec<crate::api::PairedPeerSummary> {
     }
 }
 
+impl SseEncode for Vec<crate::game_details::PlaytimeSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::game_details::PlaytimeSourceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <u8>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::game_details::RecentSessionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::game_details::RecentSessionDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -3349,12 +3806,42 @@ impl SseEncode for Option<String> {
     }
 }
 
+impl SseEncode for Option<crate::game_details::AchievementSummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::game_details::AchievementSummaryDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::game_details::SaveSummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::game_details::SaveSummaryDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
         }
     }
 }
@@ -3366,6 +3853,33 @@ impl SseEncode for crate::api::PairedPeerSummary {
         <String>::sse_encode(self.device_name, serializer);
         <crate::protocol::DeviceKind>::sse_encode(self.kind, serializer);
         <crate::protocol::DeviceOs>::sse_encode(self.os, serializer);
+    }
+}
+
+impl SseEncode for crate::game_details::PlaytimeSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source, serializer);
+        <u64>::sse_encode(self.playtime_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::game_details::RecentSessionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.started_at_ms, serializer);
+        <u64>::sse_encode(self.duration_ms, serializer);
+        <String>::sse_encode(self.device_name, serializer);
+    }
+}
+
+impl SseEncode for crate::game_details::SaveSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.slot_count, serializer);
+        <Option<i64>>::sse_encode(self.last_synced_at_ms, serializer);
+        <String>::sse_encode(self.location_label, serializer);
+        <Option<String>>::sse_encode(self.read_only_note, serializer);
     }
 }
 

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
 import 'frb_generated.dart';
+import 'game_details.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'protocol.dart';
 
@@ -84,13 +85,24 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String dco_decode_String(dynamic raw);
 
   @protected
+  AchievementSummaryDto dco_decode_achievement_summary_dto(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  AchievementSummaryDto dco_decode_box_autoadd_achievement_summary_dto(
+    dynamic raw,
+  );
 
   @protected
   CompanionCommand dco_decode_box_autoadd_companion_command(dynamic raw);
 
   @protected
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw);
+
+  @protected
+  GameDetailsPayload dco_decode_box_autoadd_game_details_payload(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
@@ -100,6 +112,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   NearbyDeviceDto dco_decode_box_autoadd_nearby_device_dto(dynamic raw);
+
+  @protected
+  SaveSummaryDto dco_decode_box_autoadd_save_summary_dto(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
   CodePairingInfo dco_decode_code_pairing_info(dynamic raw);
@@ -126,6 +144,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   DeviceOs dco_decode_device_os(dynamic raw);
 
   @protected
+  GameDetailsPayload dco_decode_game_details_payload(dynamic raw);
+
+  @protected
+  GameReleaseDto dco_decode_game_release_dto(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -144,16 +168,25 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   List<CompanionGame> dco_decode_list_companion_game(dynamic raw);
 
   @protected
+  List<GameReleaseDto> dco_decode_list_game_release_dto(dynamic raw);
+
+  @protected
   List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw);
 
   @protected
   List<PairedPeerSummary> dco_decode_list_paired_peer_summary(dynamic raw);
 
   @protected
+  List<PlaytimeSourceDto> dco_decode_list_playtime_source_dto(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<RecentSessionDto> dco_decode_list_recent_session_dto(dynamic raw);
 
   @protected
   NearbyDeviceDto dco_decode_nearby_device_dto(dynamic raw);
@@ -165,10 +198,30 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  AchievementSummaryDto? dco_decode_opt_box_autoadd_achievement_summary_dto(
+    dynamic raw,
+  );
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
+  SaveSummaryDto? dco_decode_opt_box_autoadd_save_summary_dto(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   PairedPeerSummary dco_decode_paired_peer_summary(dynamic raw);
+
+  @protected
+  PlaytimeSourceDto dco_decode_playtime_source_dto(dynamic raw);
+
+  @protected
+  RecentSessionDto dco_decode_recent_session_dto(dynamic raw);
+
+  @protected
+  SaveSummaryDto dco_decode_save_summary_dto(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -243,7 +296,17 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AchievementSummaryDto sse_decode_achievement_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  AchievementSummaryDto sse_decode_box_autoadd_achievement_summary_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CompanionCommand sse_decode_box_autoadd_companion_command(
@@ -252,6 +315,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer);
+
+  @protected
+  GameDetailsPayload sse_decode_box_autoadd_game_details_payload(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
@@ -265,6 +333,14 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   NearbyDeviceDto sse_decode_box_autoadd_nearby_device_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  SaveSummaryDto sse_decode_box_autoadd_save_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   CodePairingInfo sse_decode_code_pairing_info(SseDeserializer deserializer);
@@ -293,6 +369,14 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   DeviceOs sse_decode_device_os(SseDeserializer deserializer);
 
   @protected
+  GameDetailsPayload sse_decode_game_details_payload(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  GameReleaseDto sse_decode_game_release_dto(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -313,6 +397,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  List<GameReleaseDto> sse_decode_list_game_release_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<NearbyDeviceDto> sse_decode_list_nearby_device_dto(
     SseDeserializer deserializer,
   );
@@ -323,10 +412,20 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  List<PlaytimeSourceDto> sse_decode_list_playtime_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<RecentSessionDto> sse_decode_list_recent_session_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   NearbyDeviceDto sse_decode_nearby_device_dto(SseDeserializer deserializer);
@@ -338,12 +437,36 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  AchievementSummaryDto? sse_decode_opt_box_autoadd_achievement_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  SaveSummaryDto? sse_decode_opt_box_autoadd_save_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   PairedPeerSummary sse_decode_paired_peer_summary(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlaytimeSourceDto sse_decode_playtime_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RecentSessionDto sse_decode_recent_session_dto(SseDeserializer deserializer);
+
+  @protected
+  SaveSummaryDto sse_decode_save_summary_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -430,7 +553,19 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_achievement_summary_dto(
+    AchievementSummaryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_achievement_summary_dto(
+    AchievementSummaryDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_companion_command(
@@ -441,6 +576,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_device_info(
     DeviceInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_game_details_payload(
+    GameDetailsPayload self,
     SseSerializer serializer,
   );
 
@@ -461,6 +602,15 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
     NearbyDeviceDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_save_summary_dto(
+    SaveSummaryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_code_pairing_info(
@@ -499,6 +649,18 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_device_os(DeviceOs self, SseSerializer serializer);
 
   @protected
+  void sse_encode_game_details_payload(
+    GameDetailsPayload self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_game_release_dto(
+    GameReleaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -523,6 +685,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_game_release_dto(
+    List<GameReleaseDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_nearby_device_dto(
     List<NearbyDeviceDto> self,
     SseSerializer serializer,
@@ -535,11 +703,23 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_playtime_source_dto(
+    List<PlaytimeSourceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_recent_session_dto(
+    List<RecentSessionDto> self,
     SseSerializer serializer,
   );
 
@@ -559,14 +739,47 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_achievement_summary_dto(
+    AchievementSummaryDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_save_summary_dto(
+    SaveSummaryDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_paired_peer_summary(
     PairedPeerSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_playtime_source_dto(
+    PlaytimeSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recent_session_dto(
+    RecentSessionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_save_summary_dto(
+    SaveSummaryDto self,
     SseSerializer serializer,
   );
 

@@ -1250,7 +1250,21 @@ impl LoopbackMockHostHandle {
                                                         total,
                                                     }
                                                 }
-                                                CompanionCommand::LaunchGame { game_id } => {
+                                                CompanionCommand::GetGameDetails { game_id } => {
+                                                    CompanionEvent::GameDetails(
+                                                        crate::game_details::GameDetailsPayload {
+                                                            game_id,
+                                                            releases: Vec::new(),
+                                                            playtime_sources: Vec::new(),
+                                                            tags: Vec::new(),
+                                                            age_rating: None,
+                                                            recent_sessions: Vec::new(),
+                                                            achievements: None,
+                                                            saves: None,
+                                                        },
+                                                    )
+                                                }
+                                                CompanionCommand::LaunchGame { game_id, .. } => {
                                                     let title = games
                                                         .lock()
                                                         .ok()
@@ -1302,6 +1316,7 @@ impl LoopbackMockHostHandle {
                                                     }
                                                 }
                                                 CompanionCommand::PadAction { .. }
+                                                | CompanionCommand::TypeText { .. }
                                                 | CompanionCommand::OpenView { .. }
                                                 | CompanionCommand::SyncNow => {
                                                     CompanionEvent::CommandResult {
@@ -2221,6 +2236,7 @@ mod tests {
                 host_id.clone(),
                 CompanionCommand::LaunchGame {
                     game_id: "hades-ii".into(),
+                    release_id: None,
                 },
             )
             .await

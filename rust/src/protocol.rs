@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::game_details::GameDetailsPayload;
+
 /// The ALPN spoken by Caskade's device sync and companion control sessions.
 pub const ALPN: &[u8] = b"caskade/sync/1";
 
@@ -74,11 +76,16 @@ pub enum CompanionCommand {
         #[serde(default)]
         limit: u32,
     },
+    GetGameDetails {
+        game_id: String,
+    },
     ToggleFavourite {
         game_id: String,
     },
     LaunchGame {
         game_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        release_id: Option<String>,
     },
     StopGame {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,6 +96,11 @@ pub enum CompanionCommand {
     },
     PadAction {
         action: String,
+    },
+    TypeText {
+        text: String,
+        #[serde(default)]
+        submit: bool,
     },
     OpenView {
         route: String,
@@ -157,6 +169,7 @@ pub enum CompanionEvent {
         games: Vec<CompanionGame>,
         total: u64,
     },
+    GameDetails(GameDetailsPayload),
     CommandResult {
         ok: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -176,16 +189,28 @@ mod tests {
                 offset: 0,
                 limit: 50,
             },
+            CompanionCommand::GetGameDetails {
+                game_id: "hades-ii".into(),
+            },
             CompanionCommand::ToggleFavourite {
                 game_id: "hades-ii".into(),
             },
             CompanionCommand::LaunchGame {
                 game_id: "hades-ii".into(),
+                release_id: None,
+            },
+            CompanionCommand::LaunchGame {
+                game_id: "hades-ii".into(),
+                release_id: Some("steam-1".into()),
             },
             CompanionCommand::StopGame { game_id: None },
             CompanionCommand::SetConsoleMode { enabled: true },
             CompanionCommand::PadAction {
                 action: "details".into(),
+            },
+            CompanionCommand::TypeText {
+                text: "Hades".into(),
+                submit: true,
             },
             CompanionCommand::OpenView {
                 route: "/library".into(),

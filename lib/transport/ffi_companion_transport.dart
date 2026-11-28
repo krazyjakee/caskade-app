@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../bridge_generated/api.dart' as bridge_api;
 import '../bridge_generated/frb_generated.dart';
+import '../bridge_generated/game_details.dart' as bridge_details;
 import '../bridge_generated/protocol.dart' as bridge_protocol;
 import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
@@ -596,13 +597,42 @@ class FfiCompanionTransport implements CompanionTransport {
   });
 
   @override
-  Future<GameDetails> getGameDetails(String instanceId, String gameId) async {
-    final cached = _gamesById[gameId];
-    if (cached != null) {
-      return GameDetails.fallbackFromSummary(cached);
-    }
-    return GameDetails(gameId: gameId, isFallback: true);
-  }
+  Future<GameDetails> getGameDetails(
+    String instanceId,
+    String gameId,
+  ) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.getGameDetails(gameId: gameId),
+    );
+    return switch (reply) {
+      bridge_protocol.CompanionEvent_GameDetails(:final field0) =>
+        _mapGameDetailsPayload(field0),
+      bridge_protocol.CompanionEvent_CommandResult(:final ok, :final message) =>
+        () {
+          if (!ok) {
+            throw CommandRefusedException(
+              (message != null && message.trim().isNotEmpty)
+                  ? message.trim()
+                  : 'Could not load game details.',
+            );
+          }
+          final cached = _gamesById[gameId];
+          return cached != null
+              ? GameDetails.fallbackFromSummary(cached)
+              : GameDetails(gameId: gameId, isFallback: true);
+        }(),
+      _ => () {
+        final cached = _gamesById[gameId];
+        return cached != null
+            ? GameDetails.fallbackFromSummary(cached)
+            : GameDetails(gameId: gameId, isFallback: true);
+      }(),
+    };
+  });
 
   @override
   Future<PairedInstance> launchGame(
@@ -615,7 +645,10 @@ class FfiCompanionTransport implements CompanionTransport {
     _attachControlEventStream(client, key);
     final reply = await client.sendControlCommand(
       endpointId: key,
-      command: bridge_protocol.CompanionCommand.launchGame(gameId: gameId),
+      command: bridge_protocol.CompanionCommand.launchGame(
+        gameId: gameId,
+        releaseId: releaseId,
+      ),
     );
     _assertCommandAccepted(reply, fallbackMessage: 'Could not launch game.');
 
@@ -755,13 +788,14 @@ class FfiCompanionTransport implements CompanionTransport {
     final client = await _ensureClient();
     final key = instanceId.trim().toLowerCase();
     _attachControlEventStream(client, key);
-    if (payload.text.isEmpty && !payload.submit) {
-      return;
-    }
-    // Wired to CompanionCommand.typeText in protocol integration commit.
-    throw const CommandRefusedException(
-      'This Caskade instance does not support remote text entry yet.',
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.typeText(
+        text: payload.text,
+        submit: payload.submit,
+      ),
     );
+    _assertCommandAccepted(reply, fallbackMessage: 'Text entry was refused.');
   });
 
   @override
@@ -929,6 +963,66 @@ DeviceOs _mapDeviceOs(bridge_protocol.DeviceOs os) {
     bridge_protocol.DeviceOs.windows => DeviceOs.windows,
     bridge_protocol.DeviceOs.mac => DeviceOs.mac,
   };
+}
+
+GameDetails _mapGameDetailsPayload(bridge_details.GameDetailsPayload dto) {
+  return GameDetails(
+    gameId: dto.gameId,
+    releases: [
+      for (final release in dto.releases)
+        GameRelease(
+          id: release.id,
+          label: release.label,
+          store: release.store,
+          platform: release.platform,
+          status: _mapGameStatus(release.status),
+          playtime: Duration(milliseconds: release.playtimeMs.toInt()),
+          installSizeBytes: release.installSizeBytes?.toInt(),
+          isPreferred: release.isPreferred,
+        ),
+    ],
+    playtimeSources: [
+      for (final src in dto.playtimeSources)
+        PlaytimeSource(
+          source: src.source,
+          playtime: Duration(milliseconds: src.playtimeMs.toInt()),
+        ),
+    ],
+    tags: List<String>.unmodifiable(dto.tags),
+    ageRating: dto.ageRating,
+    recentSessions: [
+      for (final session in dto.recentSessions)
+        RecentPlaySession(
+          startedAt: DateTime.fromMillisecondsSinceEpoch(
+            session.startedAtMs.toInt(),
+          ),
+          duration: Duration(milliseconds: session.durationMs.toInt()),
+          deviceName: session.deviceName,
+        ),
+    ],
+    achievements: dto.achievements == null
+        ? null
+        : AchievementSummary(
+            unlocked: dto.achievements!.unlocked,
+            total: dto.achievements!.total,
+            recentUnlocked: List<String>.unmodifiable(
+              dto.achievements!.recentUnlocked,
+            ),
+          ),
+    saves: dto.saves == null
+        ? null
+        : SaveSummary(
+            slotCount: dto.saves!.slotCount,
+            lastSyncedAt: dto.saves!.lastSyncedAtMs == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(
+                    dto.saves!.lastSyncedAtMs!.toInt(),
+                  ),
+            locationLabel: dto.saves!.locationLabel,
+            readOnlyNote:
+                dto.saves!.readOnlyNote ?? SaveSummary.defaultReadOnlyNote,
+          ),
+  );
 }
 
 GameStatus _mapGameStatus(bridge_protocol.CompanionGameStatus status) {
