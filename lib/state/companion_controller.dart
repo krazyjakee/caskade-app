@@ -7,6 +7,7 @@ import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/game_detail.dart';
 import '../models/remote_command.dart';
 import '../platform/active_session_controls.dart';
 import '../platform/multicast_lock.dart';
@@ -975,7 +976,27 @@ class CompanionController extends ChangeNotifier {
     }
   }
 
-  Future<bool> launchGame(String gameId) async {
+  /// Loads full game details (releases, playtime sources, tags, age rating,
+  /// recent sessions, read-only saves & achievements) from the active Caskade
+  /// instance, falling back cleanly to a cached [GameSummary] when offline or
+  /// talking to an older host that does not yet implement `GetGameDetails`.
+  Future<GameDetails> loadGameDetails(String gameId) async {
+    final summary = _findGame(gameId);
+    final fallback = summary != null
+        ? GameDetails.fallbackFromSummary(summary)
+        : GameDetails(gameId: gameId, isFallback: true);
+    final target = activeInstance;
+    if (target == null || !target.link.isReachable) {
+      return fallback;
+    }
+    try {
+      return await _transport.getGameDetails(target.id, gameId);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  Future<bool> launchGame(String gameId, {String? releaseId}) async {
     final target = activeInstance;
     if (target == null || _pendingLaunch != null || _isStoppingGame) {
       return false;
@@ -1006,7 +1027,11 @@ class CompanionController extends ChangeNotifier {
     });
 
     try {
-      final updated = await _transport.launchGame(target.id, gameId);
+      final updated = await _transport.launchGame(
+        target.id,
+        gameId,
+        releaseId: releaseId,
+      );
       if (_disposed) return false;
       _launchWaitTimer?.cancel();
       _launchWaitTimer = null;

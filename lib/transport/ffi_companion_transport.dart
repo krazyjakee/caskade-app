@@ -9,6 +9,7 @@ import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/game_detail.dart';
 import '../models/remote_command.dart';
 import '../platform/secure_keystore.dart';
 import 'companion_transport.dart';
@@ -595,36 +596,47 @@ class FfiCompanionTransport implements CompanionTransport {
   });
 
   @override
-  Future<PairedInstance> launchGame(String instanceId, String gameId) => _guard(
-    () async {
-      final client = await _ensureClient();
-      final key = instanceId.trim().toLowerCase();
-      _attachControlEventStream(client, key);
-      final reply = await client.sendControlCommand(
-        endpointId: key,
-        command: bridge_protocol.CompanionCommand.launchGame(gameId: gameId),
-      );
-      _assertCommandAccepted(reply, fallbackMessage: 'Could not launch game.');
+  Future<GameDetails> getGameDetails(String instanceId, String gameId) async {
+    final cached = _gamesById[gameId];
+    if (cached != null) {
+      return GameDetails.fallbackFromSummary(cached);
+    }
+    return GameDetails(gameId: gameId, isFallback: true);
+  }
 
-      final existing = await _resolveOrLoadInstance(client, key);
-      final stateReply = await client.sendControlCommand(
-        endpointId: key,
-        command: const bridge_protocol.CompanionCommand.getState(),
-      );
-      final updated = switch (stateReply) {
-        bridge_protocol.CompanionEvent_State(:final field0) => _applyState(
-          existing,
-          field0,
-        ),
-        _ => existing.copyWith(
-          runningGameId: gameId,
-          runningGameTitle: _gamesById[gameId]?.title ?? gameId,
-        ),
-      };
-      _pairedById[key] = updated;
-      return updated;
-    },
-  );
+  @override
+  Future<PairedInstance> launchGame(
+    String instanceId,
+    String gameId, {
+    String? releaseId,
+  }) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.sendControlCommand(
+      endpointId: key,
+      command: bridge_protocol.CompanionCommand.launchGame(gameId: gameId),
+    );
+    _assertCommandAccepted(reply, fallbackMessage: 'Could not launch game.');
+
+    final existing = await _resolveOrLoadInstance(client, key);
+    final stateReply = await client.sendControlCommand(
+      endpointId: key,
+      command: const bridge_protocol.CompanionCommand.getState(),
+    );
+    final updated = switch (stateReply) {
+      bridge_protocol.CompanionEvent_State(:final field0) => _applyState(
+        existing,
+        field0,
+      ),
+      _ => existing.copyWith(
+        runningGameId: gameId,
+        runningGameTitle: _gamesById[gameId]?.title ?? gameId,
+      ),
+    };
+    _pairedById[key] = updated;
+    return updated;
+  });
 
   @override
   Future<PairedInstance> stopGame(String instanceId) => _guard(() async {

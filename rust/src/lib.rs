@@ -17,6 +17,7 @@ pub mod api;
 pub mod client;
 #[allow(unsafe_code)]
 mod frb_generated;
+pub mod game_details;
 pub mod keystore;
 pub mod lan;
 pub mod pairing;

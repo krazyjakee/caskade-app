@@ -5,6 +5,7 @@ import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/game_detail.dart';
 import '../models/remote_command.dart';
 import 'companion_transport.dart';
 
@@ -372,7 +373,26 @@ class DemoCompanionTransport implements CompanionTransport {
   }
 
   @override
-  Future<PairedInstance> launchGame(String instanceId, String gameId) async {
+  Future<GameDetails> getGameDetails(String instanceId, String gameId) async {
+    final instance = _findPaired(instanceId);
+    if (!instance.link.isReachable) {
+      throw StateError(
+        '${instance.name} is offline. Showing cached game details.',
+      );
+    }
+    final gameIndex = _games.indexWhere((g) => g.id == gameId);
+    if (gameIndex == -1) {
+      throw StateError('Game "$gameId" was not found on ${instance.name}.');
+    }
+    return _buildDemoDetails(_games[gameIndex]);
+  }
+
+  @override
+  Future<PairedInstance> launchGame(
+    String instanceId,
+    String gameId, {
+    String? releaseId,
+  }) async {
     final index = _indexOfPaired(instanceId);
     final instance = _paired[index];
     if (!instance.link.isReachable) {
@@ -382,6 +402,15 @@ class DemoCompanionTransport implements CompanionTransport {
     }
     final gameIndex = _games.indexWhere((g) => g.id == gameId);
     final game = _games[gameIndex];
+    if (releaseId != null) {
+      final details = _buildDemoDetails(game);
+      final release = details.releaseById(releaseId);
+      if (release != null && !release.canPlay) {
+        throw CommandRefusedException(
+          '${release.label} is not installed on ${instance.name}.',
+        );
+      }
+    }
     _games[gameIndex] = game.copyWith(lastPlayed: DateTime.now());
     final updated = instance.copyWith(
       runningGameId: game.id,
@@ -467,4 +496,391 @@ class DemoCompanionTransport implements CompanionTransport {
       _paired.firstWhere((d) => d.id == id);
 
   int _indexOfPaired(String id) => _paired.indexWhere((d) => d.id == id);
+
+  GameDetails _buildDemoDetails(GameSummary game) {
+    final now = DateTime.now();
+    switch (game.id) {
+      case 'hades-ii':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'hades-ii:steam',
+              label: 'Steam (PC)',
+              store: 'Steam',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 42, minutes: 15),
+              installSizeBytes: 15891378995, // ~14.8 GB
+              isPreferred: true,
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'Steam',
+              playtime: Duration(hours: 38, minutes: 40),
+            ),
+            PlaytimeSource(
+              source: 'Local',
+              playtime: Duration(hours: 3, minutes: 35),
+            ),
+          ],
+          tags: const <String>[
+            'Roguelike',
+            'Action',
+            'Mythology',
+            'Controller friendly',
+            'Single-player',
+          ],
+          ageRating: 'PEGI 12',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(hours: 2)),
+              duration: const Duration(hours: 1, minutes: 35),
+              deviceName: 'Living room TV',
+            ),
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 1, hours: 3)),
+              duration: const Duration(minutes: 52),
+              deviceName: 'Living room TV',
+            ),
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 3)),
+              duration: const Duration(hours: 2, minutes: 10),
+              deviceName: 'Den PC',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 28,
+            total: 45,
+            recentUnlocked: <String>[
+              'Boon of the Moon',
+              'Keeper of the Crossroads',
+              'Bane of Chronos',
+            ],
+          ),
+          saves: SaveSummary(
+            slotCount: 3,
+            lastSyncedAt: now.subtract(const Duration(minutes: 12)),
+            locationLabel: 'Local + Caskade sync',
+          ),
+        );
+      case 'celeste':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'celeste:gog',
+              label: 'GOG (PC)',
+              store: 'GOG',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 15, minutes: 10),
+              installSizeBytes: 1288490188, // ~1.2 GB
+              isPreferred: true,
+            ),
+            GameRelease(
+              id: 'celeste:steam',
+              label: 'Steam (PC)',
+              store: 'Steam',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 2, minutes: 40),
+              installSizeBytes: 1395864371, // ~1.3 GB
+            ),
+            GameRelease(
+              id: 'celeste:pico8',
+              label: 'PICO-8 Classic (Emulated)',
+              store: 'Fake-08',
+              platform: 'PICO-8',
+              status: GameStatus.emulated,
+              playtime: Duration(minutes: 50),
+              installSizeBytes: 4194304, // 4 MB
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'GOG',
+              playtime: Duration(hours: 15, minutes: 10),
+            ),
+            PlaytimeSource(
+              source: 'Steam',
+              playtime: Duration(hours: 2, minutes: 40),
+            ),
+            PlaytimeSource(source: 'Emulated', playtime: Duration(minutes: 50)),
+          ],
+          tags: const <String>[
+            'Platformer',
+            'Indie',
+            'Precision',
+            'Pixel art',
+            'Controller friendly',
+          ],
+          ageRating: 'PEGI 7',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 1)),
+              duration: const Duration(minutes: 45),
+              deviceName: 'Living room TV',
+            ),
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 4)),
+              duration: const Duration(hours: 1, minutes: 15),
+              deviceName: 'Den PC',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 22,
+            total: 32,
+            recentUnlocked: <String>[
+              'Thanks for Playing',
+              'Pointless Machines',
+              'Sever the Skyline',
+            ],
+          ),
+          saves: SaveSummary(
+            slotCount: 3,
+            lastSyncedAt: now.subtract(const Duration(days: 1)),
+            locationLabel: 'Local + Caskade sync',
+          ),
+        );
+      case 'chrono-trigger':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'chrono-trigger:mesen',
+              label: 'Super Nintendo (Mesen)',
+              store: 'Mesen',
+              platform: 'Super Nintendo',
+              status: GameStatus.emulated,
+              playtime: Duration(hours: 18, minutes: 20),
+              installSizeBytes: 4194304, // 4 MB
+              isPreferred: true,
+            ),
+            GameRelease(
+              id: 'chrono-trigger:steam',
+              label: 'PC Edition (Steam)',
+              store: 'Steam',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 5, minutes: 45),
+              installSizeBytes: 2040109465, // ~1.9 GB
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'Emulated',
+              playtime: Duration(hours: 18, minutes: 20),
+            ),
+            PlaytimeSource(
+              source: 'Steam',
+              playtime: Duration(hours: 5, minutes: 45),
+            ),
+          ],
+          tags: const <String>[
+            'RPG',
+            'JRPG',
+            'Time travel',
+            'Turn-based',
+            'Classic',
+          ],
+          ageRating: 'PEGI 12',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 14)),
+              duration: const Duration(hours: 1, minutes: 50),
+              deviceName: 'Living room TV',
+            ),
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 19)),
+              duration: const Duration(hours: 2, minutes: 25),
+              deviceName: 'Den PC',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 14,
+            total: 24,
+            recentUnlocked: <String>['Beyond Time', 'The Millennial Fair'],
+          ),
+          saves: SaveSummary(
+            slotCount: 4,
+            lastSyncedAt: now.subtract(const Duration(days: 14)),
+            locationLabel: 'Emulator SRAM + Caskade sync',
+          ),
+        );
+      case 'metroid-prime':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'metroid-prime:dolphin',
+              label: 'GameCube (Dolphin)',
+              store: 'Dolphin',
+              platform: 'GameCube',
+              status: GameStatus.emulated,
+              playtime: Duration(hours: 9, minutes: 20),
+              installSizeBytes: 1459978240, // ~1.4 GB
+              isPreferred: true,
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'Emulated',
+              playtime: Duration(hours: 9, minutes: 20),
+            ),
+          ],
+          tags: const <String>['Action', 'Adventure', 'Sci-fi', 'Exploration'],
+          ageRating: 'PEGI 12',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 3)),
+              duration: const Duration(hours: 1, minutes: 10),
+              deviceName: 'Living room TV',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 11,
+            total: 40,
+            recentUnlocked: <String>[
+              'Chozo Lore Seeker',
+              'Flaahgra Vanquished',
+            ],
+          ),
+          saves: SaveSummary(
+            slotCount: 2,
+            lastSyncedAt: now.subtract(const Duration(days: 3)),
+            locationLabel: 'Dolphin Memory Card + Caskade sync',
+          ),
+        );
+      case 'hollow-knight':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'hollow-knight:steam',
+              label: 'Steam (PC)',
+              store: 'Steam',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 61),
+              installSizeBytes: 8053063680, // ~7.5 GB
+              isPreferred: true,
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(source: 'Steam', playtime: Duration(hours: 57)),
+            PlaytimeSource(source: 'Local', playtime: Duration(hours: 4)),
+          ],
+          tags: const <String>[
+            'Metroidvania',
+            'Adventure',
+            'Atmospheric',
+            'Hand-drawn',
+          ],
+          ageRating: 'PEGI 7',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 6)),
+              duration: const Duration(hours: 1, minutes: 40),
+              deviceName: 'Den PC',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 51,
+            total: 63,
+            recentUnlocked: <String>['Pure Completion', 'Embrace the Void'],
+          ),
+          saves: SaveSummary(
+            slotCount: 4,
+            lastSyncedAt: now.subtract(const Duration(days: 6)),
+            locationLabel: 'Local + Steam Cloud',
+          ),
+        );
+      case 'disco-elysium':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'disco-elysium:gog',
+              label: 'The Final Cut (GOG)',
+              store: 'GOG',
+              platform: 'PC',
+              status: GameStatus.available,
+              playtime: Duration(hours: 4, minutes: 10),
+              installSizeBytes: 21474836480, // 20 GB
+              isPreferred: true,
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'GOG',
+              playtime: Duration(hours: 4, minutes: 10),
+            ),
+          ],
+          tags: const <String>['RPG', 'Narrative', 'Detective', 'Story rich'],
+          ageRating: 'PEGI 18',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 32)),
+              duration: const Duration(hours: 2, minutes: 5),
+              deviceName: 'Den PC',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 6,
+            total: 45,
+            recentUnlocked: <String>['The World’s Most Laughable Centrist'],
+          ),
+          saves: SaveSummary(
+            slotCount: 6,
+            lastSyncedAt: now.subtract(const Duration(days: 32)),
+            locationLabel: 'Caskade save archive',
+          ),
+        );
+      case 'outer-wilds':
+        return GameDetails(
+          gameId: game.id,
+          releases: const <GameRelease>[
+            GameRelease(
+              id: 'outer-wilds:epic',
+              label: 'Epic Games (PC)',
+              store: 'Epic',
+              platform: 'PC',
+              status: GameStatus.installed,
+              playtime: Duration(hours: 22, minutes: 50),
+              installSizeBytes: 8589934592, // 8.0 GB
+              isPreferred: true,
+            ),
+          ],
+          playtimeSources: const <PlaytimeSource>[
+            PlaytimeSource(
+              source: 'Epic',
+              playtime: Duration(hours: 22, minutes: 50),
+            ),
+          ],
+          tags: const <String>['Exploration', 'Mystery', 'Space', 'Time loop'],
+          ageRating: 'PEGI 7',
+          recentSessions: <RecentPlaySession>[
+            RecentPlaySession(
+              startedAt: now.subtract(const Duration(days: 9)),
+              duration: const Duration(minutes: 44),
+              deviceName: 'Living room TV',
+            ),
+          ],
+          achievements: const AchievementSummary(
+            unlocked: 19,
+            total: 31,
+            recentUnlocked: <String>['Beginner’s Luck', 'It Was Worth a Shot'],
+          ),
+          saves: SaveSummary(
+            slotCount: 1,
+            lastSyncedAt: now.subtract(const Duration(days: 9)),
+            locationLabel: 'Local + Caskade sync',
+          ),
+        );
+      default:
+        return GameDetails.fallbackFromSummary(game);
+    }
+  }
 }

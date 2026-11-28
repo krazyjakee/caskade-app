@@ -4,6 +4,7 @@ import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/game_detail.dart';
 import '../models/remote_command.dart';
 
 /// Exception thrown when a paired Caskade host explicitly refuses a remote
@@ -148,8 +149,19 @@ abstract class CompanionTransport {
   /// Ends the pairing with `instanceId` without deleting anything on either side.
   Future<void> forgetInstance(String instanceId);
 
-  /// Starts `gameId` on `instanceId` (`Purpose::Play` / `Purpose::Control`).
-  Future<PairedInstance> launchGame(String instanceId, String gameId);
+  /// Fetches full game details (releases, playtime sources, tags, age rating,
+  /// recent sessions, read-only saves & achievements) for `gameId` from
+  /// `instanceId` via `GetGameDetails`.
+  Future<GameDetails> getGameDetails(String instanceId, String gameId);
+
+  /// Starts `gameId` on `instanceId` (`Purpose::Play` / `Purpose::Control`),
+  /// optionally targeting a specific [releaseId] when a game has multiple
+  /// installs or releases.
+  Future<PairedInstance> launchGame(
+    String instanceId,
+    String gameId, {
+    String? releaseId,
+  });
 
   /// Stops the currently running game on `instanceId`.
   Future<PairedInstance> stopGame(String instanceId);

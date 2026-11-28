@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:caskade_app/app.dart';
 import 'package:caskade_app/models/device.dart';
+import 'package:caskade_app/screens/game_detail_screen.dart';
 import 'package:caskade_app/state/companion_controller.dart';
 import 'package:caskade_app/transport/companion_transport.dart';
 import 'package:caskade_app/transport/demo_companion_transport.dart';
@@ -19,9 +20,14 @@ class _ControllableTransport extends DemoCompanionTransport {
   int launchCalls = 0;
   int stopCalls = 0;
   String? lastLaunchedGameId;
+  String? lastLaunchedReleaseId;
 
-  Future<PairedInstance> resolveLaunch(String instanceId, String gameId) {
-    return super.launchGame(instanceId, gameId);
+  Future<PairedInstance> resolveLaunch(
+    String instanceId,
+    String gameId, {
+    String? releaseId,
+  }) {
+    return super.launchGame(instanceId, gameId, releaseId: releaseId);
   }
 
   Future<PairedInstance> resolveStop(String instanceId) {
@@ -29,15 +35,20 @@ class _ControllableTransport extends DemoCompanionTransport {
   }
 
   @override
-  Future<PairedInstance> launchGame(String instanceId, String gameId) {
+  Future<PairedInstance> launchGame(
+    String instanceId,
+    String gameId, {
+    String? releaseId,
+  }) {
     launchCalls += 1;
     lastLaunchedGameId = gameId;
+    lastLaunchedReleaseId = releaseId;
     final completer = pendingLaunchCompleter;
     if (completer != null) {
       pendingLaunchCompleter = null;
       return completer.future;
     }
-    return super.launchGame(instanceId, gameId);
+    return super.launchGame(instanceId, gameId, releaseId: releaseId);
   }
 
   @override
@@ -379,15 +390,15 @@ void main() {
           findsOneWidget,
         );
 
-        // Open game detail sheet and verify its Stop… button also confirms.
+        // Open game detail screen and verify its Stop… button also confirms.
         await tester.tap(
           find.descendant(of: hadesCard, matching: find.text('Hades II')),
         );
         await tester.pumpAndSettle();
 
-        // Both the card behind the sheet and the sheet itself have Stop…;
-        // the sheet's button is the last one in tree order.
-        await tester.tap(find.text('Stop…').last);
+        expect(find.byType(GameDetailScreen), findsOneWidget);
+
+        await tester.tap(find.text('Stop…'));
         await tester.pumpAndSettle();
 
         expect(find.text('Stop Hades II?'), findsOneWidget);
@@ -395,31 +406,30 @@ void main() {
         await tester.pumpAndSettle();
         expect(transport.stopCalls, 0);
 
-        // Confirm from the detail sheet while StopGame is in flight.
+        // Confirm from the detail screen while StopGame is in flight.
         final stopCompleter = Completer<PairedInstance>();
         transport.pendingStopCompleter = stopCompleter;
 
-        await tester.tap(find.text('Stop…').last);
+        await tester.tap(find.text('Stop…'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Stop'));
         await tester.pump();
 
         expect(transport.stopCalls, 1);
-        expect(
-          find.descendant(
-            of: hadesCard,
-            matching: find.byType(StoppingStatusBadge),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(of: hadesCard, matching: find.text('Stopping…')),
-          findsNWidgets(2),
-        );
+        expect(find.byType(StoppingStatusBadge), findsOneWidget);
+        expect(find.text('Stopping…'), findsNWidgets(2));
 
         stopCompleter.complete(
           await transport.resolveStop('demo-living-room-tv'),
         );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(StoppingStatusBadge), findsNothing);
+        expect(find.text('Running now'), findsNothing);
+        expect(find.text('Play on Living room TV'), findsOneWidget);
+
+        // Return to Library and confirm the card reflects the stopped state.
+        await tester.pageBack();
         await tester.pumpAndSettle();
 
         expect(
