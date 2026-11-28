@@ -16,6 +16,7 @@ class AppearanceSettings {
     this.customAccent,
     this.density = CaskadeDensity.comfortable,
     this.reduceEffects = false,
+    this.locale,
   });
 
   final CaskadeThemePreset preset;
@@ -23,15 +24,22 @@ class AppearanceSettings {
   final CaskadeDensity density;
   final bool reduceEffects;
 
+  /// Explicit in-app language override (`Locale('en')` or `Locale('sv')`), or
+  /// `null` to follow the operating system locale.
+  final Locale? locale;
+
   bool get isCompact => density == CaskadeDensity.compact;
 
-  /// Sentinel-backed copy helper supporting explicit `clearCustomAccent: true`.
+  /// Sentinel-backed copy helper supporting explicit `clearCustomAccent: true`
+  /// and `clearLocale: true`.
   AppearanceSettings copyWith({
     CaskadeThemePreset? preset,
     Color? customAccent,
     bool clearCustomAccent = false,
     CaskadeDensity? density,
     bool? reduceEffects,
+    Locale? locale,
+    bool clearLocale = false,
   }) {
     return AppearanceSettings(
       preset: preset ?? this.preset,
@@ -40,6 +48,7 @@ class AppearanceSettings {
           : (customAccent ?? this.customAccent),
       density: density ?? this.density,
       reduceEffects: reduceEffects ?? this.reduceEffects,
+      locale: clearLocale ? null : (locale ?? this.locale),
     );
   }
 
@@ -50,6 +59,7 @@ class AppearanceSettings {
       'customAccent': customAccent?.toARGB32(),
       'density': density.name,
       'reduceEffects': reduceEffects,
+      'locale': locale?.languageCode,
     };
   }
 
@@ -69,11 +79,18 @@ class AppearanceSettings {
       orElse: () => CaskadeDensity.comfortable,
     );
     final reduceEffects = json['reduceEffects'] == true;
+    final rawLocale = json['locale'];
+    final locale = switch (rawLocale) {
+      'en' => const Locale('en'),
+      'sv' => const Locale('sv'),
+      _ => null,
+    };
     return AppearanceSettings(
       preset: preset,
       customAccent: customAccent,
       density: density,
       reduceEffects: reduceEffects,
+      locale: locale,
     );
   }
 
@@ -84,11 +101,13 @@ class AppearanceSettings {
             preset == other.preset &&
             customAccent == other.customAccent &&
             density == other.density &&
-            reduceEffects == other.reduceEffects);
+            reduceEffects == other.reduceEffects &&
+            locale == other.locale);
   }
 
   @override
-  int get hashCode => Object.hash(preset, customAccent, density, reduceEffects);
+  int get hashCode =>
+      Object.hash(preset, customAccent, density, reduceEffects, locale);
 }
 
 /// Manages active Caskade theme preset, custom accent colour, interface
@@ -113,6 +132,7 @@ class AppearanceController extends ChangeNotifier {
   CaskadeDensity get density => _settings.density;
   bool get isCompact => _settings.isCompact;
   bool get reduceEffects => _settings.reduceEffects;
+  Locale? get locale => _settings.locale;
 
   /// Active theme palette resolved with contrast-checked accent and toggles.
   CaskadePalette get palette => _palette;
@@ -157,6 +177,22 @@ class AppearanceController extends ChangeNotifier {
   void setReduceEffects(bool reduceEffects) {
     if (_settings.reduceEffects == reduceEffects) return;
     _update(_settings.copyWith(reduceEffects: reduceEffects));
+  }
+
+  /// Updates the in-app display language (`Locale('en')`, `Locale('sv')`, or
+  /// `null` to follow the operating system locale).
+  void setLocale(Locale? locale) {
+    final normalized = switch (locale?.languageCode) {
+      'en' => const Locale('en'),
+      'sv' => const Locale('sv'),
+      _ => null,
+    };
+    if (_settings.locale == normalized) return;
+    if (normalized == null) {
+      _update(_settings.copyWith(clearLocale: true));
+    } else {
+      _update(_settings.copyWith(locale: normalized));
+    }
   }
 
   void resetToDefaults() {

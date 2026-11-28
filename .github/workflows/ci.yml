@@ -24,7 +24,9 @@ jobs:
         with:
           toolchain: "1.100.0"
       - run: python3 scripts/check-release-metadata.py
+      - run: python3 scripts/check-l10n.py
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - name: Build host Rust bridge shared library for FFI tests

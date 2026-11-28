@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../state/appearance_controller.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
@@ -46,10 +47,12 @@ class AppearanceSheet extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
+        final l10n = l10nOf(context);
         final activePresetPalette = CaskadePalette.forPreset(controller.preset);
         final accentResult = controller.accentResult;
-        final contrastText =
-            '${controller.activeAccentMinContrast.toStringAsFixed(1)}:1 contrast';
+        final contrastText = l10n.appearanceAccentContrastBadge(
+          controller.activeAccentMinContrast.toStringAsFixed(1),
+        );
 
         return SafeArea(
           top: false,
@@ -76,7 +79,7 @@ class AppearanceSheet extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Appearance',
+                            l10n.appearanceTitle,
                             style: TextStyle(
                               fontFamily: CaskadeTokens.fontDisplay,
                               color: palette.fg,
@@ -86,7 +89,7 @@ class AppearanceSheet extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Close',
+                          tooltip: l10n.actionClose,
                           onPressed: () => Navigator.of(context).pop(),
                           icon: Icon(
                             Icons.close_rounded,
@@ -103,7 +106,7 @@ class AppearanceSheet extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                       children: [
                         Text(
-                          'Theme',
+                          l10n.appearanceThemeHeading,
                           style: TextStyle(
                             fontFamily: CaskadeTokens.fontDisplay,
                             color: palette.fg,
@@ -113,7 +116,7 @@ class AppearanceSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Built-in Caskade palettes matched to the desktop app.',
+                          l10n.appearanceThemeSubtitle,
                           style: TextStyle(
                             color: palette.fgMuted,
                             fontSize: 12,
@@ -150,7 +153,7 @@ class AppearanceSheet extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Accent colour',
+                                l10n.appearanceAccentHeading,
                                 style: TextStyle(
                                   fontFamily: CaskadeTokens.fontDisplay,
                                   color: palette.fg,
@@ -164,7 +167,7 @@ class AppearanceSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Accents keep at least 3:1 contrast against surfaces.',
+                          l10n.appearanceAccentSubtitle,
                           style: TextStyle(
                             color: palette.fgMuted,
                             fontSize: 12,
@@ -200,7 +203,9 @@ class AppearanceSheet extends StatelessWidget {
                             accentResult.wasAdjusted) ...[
                           const SizedBox(height: 10),
                           Text(
-                            'Adjusted slightly to maintain >= 3:1 readability on ${controller.preset.label}.',
+                            l10n.appearanceAccentAdjustedNote(
+                              controller.preset.label,
+                            ),
                             style: TextStyle(
                               color: palette.fgMuted,
                               fontSize: 12,
@@ -209,7 +214,7 @@ class AppearanceSheet extends StatelessWidget {
                         ],
                         const SizedBox(height: 22),
                         Text(
-                          'Layout & effects',
+                          l10n.appearanceLayoutEffectsHeading,
                           style: TextStyle(
                             fontFamily: CaskadeTokens.fontDisplay,
                             color: palette.fg,
@@ -228,7 +233,7 @@ class AppearanceSheet extends StatelessWidget {
                               SwitchListTile.adaptive(
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
-                                  'Compact density',
+                                  l10n.appearanceCompactDensityTitle,
                                   style: TextStyle(
                                     color: palette.fg,
                                     fontSize: 15,
@@ -236,7 +241,7 @@ class AppearanceSheet extends StatelessWidget {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  'Tighter spacing and card padding to show more at once',
+                                  l10n.appearanceCompactDensitySubtitle,
                                   style: TextStyle(
                                     color: palette.fgMuted,
                                     fontSize: 12,
@@ -249,7 +254,7 @@ class AppearanceSheet extends StatelessWidget {
                               SwitchListTile.adaptive(
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
-                                  'Reduced effects',
+                                  l10n.appearanceReducedEffectsTitle,
                                   style: TextStyle(
                                     color: palette.fg,
                                     fontSize: 15,
@@ -257,7 +262,7 @@ class AppearanceSheet extends StatelessWidget {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  'Turns off backdrop grid, glow washes, and HUD corner frames',
+                                  l10n.appearanceReducedEffectsSubtitle,
                                   style: TextStyle(
                                     color: palette.fgMuted,
                                     fontSize: 12,
@@ -269,11 +274,56 @@ class AppearanceSheet extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 22),
+                        Text(
+                          l10n.appearanceLanguageHeading,
+                          style: TextStyle(
+                            fontFamily: CaskadeTokens.fontDisplay,
+                            color: palette.fg,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.appearanceLanguageSubtitle,
+                          style: TextStyle(
+                            color: palette.fgMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: Text(l10n.appearanceLanguageSystemDefault),
+                              selected: controller.locale == null,
+                              showCheckmark: false,
+                              onSelected: (_) => controller.setLocale(null),
+                            ),
+                            ChoiceChip(
+                              label: Text(l10n.appearanceLanguageEnglishUk),
+                              selected: controller.locale?.languageCode == 'en',
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  controller.setLocale(const Locale('en')),
+                            ),
+                            ChoiceChip(
+                              label: Text(l10n.appearanceLanguageSwedish),
+                              selected: controller.locale?.languageCode == 'sv',
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  controller.setLocale(const Locale('sv')),
+                            ),
+                          ],
+                        ),
                         if (demoModeListenable != null &&
                             onDemoModeChanged != null) ...[
                           const SizedBox(height: 22),
                           Text(
-                            'Preview',
+                            l10n.appearancePreviewHeading,
                             style: TextStyle(
                               fontFamily: CaskadeTokens.fontDisplay,
                               color: palette.fg,
@@ -293,7 +343,7 @@ class AppearanceSheet extends StatelessWidget {
                                 return SwitchListTile.adaptive(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(
-                                    'Demo preview mode',
+                                    l10n.appearanceDemoModeTitle,
                                     style: TextStyle(
                                       color: palette.fg,
                                       fontSize: 15,
@@ -301,7 +351,7 @@ class AppearanceSheet extends StatelessWidget {
                                     ),
                                   ),
                                   subtitle: Text(
-                                    'Use sample household devices instead of live connections',
+                                    l10n.appearanceDemoModeSubtitle,
                                     style: TextStyle(
                                       color: palette.fgMuted,
                                       fontSize: 12,
@@ -341,6 +391,7 @@ class _ThemePresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activePalette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final preview = CaskadePalette.forPreset(preset);
     final borderColor = selected
         ? (activePalette.isDark
@@ -351,7 +402,7 @@ class _ThemePresetCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${preset.label} theme',
+      label: l10n.appearanceThemeSemantics(preset.label),
       child: Material(
         color: activePalette.surfaceRaised,
         shape: RoundedRectangleBorder(
@@ -465,7 +516,9 @@ class _ThemePresetCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      preset.isLight ? 'Light' : 'Dark',
+                      preset.isLight
+                          ? l10n.appearanceToneLight
+                          : l10n.appearanceToneDark,
                       style: CaskadeTheme.monoBadgeStyle.copyWith(
                         fontSize: 10,
                         color: activePalette.fgSubtle,
@@ -475,7 +528,7 @@ class _ThemePresetCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  preset.description,
+                  preset.localizedDescription(l10n),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -507,8 +560,9 @@ class _ThemeDefaultAccentChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return ChoiceChip(
-      label: const Text('Theme default'),
+      label: Text(l10n.appearanceAccentThemeDefault),
       selected: selected,
       showCheckmark: false,
       avatar: Container(
@@ -541,14 +595,16 @@ class _AccentSwatchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
+    final swatchLabel = swatch.localizedLabel(l10n);
     final checkColor = accessibleForegroundFor(resolvedColor);
 
     return Tooltip(
-      message: swatch.label,
+      message: swatchLabel,
       child: Semantics(
         button: true,
         selected: selected,
-        label: '${swatch.label} accent colour',
+        label: l10n.appearanceAccentSwatchSemantics(swatchLabel),
         child: InkWell(
           onTap: onTap,
           customBorder: const CircleBorder(),

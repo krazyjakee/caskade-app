@@ -1,0 +1,1751 @@
+{
+  "@@locale": "en",
+  "appTitle": "Caskade",
+  "@appTitle": {
+    "description": "Application display name shown in the main app bar on Home and OS task switcher."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation and rail label for the Home / Now Playing tab."
+  },
+  "navLibrary": "Library",
+  "@navLibrary": {
+    "description": "Bottom navigation, rail, and app bar title for the Library tab."
+  },
+  "navRemote": "Remote",
+  "@navRemote": {
+    "description": "Bottom navigation, rail, and app bar title for the Remote controller tab."
+  },
+  "navDevices": "Devices",
+  "@navDevices": {
+    "description": "Bottom navigation, rail, and app bar title for the Devices tab."
+  },
+  "actionAppearance": "Appearance…",
+  "@actionAppearance": {
+    "description": "Tooltip on the app bar button that opens the Appearance customisation sheet."
+  },
+  "tooltipDismissNotice": "Dismiss notice",
+  "@tooltipDismissNotice": {
+    "description": "Tooltip on the close button for inline error and status notice banners."
+  },
+  "actionCancel": "Cancel",
+  "@actionCancel": {
+    "description": "Standard cancel button label in dialogs, sheets, and wake-in-progress controls."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Tooltip and button label to close a dialog or modal sheet."
+  },
+  "actionClear": "Clear",
+  "@actionClear": {
+    "description": "Button label to clear the text input in the keyboard entry sheet."
+  },
+  "actionSend": "Send",
+  "@actionSend": {
+    "description": "Button label to submit text from the keyboard entry sheet to the connected Caskade host."
+  },
+  "actionTryAgain": "Try again",
+  "@actionTryAgain": {
+    "description": "Button label to retry loading legal notices or requesting camera permission."
+  },
+  "actionPlay": "Play",
+  "@actionPlay": {
+    "description": "Primary verb to launch a game immediately."
+  },
+  "actionStop": "Stop",
+  "@actionStop": {
+    "description": "Confirmation button verb to stop a running game."
+  },
+  "actionStopConfirm": "Stop…",
+  "@actionStopConfirm": {
+    "description": "Button label with ellipsis because it opens the stop-game confirmation dialog."
+  },
+  "actionSyncNow": "Sync now",
+  "@actionSyncNow": {
+    "description": "Button label to trigger an immediate library sync with the paired host."
+  },
+  "actionWake": "Wake",
+  "@actionWake": {
+    "description": "Button label to send a Wake-on-LAN packet to an offline paired computer."
+  },
+  "actionPair": "Pair",
+  "@actionPair": {
+    "description": "Confirmation button label to pair with a Caskade computer."
+  },
+  "actionPairPrompt": "Pair…",
+  "@actionPairPrompt": {
+    "description": "Button label with ellipsis that starts the 6-digit code pairing sheet for a nearby device."
+  },
+  "actionForget": "Forget",
+  "@actionForget": {
+    "description": "Confirmation button verb ending a device pairing without deleting anything."
+  },
+  "actionForgetPrompt": "Forget…",
+  "@actionForgetPrompt": {
+    "description": "Button label with ellipsis that opens the Forget device confirmation dialog."
+  },
+  "actionOpenSettings": "Open settings",
+  "@actionOpenSettings": {
+    "description": "Button label to open OS system settings when camera permission is permanently denied."
+  },
+  "tooltipClearSearch": "Clear search",
+  "@tooltipClearSearch": {
+    "description": "Tooltip on the clear icon inside search input fields."
+  },
+  "tooltipAddToFavourites": "Add to favourites",
+  "@tooltipAddToFavourites": {
+    "description": "Tooltip on the star icon when the game is not yet marked as a favourite."
+  },
+  "tooltipRemoveFromFavourites": "Remove from favourites",
+  "@tooltipRemoveFromFavourites": {
+    "description": "Tooltip on the star icon when the game is already marked as a favourite."
+  },
+  "fallbackYourComputer": "your computer",
+  "@fallbackYourComputer": {
+    "description": "Fallback noun phrase used when no active paired computer name is available."
+  },
+  "gameStatusInstalled": "Installed",
+  "@gameStatusInstalled": {
+    "description": "Game status badge label indicating the game is installed locally on the host."
+  },
+  "gameStatusAvailable": "Ready to Install",
+  "@gameStatusAvailable": {
+    "description": "Game status badge label indicating the game is owned and ready to install."
+  },
+  "gameStatusEmulated": "Emulated",
+  "@gameStatusEmulated": {
+    "description": "Game status badge label indicating the game runs through an emulator."
+  },
+  "gameStatusMissing": "Missing",
+  "@gameStatusMissing": {
+    "description": "Game status badge label indicating the game's files are missing on the host."
+  },
+  "libraryFilterAll": "All Games",
+  "@libraryFilterAll": {
+    "description": "Title Case Library filter chip showing every game in the library."
+  },
+  "libraryFilterInstalled": "Installed",
+  "@libraryFilterInstalled": {
+    "description": "Title Case Library filter chip showing installed games."
+  },
+  "libraryFilterRecentlyPlayed": "Recently Played",
+  "@libraryFilterRecentlyPlayed": {
+    "description": "Title Case Library filter chip showing games that have been played."
+  },
+  "libraryFilterEmulated": "Emulated",
+  "@libraryFilterEmulated": {
+    "description": "Title Case Library filter chip showing emulated games."
+  },
+  "libraryFilterFavourites": "Favourites",
+  "@libraryFilterFavourites": {
+    "description": "Title Case Library filter chip showing favourite games."
+  },
+  "librarySortRecentlyPlayed": "Recently played",
+  "@librarySortRecentlyPlayed": {
+    "description": "Sort option ordering games by most recently played first."
+  },
+  "librarySortTitle": "Title",
+  "@librarySortTitle": {
+    "description": "Sort option ordering games alphabetically by title."
+  },
+  "librarySortPlaytime": "Playtime",
+  "@librarySortPlaytime": {
+    "description": "Sort option ordering games by longest playtime first."
+  },
+  "linkQualityLan": "LAN",
+  "@linkQualityLan": {
+    "description": "Connection status badge for a local-network LAN connection."
+  },
+  "linkQualityDirect": "Direct",
+  "@linkQualityDirect": {
+    "description": "Connection status badge for a direct peer-to-peer connection."
+  },
+  "linkQualityRelay": "Relay",
+  "@linkQualityRelay": {
+    "description": "Connection status badge for an end-to-end encrypted relay connection."
+  },
+  "linkQualityReconnecting": "Reconnecting",
+  "@linkQualityReconnecting": {
+    "description": "Connection status badge shown while restoring a connection to a paired host."
+  },
+  "linkQualityOffline": "Offline",
+  "@linkQualityOffline": {
+    "description": "Connection status badge indicating the paired host is unreachable."
+  },
+  "deviceKindDesktop": "Desktop",
+  "@deviceKindDesktop": {
+    "description": "Device form-factor label for a desktop computer."
+  },
+  "deviceKindLaptop": "Laptop",
+  "@deviceKindLaptop": {
+    "description": "Device form-factor label for a laptop computer."
+  },
+  "deviceKindHandheld": "Handheld",
+  "@deviceKindHandheld": {
+    "description": "Device form-factor label for a handheld gaming PC."
+  },
+  "deviceKindTv": "TV",
+  "@deviceKindTv": {
+    "description": "Device form-factor label for a living-room TV PC or console."
+  },
+  "statusStarting": "Starting…",
+  "@statusStarting": {
+    "description": "Status badge and button label while a remote game launch is in progress."
+  },
+  "statusStopping": "Stopping…",
+  "@statusStopping": {
+    "description": "Status badge and button label while stopping a running game is in progress."
+  },
+  "statusRunningNow": "Running now",
+  "@statusRunningNow": {
+    "description": "Status badge indicating a game is currently running on the active host."
+  },
+  "statusWaking": "Waking…",
+  "@statusWaking": {
+    "description": "Status badge shown immediately after sending a Wake-on-LAN packet."
+  },
+  "statusWakingElapsed": "Waking… {seconds}s",
+  "@statusWakingElapsed": {
+    "description": "Status badge showing elapsed seconds while waiting for a host to wake over LAN.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "padActionUp": "Up",
+  "@padActionUp": {
+    "description": "Display label for the D-pad Up action in remote status feedback."
+  },
+  "padActionDown": "Down",
+  "@padActionDown": {
+    "description": "Display label for the D-pad Down action in remote status feedback."
+  },
+  "padActionLeft": "Left",
+  "@padActionLeft": {
+    "description": "Display label for the D-pad Left action in remote status feedback."
+  },
+  "padActionRight": "Right",
+  "@padActionRight": {
+    "description": "Display label for the D-pad Right action in remote status feedback."
+  },
+  "padActionConfirm": "Select (A)",
+  "@padActionConfirm": {
+    "description": "Display label for the A button confirm action in remote status feedback."
+  },
+  "padActionBack": "Back (B)",
+  "@padActionBack": {
+    "description": "Display label for the B button back action in remote status feedback."
+  },
+  "padActionQuickLook": "Quick look (X)",
+  "@padActionQuickLook": {
+    "description": "Display label for the X button quick look action in remote status feedback."
+  },
+  "padActionSearch": "Search (Y)",
+  "@padActionSearch": {
+    "description": "Display label for the Y button search action in remote status feedback."
+  },
+  "padActionMenu": "Menu (Start)",
+  "@padActionMenu": {
+    "description": "Display label for the Start / Menu action in remote status feedback."
+  },
+  "padActionView": "View (Select)",
+  "@padActionView": {
+    "description": "Display label for the Select / View action in remote status feedback."
+  },
+  "padActionTabPrev": "Previous tab (LB)",
+  "@padActionTabPrev": {
+    "description": "Display label for the LB previous-tab action in remote status feedback."
+  },
+  "padActionTabNext": "Next tab (RB)",
+  "@padActionTabNext": {
+    "description": "Display label for the RB next-tab action in remote status feedback."
+  },
+  "padActionPagePrev": "Page up (LT)",
+  "@padActionPagePrev": {
+    "description": "Display label for the LT page-up action in remote status feedback."
+  },
+  "padActionPageNext": "Page down (RT)",
+  "@padActionPageNext": {
+    "description": "Display label for the RT page-down action in remote status feedback."
+  },
+  "padActionGuide": "Guide",
+  "@padActionGuide": {
+    "description": "Display label for the Guide button action that brings Caskade back over a game."
+  },
+  "remoteViewHome": "Home",
+  "@remoteViewHome": {
+    "description": "Quick-jump chip label on Remote for opening the Home view on desktop Caskade."
+  },
+  "remoteViewLibrary": "Library",
+  "@remoteViewLibrary": {
+    "description": "Quick-jump chip label on Remote for opening the Library view on desktop Caskade."
+  },
+  "remoteViewCollections": "Collections",
+  "@remoteViewCollections": {
+    "description": "Quick-jump chip label on Remote for opening the Collections view on desktop Caskade."
+  },
+  "remoteViewStore": "Store",
+  "@remoteViewStore": {
+    "description": "Quick-jump chip label on Remote for opening the Store view on desktop Caskade."
+  },
+  "remoteViewSettings": "Settings",
+  "@remoteViewSettings": {
+    "description": "Quick-jump chip label on Remote for opening the Settings view on desktop Caskade."
+  },
+  "playtimeNeverPlayed": "Never played",
+  "@playtimeNeverPlayed": {
+    "description": "Formatted playtime string shown when a game has zero recorded playtime."
+  },
+  "playtimeUnderOneMinute": "< 1 min",
+  "@playtimeUnderOneMinute": {
+    "description": "Formatted playtime string for a session shorter than one minute."
+  },
+  "playtimeMinutes": "{minutes} min",
+  "@playtimeMinutes": {
+    "description": "Formatted playtime in minutes when total duration is under one hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "playtimeHours": "{hours}h",
+  "@playtimeHours": {
+    "description": "Formatted playtime in whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "playtimeHoursMinutes": "{hours}h {minutes}m",
+  "@playtimeHoursMinutes": {
+    "description": "Formatted playtime in hours and minutes for durations under ten hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      },
+      "minutes": {
+        "type": "int",
+        "example": "25"
+      }
+    }
+  },
+  "playtimeZeroShort": "0m",
+  "@playtimeZeroShort": {
+    "description": "Compact zero playtime label used in per-source playtime breakdown rows."
+  },
+  "homeInstanceControlsHeading": "Instance controls",
+  "@homeInstanceControlsHeading": {
+    "description": "Section heading for the active Caskade instance controls panel on Home."
+  },
+  "homeConsoleModeTitle": "Console mode",
+  "@homeConsoleModeTitle": {
+    "description": "Toggle label for switching the connected Caskade host between console mode and desktop mode."
+  },
+  "homeConsoleModeActiveSubtitle": "Fullscreen pad layout active on {instanceName}",
+  "@homeConsoleModeActiveSubtitle": {
+    "description": "Subtitle under Console mode toggle when console mode is enabled.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "homeConsoleModeDesktopSubtitle": "Desktop window layout active on {instanceName}",
+  "@homeConsoleModeDesktopSubtitle": {
+    "description": "Subtitle under Console mode toggle when desktop window mode is active.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "homeActiveSessionControlsTitle": "Active session controls",
+  "@homeActiveSessionControlsTitle": {
+    "description": "Toggle label for enabling ongoing notification or Live Activity session controls."
+  },
+  "homeActiveSessionPermissionDenied": "Notifications are turned off in system settings",
+  "@homeActiveSessionPermissionDenied": {
+    "description": "Warning subtitle shown when active session controls are enabled but OS notification permission is denied."
+  },
+  "homeActiveSessionSubtitle": "Show ongoing notification or Live Activity while a game is running",
+  "@homeActiveSessionSubtitle": {
+    "description": "Description subtitle explaining what Active session controls do."
+  },
+  "homeOpenRemote": "Open remote",
+  "@homeOpenRemote": {
+    "description": "Button label on Home to jump directly to the Remote tab."
+  },
+  "homeRecentlyPlayedShelf": "Recently Played",
+  "@homeRecentlyPlayedShelf": {
+    "description": "Title Case shelf heading on Home showing recently played games."
+  },
+  "homeDemoBadge": "Demo",
+  "@homeDemoBadge": {
+    "description": "Compact badge next to the instance name when running in offline demo preview mode."
+  },
+  "homeSignedInSubtitle": "{osLabel} · Signed in as {account}",
+  "@homeSignedInSubtitle": {
+    "description": "Subtitle beneath the connected instance name showing its operating system and active Caskade account.",
+    "placeholders": {
+      "osLabel": {
+        "type": "String",
+        "example": "Linux"
+      },
+      "account": {
+        "type": "String",
+        "example": "Alex"
+      }
+    }
+  },
+  "homeWaitingForLan": "Waiting for {instanceName} to respond on LAN…",
+  "@homeWaitingForLan": {
+    "description": "Progress text shown while waiting for a waking device to respond on the local network.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "homeOfflineWakeHint": "{instanceName} is offline. Send a Wake-on-LAN packet over your local network.",
+  "@homeOfflineWakeHint": {
+    "description": "Hint text shown when the active paired device is offline and supports Wake-on-LAN.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "homeEyebrowStarting": "STARTING",
+  "@homeEyebrowStarting": {
+    "description": "Uppercase HUD eyebrow label on the Home hero card while a game is starting."
+  },
+  "homeEyebrowStopping": "STOPPING",
+  "@homeEyebrowStopping": {
+    "description": "Uppercase HUD eyebrow label on the Home hero card while a game is stopping."
+  },
+  "homeEyebrowNowPlaying": "NOW PLAYING",
+  "@homeEyebrowNowPlaying": {
+    "description": "Uppercase HUD eyebrow label on the Home hero card when a game is running."
+  },
+  "homeEyebrowContinuePlaying": "CONTINUE PLAYING",
+  "@homeEyebrowContinuePlaying": {
+    "description": "Uppercase HUD eyebrow label on the Home hero card when offering the most recent game to resume."
+  },
+  "homeControlOnTv": "Control on TV",
+  "@homeControlOnTv": {
+    "description": "Primary hero button label when a game is running to open the Remote controller."
+  },
+  "homePlayOnInstance": "Play on {instanceName}",
+  "@homePlayOnInstance": {
+    "description": "Primary Play button label naming the connected Caskade host.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "homeEmptyTitle": "Pair with your Caskade PC",
+  "@homeEmptyTitle": {
+    "description": "Empty-state headline on Home when no Caskade devices are paired yet."
+  },
+  "homeEmptyBody": "Connect directly over your home network to browse your library, launch games, and drive console mode from your phone.",
+  "@homeEmptyBody": {
+    "description": "Empty-state explanation on Home when no Caskade devices are paired yet."
+  },
+  "homePairDeviceButton": "Pair a device",
+  "@homePairDeviceButton": {
+    "description": "Primary empty-state CTA button on Home taking the user to the Devices tab."
+  },
+  "librarySearchHint": "Search games, platforms, or genres",
+  "@librarySearchHint": {
+    "description": "Placeholder text in the Library search bar."
+  },
+  "librarySortTooltip": "Sort library",
+  "@librarySortTooltip": {
+    "description": "Tooltip on the Library sort menu button."
+  },
+  "librarySyncingLabel": "Syncing library…",
+  "@librarySyncingLabel": {
+    "description": "Status text shown while a background library sync is running."
+  },
+  "librarySyncingProgress": "Syncing library… {synced} / {total}",
+  "@librarySyncingProgress": {
+    "description": "Status text showing incremental progress while syncing a large library.",
+    "placeholders": {
+      "synced": {
+        "type": "String",
+        "example": "200"
+      },
+      "total": {
+        "type": "String",
+        "example": "1,250"
+      }
+    }
+  },
+  "libraryOfflineSnapshot": "Offline snapshot",
+  "@libraryOfflineSnapshot": {
+    "description": "Status strip label shown when browsing the cached local library snapshot offline."
+  },
+  "libraryCachedSingle": "1 cached",
+  "@libraryCachedSingle": {
+    "description": "Compact badge text when exactly one game is in the local cache."
+  },
+  "libraryCachedCount": "{count} cached",
+  "@libraryCachedCount": {
+    "description": "Compact badge text showing the total number of cached games.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "420"
+      }
+    }
+  },
+  "libraryCachedFilteredCount": "{visible} / {cached} cached",
+  "@libraryCachedFilteredCount": {
+    "description": "Compact badge text showing visible matches out of total cached games.",
+    "placeholders": {
+      "visible": {
+        "type": "String",
+        "example": "12"
+      },
+      "cached": {
+        "type": "String",
+        "example": "420"
+      }
+    }
+  },
+  "libraryNoMatchingGames": "No games match that filter.",
+  "@libraryNoMatchingGames": {
+    "description": "Empty-state message shown when the current Library search or filter returns zero games."
+  },
+  "libraryQuickLookHeader": "QUICK LOOK",
+  "@libraryQuickLookHeader": {
+    "description": "Uppercase HUD header above the tablet inline Quick Look side panel."
+  },
+  "libraryQuickLookOpenFullPageTooltip": "Open full page",
+  "@libraryQuickLookOpenFullPageTooltip": {
+    "description": "Tooltip on the expand button in the Quick Look side panel header."
+  },
+  "libraryQuickLookCloseTooltip": "Close quick look",
+  "@libraryQuickLookCloseTooltip": {
+    "description": "Tooltip on the close button in the Quick Look side panel header."
+  },
+  "libraryQuickLookTitle": "Quick look",
+  "@libraryQuickLookTitle": {
+    "description": "Empty-state heading inside the tablet Quick Look panel before a game is selected."
+  },
+  "libraryQuickLookEmptyBody": "Select a game to inspect details, releases, and playtime.",
+  "@libraryQuickLookEmptyBody": {
+    "description": "Empty-state instruction inside the tablet Quick Look panel before a game is selected."
+  },
+  "gameDetailTitleFallback": "Game details",
+  "@gameDetailTitleFallback": {
+    "description": "Fallback app bar title on the game detail screen if the game summary is not loaded."
+  },
+  "gameDetailUnavailable": "Game details are unavailable.",
+  "@gameDetailUnavailable": {
+    "description": "Message shown when the requested game cannot be found in cache or on the host."
+  },
+  "gameDetailLaunchTarget": "Launch target: {releaseLabel}",
+  "@gameDetailLaunchTarget": {
+    "description": "Caption below Play showing which release will be launched when multiple releases exist.",
+    "placeholders": {
+      "releaseLabel": {
+        "type": "String",
+        "example": "Steam (PC)"
+      }
+    }
+  },
+  "gameDetailOfflineFallback": "{instanceName} is offline. Showing cached summary details.",
+  "@gameDetailOfflineFallback": {
+    "description": "Notice banner on Game Detail when the paired instance is offline and only cached summary info is shown.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "gameDetailCachedFallback": "Showing cached summary details.",
+  "@gameDetailCachedFallback": {
+    "description": "Notice banner on Game Detail when full host details are unavailable and cached summary info is shown."
+  },
+  "gameDetailReleasesHeading": "RELEASES",
+  "@gameDetailReleasesHeading": {
+    "description": "Uppercase HUD section heading when a game has multiple selectable releases."
+  },
+  "gameDetailInstallLaunchHeading": "INSTALL & LAUNCH",
+  "@gameDetailInstallLaunchHeading": {
+    "description": "Uppercase HUD section heading when a game has a single install or release entry."
+  },
+  "gameDetailReleasesCount": "{count} entries",
+  "@gameDetailReleasesCount": {
+    "description": "Compact badge showing how many release entries a game has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gameDetailChooseReleasePrompt": "Choose which release to launch on {instanceName}.",
+  "@gameDetailChooseReleasePrompt": {
+    "description": "Instruction above the release picker radio list on the Game Detail page.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "gameDetailPreferredBadge": "Preferred",
+  "@gameDetailPreferredBadge": {
+    "description": "Badge marking the user's preferred release for launching a game."
+  },
+  "gameDetailAboutHeading": "ABOUT",
+  "@gameDetailAboutHeading": {
+    "description": "Uppercase HUD section heading for a game's synopsis and tags."
+  },
+  "gameDetailPlaytimeHeading": "PLAYTIME",
+  "@gameDetailPlaytimeHeading": {
+    "description": "Uppercase HUD section heading for a game's playtime breakdown."
+  },
+  "gameDetailNoPlaytimeYet": "No playtime recorded yet.",
+  "@gameDetailNoPlaytimeYet": {
+    "description": "Empty-state text inside the Playtime panel when a game has zero recorded playtime."
+  },
+  "gameDetailTotalPlaytime": "Total recorded playtime: {duration}.",
+  "@gameDetailTotalPlaytime": {
+    "description": "Fallback playtime sentence when per-source breakdown is unavailable.",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "4h 15m"
+      }
+    }
+  },
+  "gameDetailRecentSessionsHeading": "Recent sessions",
+  "@gameDetailRecentSessionsHeading": {
+    "description": "Sub-heading above the list of recent play sessions on Game Detail."
+  },
+  "gameDetailSavesAchievementsHeading": "SAVES & ACHIEVEMENTS",
+  "@gameDetailSavesAchievementsHeading": {
+    "description": "Uppercase HUD section heading for the read-only saves and achievements panel."
+  },
+  "gameDetailReadOnlyBadge": "Read-only",
+  "@gameDetailReadOnlyBadge": {
+    "description": "Badge indicating that saves and achievements are read-only in the companion app."
+  },
+  "gameDetailSavesHeading": "Saves",
+  "@gameDetailSavesHeading": {
+    "description": "Sub-section heading for game save sync status."
+  },
+  "gameDetailSavesOfflinePrompt": "Connect to your Caskade PC to view save sync status.",
+  "@gameDetailSavesOfflinePrompt": {
+    "description": "Empty-state text shown for Saves when offline and no save summary is cached."
+  },
+  "gameDetailSavesEmpty": "No save sync metadata cached for this game.",
+  "@gameDetailSavesEmpty": {
+    "description": "Empty-state text shown for Saves when the host has no save sync metadata for this game."
+  },
+  "gameDetailSaveSlotCount": "{count, plural, =1{1 save slot} other{{count} save slots}}",
+  "@gameDetailSaveSlotCount": {
+    "description": "Pluralised badge showing how many save slots are tracked for a game.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gameDetailSyncedRelative": "Synced {relativeTime}",
+  "@gameDetailSyncedRelative": {
+    "description": "Label stating when saves were last synced, paired with a relative time string.",
+    "placeholders": {
+      "relativeTime": {
+        "type": "String",
+        "example": "10 min ago"
+      }
+    }
+  },
+  "gameDetailNotSyncedYet": "Not synced yet",
+  "@gameDetailNotSyncedYet": {
+    "description": "Label shown when a game's saves have not been synced yet."
+  },
+  "gameDetailSavesReadOnlyNote": "Read-only overview from your paired Caskade host. Manage saves on desktop.",
+  "@gameDetailSavesReadOnlyNote": {
+    "description": "Default explanatory note under Saves clarifying that saves are managed on desktop Caskade."
+  },
+  "gameDetailAchievementsHeading": "Achievements",
+  "@gameDetailAchievementsHeading": {
+    "description": "Sub-section heading for game achievements summary."
+  },
+  "gameDetailAchievementsOfflinePrompt": "Connect to your Caskade PC to view cached achievements.",
+  "@gameDetailAchievementsOfflinePrompt": {
+    "description": "Empty-state text shown for Achievements when offline and no achievement summary is cached."
+  },
+  "gameDetailAchievementsEmpty": "No cached achievement summary for this game.",
+  "@gameDetailAchievementsEmpty": {
+    "description": "Empty-state text shown for Achievements when no cached achievement summary exists."
+  },
+  "gameDetailAchievementsUnlocked": "{unlocked} / {total} unlocked ({percentage}%)",
+  "@gameDetailAchievementsUnlocked": {
+    "description": "Progress text showing unlocked achievements out of total and percentage.",
+    "placeholders": {
+      "unlocked": {
+        "type": "int",
+        "example": "14"
+      },
+      "total": {
+        "type": "int",
+        "example": "40"
+      },
+      "percentage": {
+        "type": "int",
+        "example": "35"
+      }
+    }
+  },
+  "gameDetailRecentlyUnlockedHeading": "Recently unlocked",
+  "@gameDetailRecentlyUnlockedHeading": {
+    "description": "Sub-heading above the chips listing recently unlocked achievements."
+  },
+  "relativeDateToday": "Today",
+  "@relativeDateToday": {
+    "description": "Relative date label for a session played today."
+  },
+  "relativeDateYesterday": "Yesterday",
+  "@relativeDateYesterday": {
+    "description": "Relative date label for a session played yesterday."
+  },
+  "relativeDateDaysAgo": "{days} days ago",
+  "@relativeDateDaysAgo": {
+    "description": "Relative date label for a session played between 2 and 13 days ago.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "relativeDateFull": "{day} {month, select, jan{Jan} feb{Feb} mar{Mar} apr{Apr} may{May} jun{Jun} jul{Jul} aug{Aug} sep{Sep} oct{Oct} nov{Nov} other{Dec}} {year}",
+  "@relativeDateFull": {
+    "description": "Short calendar date for play sessions older than two weeks.",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "example": "15"
+      },
+      "month": {
+        "type": "String",
+        "example": "may"
+      },
+      "year": {
+        "type": "int",
+        "example": "2026"
+      }
+    }
+  },
+  "relativeTimeJustNow": "just now",
+  "@relativeTimeJustNow": {
+    "description": "Relative time fragment used inside 'Synced just now'."
+  },
+  "relativeTimeMinutesAgo": "{minutes} min ago",
+  "@relativeTimeMinutesAgo": {
+    "description": "Relative time fragment in minutes used inside 'Synced {relativeTime}'.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "relativeTimeHoursAgo": "{hours}h ago",
+  "@relativeTimeHoursAgo": {
+    "description": "Relative time fragment in hours used inside 'Synced {relativeTime}'.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "relativeTimeYesterday": "yesterday",
+  "@relativeTimeYesterday": {
+    "description": "Lowercase relative time fragment used inside 'Synced yesterday'."
+  },
+  "relativeTimeDaysAgo": "{days} days ago",
+  "@relativeTimeDaysAgo": {
+    "description": "Relative time fragment in days used inside 'Synced {relativeTime}'.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "remoteNoConnectedInstance": "No connected instance",
+  "@remoteNoConnectedInstance": {
+    "description": "Status banner text on Remote and Keyboard sheet when no Caskade instance is paired."
+  },
+  "remoteControllingInstance": "Controlling {instanceName}",
+  "@remoteControllingInstance": {
+    "description": "Status banner text on Remote when connected and ready to control the active host.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteInstanceOffline": "{instanceName} is offline",
+  "@remoteInstanceOffline": {
+    "description": "Status banner text on Remote and Keyboard sheet when the active paired host is offline.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "remoteActionOnInstance": "{action} → {instanceName}",
+  "@remoteActionOnInstance": {
+    "description": "Status banner feedback confirming a pad action was sent to the active host.",
+    "placeholders": {
+      "action": {
+        "type": "String",
+        "example": "Guide"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteOpenedViewOnInstance": "Opened {view} on {instanceName}",
+  "@remoteOpenedViewOnInstance": {
+    "description": "Status banner feedback confirming a quick-jump view was opened on the active host.",
+    "placeholders": {
+      "view": {
+        "type": "String",
+        "example": "Library"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteSubmittedOnInstance": "Submitted on {instanceName}",
+  "@remoteSubmittedOnInstance": {
+    "description": "Status banner feedback when empty text submit was forwarded to the host.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteClearedInputOnInstance": "Cleared input → {instanceName}",
+  "@remoteClearedInputOnInstance": {
+    "description": "Status banner feedback when text input was cleared on the host.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteSubmittedPreviewOnInstance": "Submitted \"{preview}\" → {instanceName}",
+  "@remoteSubmittedPreviewOnInstance": {
+    "description": "Status banner feedback when text was submitted to the host.",
+    "placeholders": {
+      "preview": {
+        "type": "String",
+        "example": "Hades"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteTypedPreviewOnInstance": "Typed \"{preview}\" → {instanceName}",
+  "@remoteTypedPreviewOnInstance": {
+    "description": "Status banner feedback when instant-search text was forwarded to the host.",
+    "placeholders": {
+      "preview": {
+        "type": "String",
+        "example": "Hades"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "remoteSwitchedConsoleMode": "Switched to console mode",
+  "@remoteSwitchedConsoleMode": {
+    "description": "Status banner feedback after switching the active host into fullscreen console mode."
+  },
+  "remoteSwitchedDesktopMode": "Switched to desktop mode",
+  "@remoteSwitchedDesktopMode": {
+    "description": "Status banner feedback after switching the active host back into desktop window mode."
+  },
+  "remotePageUp": "Page up",
+  "@remotePageUp": {
+    "description": "Caption and accessible label for the LT trigger button on Remote."
+  },
+  "remotePageDown": "Page down",
+  "@remotePageDown": {
+    "description": "Caption and accessible label for the RT trigger button on Remote."
+  },
+  "remotePreviousTab": "Previous tab",
+  "@remotePreviousTab": {
+    "description": "Accessible label for the LB bumper button on Remote."
+  },
+  "remoteNextTab": "Next tab",
+  "@remoteNextTab": {
+    "description": "Accessible label for the RB bumper button on Remote."
+  },
+  "remoteNavigateUp": "Navigate up",
+  "@remoteNavigateUp": {
+    "description": "Accessible label for the D-pad Up button on Remote."
+  },
+  "remoteNavigateDown": "Navigate down",
+  "@remoteNavigateDown": {
+    "description": "Accessible label for the D-pad Down button on Remote."
+  },
+  "remoteNavigateLeft": "Navigate left",
+  "@remoteNavigateLeft": {
+    "description": "Accessible label for the D-pad Left button on Remote."
+  },
+  "remoteNavigateRight": "Navigate right",
+  "@remoteNavigateRight": {
+    "description": "Accessible label for the D-pad Right button on Remote."
+  },
+  "remoteSelect": "Select",
+  "@remoteSelect": {
+    "description": "Caption and accessible label for the A primary button on Remote."
+  },
+  "remoteBack": "Back",
+  "@remoteBack": {
+    "description": "Label and accessible label for the B button on Remote."
+  },
+  "remoteQuickLook": "Quick look",
+  "@remoteQuickLook": {
+    "description": "Label and accessible label for the X button on Remote."
+  },
+  "remoteSearch": "Search",
+  "@remoteSearch": {
+    "description": "Label and accessible label for the Y button on Remote."
+  },
+  "remoteView": "View",
+  "@remoteView": {
+    "description": "Label and accessible label for the View system button on Remote."
+  },
+  "remoteMenu": "Menu",
+  "@remoteMenu": {
+    "description": "Label and accessible label for the Menu system button on Remote."
+  },
+  "remoteGuide": "Guide",
+  "@remoteGuide": {
+    "description": "Button label for the Guide button on Remote."
+  },
+  "remoteKeyboardButton": "Keyboard…",
+  "@remoteKeyboardButton": {
+    "description": "Button label with ellipsis on Remote that opens the mobile keyboard entry sheet."
+  },
+  "remoteKeyboardSemantics": "Keyboard",
+  "@remoteKeyboardSemantics": {
+    "description": "Accessible label without ellipsis for the Keyboard button on Remote."
+  },
+  "keyboardSearchTitle": "Search {targetName}",
+  "@keyboardSearchTitle": {
+    "description": "Title of the keyboard entry sheet when opened from the Y Search action.",
+    "placeholders": {
+      "targetName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "keyboardForTitle": "Keyboard for {targetName}",
+  "@keyboardForTitle": {
+    "description": "Title of the keyboard entry sheet when opened directly from the Keyboard button.",
+    "placeholders": {
+      "targetName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "keyboardInstantSearchHint": "Instant search filters as you type.",
+  "@keyboardInstantSearchHint": {
+    "description": "Helper text in the keyboard sheet when instant search forwarding is enabled."
+  },
+  "keyboardSendHint": "Tap Send to forward text to {targetName}.",
+  "@keyboardSendHint": {
+    "description": "Helper text in the keyboard sheet when instant search forwarding is turned off.",
+    "placeholders": {
+      "targetName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "keyboardSearchFieldHint": "Type a game title…",
+  "@keyboardSearchFieldHint": {
+    "description": "Input placeholder inside the keyboard sheet when opened for search."
+  },
+  "keyboardTextFieldHint": "Type text for {targetName}…",
+  "@keyboardTextFieldHint": {
+    "description": "Input placeholder inside the keyboard sheet for general text entry.",
+    "placeholders": {
+      "targetName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "keyboardBytesRemaining": "{count} bytes remaining",
+  "@keyboardBytesRemaining": {
+    "description": "Remaining UTF-8 byte counter shown as the user approaches the 512-byte text entry limit.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "64"
+      }
+    }
+  },
+  "keyboardInstantSearchLabel": "Instant search",
+  "@keyboardInstantSearchLabel": {
+    "description": "Toggle chip label in the keyboard sheet enabling live debounced search forwarding."
+  },
+  "devicesPairedHeading": "Paired devices",
+  "@devicesPairedHeading": {
+    "description": "Section heading on the Devices screen above paired Caskade computers."
+  },
+  "devicesScanQrButton": "Scan QR code…",
+  "@devicesScanQrButton": {
+    "description": "Button label with ellipsis opening the QR code scanner sheet."
+  },
+  "devicesPairWithLinkButton": "Pair with link…",
+  "@devicesPairWithLinkButton": {
+    "description": "Button label with ellipsis opening the paste-pairing-link dialog."
+  },
+  "devicesNoPairedEmpty": "No paired devices yet. Pair with a nearby Caskade computer below, scan a QR code, or paste a pairing link.",
+  "@devicesNoPairedEmpty": {
+    "description": "Empty-state text in Paired devices when no Caskade computer is paired."
+  },
+  "devicesNearbyHeading": "Nearby on your network",
+  "@devicesNearbyHeading": {
+    "description": "Section heading on Devices above mDNS-discovered nearby Caskade computers."
+  },
+  "devicesNearbyDescription": "Found automatically over local mDNS. Both devices show a 6-digit code to confirm.",
+  "@devicesNearbyDescription": {
+    "description": "Subtitle explaining how nearby Caskade instances are discovered and verified."
+  },
+  "devicesLookingForNearby": "Looking for nearby Caskade instances…",
+  "@devicesLookingForNearby": {
+    "description": "Empty-state text shown while scanning the LAN for unpaired Caskade instances."
+  },
+  "devicesAboutLegalHeading": "About & legal",
+  "@devicesAboutLegalHeading": {
+    "description": "Section heading on Devices above the About Caskade Companion entry."
+  },
+  "devicesAboutTileTitle": "About Caskade Companion",
+  "@devicesAboutTileTitle": {
+    "description": "Row title on Devices that opens the About screen."
+  },
+  "devicesAboutTileSubtitle": "Version, privacy policy, and open-source licences",
+  "@devicesAboutTileSubtitle": {
+    "description": "Row subtitle under About Caskade Companion."
+  },
+  "devicesForgetDialogTitle": "Forget {deviceName}?",
+  "@devicesForgetDialogTitle": {
+    "description": "Confirmation dialog title when forgetting a paired Caskade device.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "devicesForgetDialogBody": "This ends the pairing with {deviceName}. Nothing on either device is deleted, and you can pair again later.",
+  "@devicesForgetDialogBody": {
+    "description": "Confirmation dialog explanation clarifying that Forget ends pairing without deleting data.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "devicesPlayingGame": "Playing {gameTitle}",
+  "@devicesPlayingGame": {
+    "description": "Status line on a paired device card showing which game is running on that host.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "devicesControlButton": "Control",
+  "@devicesControlButton": {
+    "description": "Button label on an inactive paired device card to make it the active controlled device."
+  },
+  "devicesActiveBadge": "Active",
+  "@devicesActiveBadge": {
+    "description": "Badge label on the currently selected paired device card."
+  },
+  "pairingCodeTitle": "Pair with {deviceName}",
+  "@pairingCodeTitle": {
+    "description": "Heading in the 6-digit code pairing sheet.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Handheld Deck"
+      }
+    }
+  },
+  "pairingCodeInstructions": "Check that {deviceName} ({osLabel}) shows the same 6-digit code before confirming.",
+  "@pairingCodeInstructions": {
+    "description": "Instruction in the 6-digit code pairing sheet asking the user to compare verification codes.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Handheld Deck"
+      },
+      "osLabel": {
+        "type": "String",
+        "example": "Linux"
+      }
+    }
+  },
+  "pairingCodesMatch": "Codes match",
+  "@pairingCodesMatch": {
+    "description": "Primary confirmation button in the 6-digit code pairing sheet."
+  },
+  "pairingLinkDialogTitle": "Pair with link",
+  "@pairingLinkDialogTitle": {
+    "description": "Dialog title for pasting a single-use pairing link."
+  },
+  "pairingLinkDialogDescription": "Paste a single-use pairing link from Settings → Devices in Caskade.",
+  "@pairingLinkDialogDescription": {
+    "description": "Instruction telling the user where to copy a pairing link in desktop Caskade."
+  },
+  "pairingLinkFieldHint": "caskade://pair?t=caskadepair…",
+  "@pairingLinkFieldHint": {
+    "description": "Monospace placeholder showing the expected pairing link format."
+  },
+  "pairingInvalidLinkTitle": "Invalid pairing link",
+  "@pairingInvalidLinkTitle": {
+    "description": "Dialog title shown when an incoming deep link or scanned QR link cannot be parsed as a pairing link."
+  },
+  "pairingInvalidLinkDefaultMessage": "That link does not look like a Caskade pairing link. Check that you copied the whole link.",
+  "@pairingInvalidLinkDefaultMessage": {
+    "description": "Default explanation shown when a pairing link is malformed."
+  },
+  "pairingFallbackTarget": "Caskade computer",
+  "@pairingFallbackTarget": {
+    "description": "Fallback target name used in pairing confirmation dialogs when neither device name nor peer ID is known."
+  },
+  "pairingConfirmTitle": "Pair with {target}?",
+  "@pairingConfirmTitle": {
+    "description": "Confirmation dialog title before accepting a deep link or scanned QR pairing link.",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "Living Room PC"
+      }
+    }
+  },
+  "pairingConfirmDeepLinkBody": "You opened a Caskade pairing link for {target}. Confirm to pair this device and allow library sync and remote control.",
+  "@pairingConfirmDeepLinkBody": {
+    "description": "Confirmation dialog body when the pairing link arrived via an OS deep link.",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "Living Room PC"
+      }
+    }
+  },
+  "pairingConfirmQrBody": "You scanned a Caskade pairing QR code for {target}. Confirm to pair this device and allow library sync and remote control.",
+  "@pairingConfirmQrBody": {
+    "description": "Confirmation dialog body when the pairing link came from scanning a QR code.",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "Living Room PC"
+      }
+    }
+  },
+  "pairingPeerIdLabel": "PEER ID",
+  "@pairingPeerIdLabel": {
+    "description": "Uppercase HUD label above the shortened iroh peer endpoint ID in the pairing confirmation dialog."
+  },
+  "qrScannerTitle": "Scan pairing QR code",
+  "@qrScannerTitle": {
+    "description": "Title of the QR code scanner bottom sheet."
+  },
+  "qrScannerSubtitle": "Point your camera at the QR code shown in Settings → Devices on your Caskade computer.",
+  "@qrScannerSubtitle": {
+    "description": "Subtitle explaining where to find the pairing QR code on desktop Caskade."
+  },
+  "qrScannerNotCaskadeNotice": "That QR code is not a Caskade pairing code. Point the camera at the QR code shown in Settings → Devices.",
+  "@qrScannerNotCaskadeNotice": {
+    "description": "Inline warning shown if the user scans a QR code that is not a valid Caskade pairing link."
+  },
+  "qrScannerPasteInstead": "Paste link instead…",
+  "@qrScannerPasteInstead": {
+    "description": "Fallback button label with ellipsis in the QR scanner sheet to paste a pairing link manually."
+  },
+  "qrScannerCheckingCamera": "Checking camera access…",
+  "@qrScannerCheckingCamera": {
+    "description": "Loading label shown while checking runtime camera permission."
+  },
+  "qrScannerPermissionNeededBadge": "Permission needed",
+  "@qrScannerPermissionNeededBadge": {
+    "description": "Status badge shown when camera permission was denied and can be requested again."
+  },
+  "qrScannerPermissionNeededTitle": "Camera permission needed",
+  "@qrScannerPermissionNeededTitle": {
+    "description": "Heading shown when camera permission is denied."
+  },
+  "qrScannerPermissionNeededBody": "Allow camera access to scan a pairing QR code. Camera frames stay on this device and are never saved or sent anywhere.",
+  "@qrScannerPermissionNeededBody": {
+    "description": "Explanation reassuring the user that QR camera scanning stays strictly on-device."
+  },
+  "qrScannerBlockedBadge": "Camera blocked",
+  "@qrScannerBlockedBadge": {
+    "description": "Status badge shown when camera access is permanently denied in system settings."
+  },
+  "qrScannerBlockedTitle": "Camera access is turned off",
+  "@qrScannerBlockedTitle": {
+    "description": "Heading shown when camera access is permanently denied."
+  },
+  "qrScannerBlockedBody": "Caskade does not have permission to use the camera. Enable camera access in system settings, or paste the pairing link instead.",
+  "@qrScannerBlockedBody": {
+    "description": "Explanation directing the user to system settings or the manual paste-link fallback."
+  },
+  "qrScannerUnavailableBadge": "Unavailable",
+  "@qrScannerUnavailableBadge": {
+    "description": "Status badge shown when the device has no usable camera."
+  },
+  "qrScannerUnavailableTitle": "Camera unavailable",
+  "@qrScannerUnavailableTitle": {
+    "description": "Heading shown when no camera is available on the device."
+  },
+  "qrScannerUnavailableBody": "No camera is available on this device right now. Copy the pairing link from Caskade and paste it instead.",
+  "@qrScannerUnavailableBody": {
+    "description": "Explanation suggesting pasting the pairing link when no camera is available."
+  },
+  "qrScannerCameraReady": "Camera ready",
+  "@qrScannerCameraReady": {
+    "description": "Status badge displayed inside the active QR viewfinder when camera scanning is live."
+  },
+  "qrScannerAlignHint": "Align the QR code inside the frame",
+  "@qrScannerAlignHint": {
+    "description": "Instruction displayed inside the active QR scanner viewfinder."
+  },
+  "stopGameDialogTitle": "Stop {gameTitle}?",
+  "@stopGameDialogTitle": {
+    "description": "Confirmation dialog title before stopping a running game on the connected host.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "stopGameDialogBody": "This ends {gameTitle} on {instanceName}. Unsaved progress may be lost.",
+  "@stopGameDialogBody": {
+    "description": "Confirmation dialog body warning about unsaved progress before stopping a game.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "stopGameKeepPlaying": "Keep playing",
+  "@stopGameKeepPlaying": {
+    "description": "Cancel button label in the stop-game confirmation dialog."
+  },
+  "identityRecoveryMissingTitle": "Device identity missing",
+  "@identityRecoveryMissingTitle": {
+    "description": "Dialog title when the companion's device identity key is missing from OS secure storage."
+  },
+  "identityRecoveryUnavailableTitle": "Device identity unavailable",
+  "@identityRecoveryUnavailableTitle": {
+    "description": "Dialog title when the companion's device identity key cannot be read or is corrupted."
+  },
+  "identityRecoveryRepairingBadge": "Re-pairing required",
+  "@identityRecoveryRepairingBadge": {
+    "description": "Warning badge inside the identity recovery dialog indicating existing pairings will need to be re-established."
+  },
+  "identityRecoveryBody": "Your device identity could not be read. Regenerating it creates a new identity and requires re-pairing your Caskade PCs.",
+  "@identityRecoveryBody": {
+    "description": "Explanation in the identity recovery dialog describing the consequence of regenerating the key."
+  },
+  "identityRecoveryConfirmButton": "Regenerate identity",
+  "@identityRecoveryConfirmButton": {
+    "description": "Destructive confirmation button to generate a new device identity."
+  },
+  "launchWaitAwaitingHeadline": "Waiting for {instanceName}",
+  "@launchWaitAwaitingHeadline": {
+    "description": "Headline on the launch wait banner when the host may be waiting for on-screen confirmation.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "launchWaitStartingHeadline": "Starting {gameTitle}…",
+  "@launchWaitStartingHeadline": {
+    "description": "Headline on the launch wait banner right after a launch request is sent.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "launchWaitAwaitingDetail": "Check the screen on {instanceName} — Caskade may be asking for an admin PIN, launch choice, or save conflict confirmation.",
+  "@launchWaitAwaitingDetail": {
+    "description": "Detail text on the launch wait banner when the host is taking longer and may show an interactive prompt.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "launchWaitStartingDetail": "Waiting for {instanceName} — check the screen if Caskade is asking for an admin PIN, launch choice, or save conflict.",
+  "@launchWaitStartingDetail": {
+    "description": "Initial detail text on the launch wait banner while waiting for the host to start the game.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "appearanceTitle": "Appearance",
+  "@appearanceTitle": {
+    "description": "Header title of the Appearance customisation sheet."
+  },
+  "appearanceThemeHeading": "Theme",
+  "@appearanceThemeHeading": {
+    "description": "Section heading for selecting a built-in Caskade theme preset."
+  },
+  "appearanceThemeSubtitle": "Built-in Caskade palettes matched to the desktop app.",
+  "@appearanceThemeSubtitle": {
+    "description": "Subtitle under the Theme heading in Appearance."
+  },
+  "appearanceThemeNexusDescription": "Indigo and cyan accents, glass panels, HUD frames, and a faint grid.",
+  "@appearanceThemeNexusDescription": {
+    "description": "Description of the built-in Nexus theme preset."
+  },
+  "appearanceThemeCobaltDescription": "Deep cobalt and clean white with pill controls and soft rounded panels.",
+  "@appearanceThemeCobaltDescription": {
+    "description": "Description of the built-in Cobalt theme preset."
+  },
+  "appearanceThemeEmeraldDescription": "Near-black and vivid emerald with crisp square tiles and bold accents.",
+  "@appearanceThemeEmeraldDescription": {
+    "description": "Description of the built-in Emerald theme preset."
+  },
+  "appearanceThemeEngageDescription": "Bright white and pale grey with playful red and teal accents.",
+  "@appearanceThemeEngageDescription": {
+    "description": "Description of the built-in Engage light theme preset."
+  },
+  "appearanceThemeSemantics": "{themeName} theme",
+  "@appearanceThemeSemantics": {
+    "description": "Accessible label for a theme preset card.",
+    "placeholders": {
+      "themeName": {
+        "type": "String",
+        "example": "Nexus"
+      }
+    }
+  },
+  "appearanceToneLight": "Light",
+  "@appearanceToneLight": {
+    "description": "Brightness badge label on light theme presets."
+  },
+  "appearanceToneDark": "Dark",
+  "@appearanceToneDark": {
+    "description": "Brightness badge label on dark theme presets."
+  },
+  "appearanceAccentHeading": "Accent colour",
+  "@appearanceAccentHeading": {
+    "description": "Section heading for selecting a custom accent colour in Appearance."
+  },
+  "appearanceAccentContrastBadge": "{ratio}:1 contrast",
+  "@appearanceAccentContrastBadge": {
+    "description": "WCAG contrast ratio pill next to Accent colour.",
+    "placeholders": {
+      "ratio": {
+        "type": "String",
+        "example": "4.8"
+      }
+    }
+  },
+  "appearanceAccentSubtitle": "Accents keep at least 3:1 contrast against surfaces.",
+  "@appearanceAccentSubtitle": {
+    "description": "Subtitle explaining automatic WCAG contrast protection for accent colours."
+  },
+  "appearanceAccentThemeDefault": "Theme default",
+  "@appearanceAccentThemeDefault": {
+    "description": "Chip label to revert the accent colour to the selected theme's default."
+  },
+  "appearanceAccentSwatchSemantics": "{swatchName} accent colour",
+  "@appearanceAccentSwatchSemantics": {
+    "description": "Accessible label for an accent colour swatch circle.",
+    "placeholders": {
+      "swatchName": {
+        "type": "String",
+        "example": "Cyan"
+      }
+    }
+  },
+  "appearanceAccentAdjustedNote": "Adjusted slightly to maintain >= 3:1 readability on {themeName}.",
+  "@appearanceAccentAdjustedNote": {
+    "description": "Notice shown when a custom accent colour was lightened or darkened to satisfy >= 3:1 contrast.",
+    "placeholders": {
+      "themeName": {
+        "type": "String",
+        "example": "Engage"
+      }
+    }
+  },
+  "swatchIndigo": "Indigo",
+  "@swatchIndigo": {
+    "description": "Name of the Indigo accent colour swatch."
+  },
+  "swatchCyan": "Cyan",
+  "@swatchCyan": {
+    "description": "Name of the Cyan accent colour swatch."
+  },
+  "swatchEmerald": "Emerald",
+  "@swatchEmerald": {
+    "description": "Name of the Emerald accent colour swatch."
+  },
+  "swatchCrimson": "Crimson",
+  "@swatchCrimson": {
+    "description": "Name of the Crimson accent colour swatch."
+  },
+  "swatchAmber": "Amber",
+  "@swatchAmber": {
+    "description": "Name of the Amber accent colour swatch."
+  },
+  "swatchViolet": "Violet",
+  "@swatchViolet": {
+    "description": "Name of the Violet accent colour swatch."
+  },
+  "swatchRose": "Rose",
+  "@swatchRose": {
+    "description": "Name of the Rose accent colour swatch."
+  },
+  "swatchTeal": "Teal",
+  "@swatchTeal": {
+    "description": "Name of the Teal accent colour swatch."
+  },
+  "appearanceLayoutEffectsHeading": "Layout & effects",
+  "@appearanceLayoutEffectsHeading": {
+    "description": "Section heading for density and visual effects toggles in Appearance."
+  },
+  "appearanceCompactDensityTitle": "Compact density",
+  "@appearanceCompactDensityTitle": {
+    "description": "Switch label enabling compact interface spacing."
+  },
+  "appearanceCompactDensitySubtitle": "Tighter spacing and card padding to show more at once",
+  "@appearanceCompactDensitySubtitle": {
+    "description": "Switch subtitle explaining Compact density."
+  },
+  "appearanceReducedEffectsTitle": "Reduced effects",
+  "@appearanceReducedEffectsTitle": {
+    "description": "Switch label turning off decorative grid, glow, and HUD frame effects."
+  },
+  "appearanceReducedEffectsSubtitle": "Turns off backdrop grid, glow washes, and HUD corner frames",
+  "@appearanceReducedEffectsSubtitle": {
+    "description": "Switch subtitle explaining Reduced effects."
+  },
+  "appearanceLanguageHeading": "Language",
+  "@appearanceLanguageHeading": {
+    "description": "Section heading in Appearance for choosing the in-app display language."
+  },
+  "appearanceLanguageSubtitle": "Changes update every screen immediately.",
+  "@appearanceLanguageSubtitle": {
+    "description": "Subtitle under Language explaining that switching languages takes effect without restarting."
+  },
+  "appearanceLanguageSystemDefault": "System default",
+  "@appearanceLanguageSystemDefault": {
+    "description": "Language option following the operating system locale."
+  },
+  "appearanceLanguageEnglishUk": "English (UK)",
+  "@appearanceLanguageEnglishUk": {
+    "description": "Language autonym option for British English."
+  },
+  "appearanceLanguageSwedish": "Svenska",
+  "@appearanceLanguageSwedish": {
+    "description": "Language autonym option for Swedish."
+  },
+  "appearancePreviewHeading": "Preview",
+  "@appearancePreviewHeading": {
+    "description": "Section heading for developer demo preview mode toggle in Appearance."
+  },
+  "appearanceDemoModeTitle": "Demo preview mode",
+  "@appearanceDemoModeTitle": {
+    "description": "Switch label toggling offline demo household fixtures."
+  },
+  "appearanceDemoModeSubtitle": "Use sample household devices instead of live connections",
+  "@appearanceDemoModeSubtitle": {
+    "description": "Switch subtitle explaining Demo preview mode."
+  },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "App bar title of the About screen."
+  },
+  "aboutLoadError": "Unable to load legal notices: {error}",
+  "@aboutLoadError": {
+    "description": "Error message shown on the About screen if the bundled notices JSON fails to load.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "FormatException"
+      }
+    }
+  },
+  "aboutTagline": "Local-first companion for your Caskade library",
+  "@aboutTagline": {
+    "description": "Short tagline shown beneath the app name on the About screen."
+  },
+  "aboutVersionOnly": "Version {version}",
+  "@aboutVersionOnly": {
+    "description": "App version string when no build number is present.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.1.0"
+      }
+    }
+  },
+  "aboutVersionWithBuild": "Version {version} (build {buildNumber})",
+  "@aboutVersionWithBuild": {
+    "description": "App version string including build number.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.1.0"
+      },
+      "buildNumber": {
+        "type": "String",
+        "example": "1"
+      }
+    }
+  },
+  "aboutNoTelemetryBadge": "No telemetry",
+  "@aboutNoTelemetryBadge": {
+    "description": "Status pill on About highlighting zero telemetry."
+  },
+  "aboutSpdxLicenceLabel": "{licence} licence",
+  "@aboutSpdxLicenceLabel": {
+    "description": "Label pairing an SPDX identifier such as MIT with the word licence.",
+    "placeholders": {
+      "licence": {
+        "type": "String",
+        "example": "MIT"
+      }
+    }
+  },
+  "aboutPrivacyPolicyHeading": "Privacy policy",
+  "@aboutPrivacyPolicyHeading": {
+    "description": "Heading of the Privacy policy card and modal sheet on About."
+  },
+  "aboutPrivacyPolicySubtitleFallback": "Zero telemetry · Zero cloud",
+  "@aboutPrivacyPolicySubtitleFallback": {
+    "description": "Fallback subtitle in the Privacy policy sheet when no repository URL is set."
+  },
+  "aboutPrivacyPolicySummary": "Caskade Companion collects no personal data, runs no analytics or crash trackers, and uses no cloud servers or accounts. It speaks directly with the Caskade computers you pair on your own network.",
+  "@aboutPrivacyPolicySummary": {
+    "description": "Plain-English privacy summary displayed on the About screen."
+  },
+  "aboutReadFullPrivacyPolicy": "Read full privacy policy…",
+  "@aboutReadFullPrivacyPolicy": {
+    "description": "Button label with ellipsis opening the full offline privacy policy sheet."
+  },
+  "aboutLicenceHeading": "Licence",
+  "@aboutLicenceHeading": {
+    "description": "Heading of the app licence card on About."
+  },
+  "aboutLicenceDescription": "{appName} is open-source software released under the {licence} licence.",
+  "@aboutLicenceDescription": {
+    "description": "Sentence stating the app's open-source licence on the About screen.",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "example": "Caskade Companion"
+      },
+      "licence": {
+        "type": "String",
+        "example": "MIT"
+      }
+    }
+  },
+  "aboutViewSpdxLicence": "View {licence} licence…",
+  "@aboutViewSpdxLicence": {
+    "description": "Button label with ellipsis opening the verbatim app licence text sheet.",
+    "placeholders": {
+      "licence": {
+        "type": "String",
+        "example": "MIT"
+      }
+    }
+  },
+  "aboutThirdPartyLicencesHeading": "Third-party licences",
+  "@aboutThirdPartyLicencesHeading": {
+    "description": "Section heading above the searchable third-party open-source notices list."
+  },
+  "aboutLicencesCountOfTotal": "{filtered} of {total}",
+  "@aboutLicencesCountOfTotal": {
+    "description": "Counter showing how many third-party licence entries match the active search and ecosystem filter.",
+    "placeholders": {
+      "filtered": {
+        "type": "int",
+        "example": "12"
+      },
+      "total": {
+        "type": "int",
+        "example": "84"
+      }
+    }
+  },
+  "aboutSearchLicencesHint": "Search packages, crates, or licences",
+  "@aboutSearchLicencesHint": {
+    "description": "Placeholder text in the third-party licences search field."
+  },
+  "aboutFilterAll": "All ({count})",
+  "@aboutFilterAll": {
+    "description": "Ecosystem filter chip showing all third-party packages.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "84"
+      }
+    }
+  },
+  "aboutFilterDart": "Flutter & Dart ({count})",
+  "@aboutFilterDart": {
+    "description": "Ecosystem filter chip showing Flutter and Dart packages.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "aboutFilterRust": "Rust ({count})",
+  "@aboutFilterRust": {
+    "description": "Ecosystem filter chip showing Rust crates.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "61"
+      }
+    }
+  },
+  "aboutFilterFonts": "Fonts ({count})",
+  "@aboutFilterFonts": {
+    "description": "Ecosystem filter chip showing bundled font licences.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "aboutBadgeDart": "Dart",
+  "@aboutBadgeDart": {
+    "description": "Ecosystem pill badge on a Dart package notice card."
+  },
+  "aboutBadgeRust": "Rust",
+  "@aboutBadgeRust": {
+    "description": "Ecosystem pill badge on a Rust crate notice card."
+  },
+  "aboutBadgeFont": "Font",
+  "@aboutBadgeFont": {
+    "description": "Ecosystem pill badge on a bundled font notice card."
+  },
+  "aboutBadgeOther": "Other",
+  "@aboutBadgeOther": {
+    "description": "Ecosystem pill badge on an uncategorised third-party notice card."
+  },
+  "aboutNoBundledFonts": "No bundled font licences are included in this build. Any bundled font families will appear here automatically.",
+  "@aboutNoBundledFonts": {
+    "description": "Empty-state text when filtering to Fonts in a build with zero bundled font licences."
+  },
+  "aboutNoMatchingLicences": "No matching third-party licences.",
+  "@aboutNoMatchingLicences": {
+    "description": "Empty-state text when a search or ecosystem filter matches no third-party licences."
+  },
+  "privacySectionZeroTelemetryHeading": "Zero telemetry, zero cloud",
+  "@privacySectionZeroTelemetryHeading": {
+    "description": "Heading for section 1 of the offline privacy policy."
+  },
+  "privacySectionZeroTelemetryBody": "Caskade Companion does not collect, store, sell, or share any personal information, usage analytics, advertising identifiers, or diagnostic telemetry. There is no Caskade account and no central cloud service.",
+  "@privacySectionZeroTelemetryBody": {
+    "description": "Body for section 1 of the offline privacy policy."
+  },
+  "privacySectionLocalDataHeading": "What stays on your device",
+  "@privacySectionLocalDataHeading": {
+    "description": "Heading for section 2 of the offline privacy policy."
+  },
+  "privacySectionLocalDataBody": "Your device identity key (ed25519) and per-device pairing grants are stored strictly inside your operating system keychain (iOS Keychain or Android Keystore). Paired device metadata and the library view fetched from your own Caskade computer stay local to your device.",
+  "@privacySectionLocalDataBody": {
+    "description": "Body for section 2 of the offline privacy policy."
+  },
+  "privacySectionCommunicationHeading": "How devices communicate",
+  "@privacySectionCommunicationHeading": {
+    "description": "Heading for section 3 of the offline privacy policy."
+  },
+  "privacySectionCommunicationBody": "Caskade discovers nearby instances on your local network using mDNS (_caskade._udp) and connects over end-to-end encrypted iroh QUIC and TLS 1.3 streams (caskade/sync/1). If you opt in to remote relay routing on your host computer, only end-to-end encrypted traffic passes through the relay.",
+  "@privacySectionCommunicationBody": {
+    "description": "Body for section 3 of the offline privacy policy."
+  },
+  "privacySectionPermissionsHeading": "Permissions",
+  "@privacySectionPermissionsHeading": {
+    "description": "Heading for section 4 of the offline privacy policy."
+  },
+  "privacySectionPermissionsBody": "Local network access is used solely to find and control your paired Caskade computers. When you scan a pairing QR code, camera frames are processed exclusively on-device to decode the pairing link and are never saved or transmitted.",
+  "@privacySectionPermissionsBody": {
+    "description": "Body for section 4 of the offline privacy policy."
+  },
+  "privacySectionRemovingDataHeading": "Removing your data",
+  "@privacySectionRemovingDataHeading": {
+    "description": "Heading for section 5 of the offline privacy policy."
+  },
+  "privacySectionRemovingDataBody": "You can revoke a pairing at any time with Forget on the Devices screen. Uninstalling Caskade Companion removes all locally stored data and pairing credentials from your device.",
+  "@privacySectionRemovingDataBody": {
+    "description": "Body for section 5 of the offline privacy policy."
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/thumbnail_cache.dart';
+import '../l10n/l10n.dart';
 import '../models/game.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
@@ -39,6 +40,7 @@ class GameListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final selectedAccent = palette.isDark ? palette.accentAlt : palette.accent;
     final borderColor = isStarting
         ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
@@ -100,8 +102,8 @@ class GameListCard extends StatelessWidget {
                         IconButton(
                           onPressed: onToggleFavourite,
                           tooltip: game.favourite
-                              ? 'Remove from favourites'
-                              : 'Add to favourites',
+                              ? l10n.tooltipRemoveFromFavourites
+                              : l10n.tooltipAddToFavourites,
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -122,7 +124,7 @@ class GameListCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${game.platform} · ${game.source} · ${game.formattedPlaytime}',
+                      '${game.platform} · ${game.source} · ${formatLocalizedGameDuration(game.playtime, l10n)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
@@ -132,17 +134,22 @@ class GameListCard extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 48),
                       child: Row(
                         children: [
-                          if (isStarting)
-                            StartingStatusBadge(
-                              awaitingConfirmation: awaitingHostConfirmation,
-                            )
-                          else if (isStopping)
-                            const StoppingStatusBadge()
-                          else if (isRunning)
-                            const _RunningPill()
-                          else
-                            GameStatusBadge(status: game.status),
-                          const Spacer(),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: isStarting
+                                  ? StartingStatusBadge(
+                                      awaitingConfirmation:
+                                          awaitingHostConfirmation,
+                                    )
+                                  : isStopping
+                                  ? const StoppingStatusBadge()
+                                  : isRunning
+                                  ? const _RunningPill()
+                                  : GameStatusBadge(status: game.status),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           if (isStarting)
                             FilledButton.icon(
                               onPressed: null,
@@ -163,7 +170,7 @@ class GameListCard extends StatelessWidget {
                                       : palette.accentAlt,
                                 ),
                               ),
-                              label: const Text('Starting…'),
+                              label: Text(l10n.statusStarting),
                             )
                           else if (isStopping)
                             OutlinedButton.icon(
@@ -187,7 +194,7 @@ class GameListCard extends StatelessWidget {
                                   color: palette.danger,
                                 ),
                               ),
-                              label: const Text('Stopping…'),
+                              label: Text(l10n.statusStopping),
                             )
                           else if (isRunning)
                             OutlinedButton.icon(
@@ -204,7 +211,7 @@ class GameListCard extends StatelessWidget {
                                 ),
                               ),
                               icon: const Icon(Icons.stop_rounded, size: 16),
-                              label: const Text('Stop…'),
+                              label: Text(l10n.actionStopConfirm),
                             )
                           else if (game.status.canPlay)
                             FilledButton.icon(
@@ -220,7 +227,7 @@ class GameListCard extends StatelessWidget {
                                 Icons.play_arrow_rounded,
                                 size: 16,
                               ),
-                              label: const Text('Play'),
+                              label: Text(l10n.actionPlay),
                             ),
                         ],
                       ),
@@ -242,6 +249,7 @@ class _RunningPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -260,10 +268,14 @@ class _RunningPill extends StatelessWidget {
             color: palette.accentAlt,
           ),
           const SizedBox(width: 5),
-          Text(
-            'Running now',
-            style: CaskadeTheme.monoBadgeStyle.copyWith(
-              color: palette.accentAlt,
+          Flexible(
+            child: Text(
+              l10n.statusRunningNow,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CaskadeTheme.monoBadgeStyle.copyWith(
+                color: palette.accentAlt,
+              ),
             ),
           ),
         ],

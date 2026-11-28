@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/caskade_tokens.dart';
 
 /// Confirmation dialog shown when the companion app's ed25519 device identity
@@ -25,10 +26,13 @@ class IdentityRecoveryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     final trimmedReason = reason?.trim();
     return AlertDialog(
       title: Text(
-        isMissing ? 'Device identity missing' : 'Device identity unavailable',
+        isMissing
+            ? l10n.identityRecoveryMissingTitle
+            : l10n.identityRecoveryUnavailableTitle,
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -43,18 +47,18 @@ class IdentityRecoveryDialog extends StatelessWidget {
                 color: CaskadeTokens.warning.withValues(alpha: 0.45),
               ),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   Icons.warning_amber_rounded,
                   size: 16,
                   color: CaskadeTokens.warning,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Text(
-                  'Re-pairing required',
-                  style: TextStyle(
+                  l10n.identityRecoveryRepairingBadge,
+                  style: const TextStyle(
                     color: CaskadeTokens.warning,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -64,10 +68,9 @@ class IdentityRecoveryDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Your device identity could not be read. Regenerating it creates a '
-            'new identity and requires re-pairing your Caskade PCs.',
-            style: TextStyle(color: CaskadeTokens.fg, fontSize: 14),
+          Text(
+            l10n.identityRecoveryBody,
+            style: const TextStyle(color: CaskadeTokens.fg, fontSize: 14),
           ),
           if (trimmedReason != null && trimmedReason.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -84,12 +87,12 @@ class IdentityRecoveryDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n.actionCancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: CaskadeTokens.danger),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Regenerate identity'),
+          child: Text(l10n.identityRecoveryConfirmButton),
         ),
       ],
     );

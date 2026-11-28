@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../theme/caskade_theme.dart';
@@ -14,6 +15,7 @@ class LinkStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final (color, icon) = switch (link) {
       LinkQuality.lan => (palette.statusInstalled, Icons.wifi_rounded),
       LinkQuality.direct => (palette.accentAlt, Icons.bolt_rounded),
@@ -21,7 +23,11 @@ class LinkStatusBadge extends StatelessWidget {
       LinkQuality.reconnecting => (palette.warning, Icons.sync_rounded),
       LinkQuality.offline => (palette.statusMissing, Icons.link_off_rounded),
     };
-    return _PillBadge(color: color, icon: icon, label: link.label);
+    return _PillBadge(
+      color: color,
+      icon: icon,
+      label: link.localizedLabel(l10n),
+    );
   }
 }
 
@@ -34,6 +40,7 @@ class GameStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final (color, icon) = switch (status) {
       GameStatus.installed => (
         palette.statusInstalled,
@@ -49,7 +56,11 @@ class GameStatusBadge extends StatelessWidget {
       ),
       GameStatus.missing => (palette.statusMissing, Icons.help_outline_rounded),
     };
-    return _PillBadge(color: color, icon: icon, label: status.label);
+    return _PillBadge(
+      color: color,
+      icon: icon,
+      label: status.localizedLabel(l10n),
+    );
   }
 }
 
@@ -62,11 +73,12 @@ class StartingStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final color = awaitingConfirmation ? palette.warning : palette.accentAlt;
     final icon = awaitingConfirmation
         ? Icons.desktop_windows_rounded
         : Icons.hourglass_top_rounded;
-    return _PillBadge(color: color, icon: icon, label: 'Starting…');
+    return _PillBadge(color: color, icon: icon, label: l10n.statusStarting);
   }
 }
 
@@ -77,10 +89,11 @@ class StoppingStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return _PillBadge(
       color: palette.danger,
       icon: Icons.stop_circle_outlined,
-      label: 'Stopping…',
+      label: l10n.statusStopping,
     );
   }
 }
@@ -94,8 +107,11 @@ class WakingStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final seconds = elapsed.inSeconds;
-    final label = seconds > 0 ? 'Waking… ${seconds}s' : 'Waking…';
+    final label = seconds > 0
+        ? l10n.statusWakingElapsed(seconds)
+        : l10n.statusWaking;
     return _PillBadge(
       color: palette.accentAlt,
       icon: Icons.power_settings_new_rounded,
@@ -132,9 +148,13 @@ class _PillBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+            ),
           ),
         ],
       ),

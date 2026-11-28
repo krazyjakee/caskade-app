@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../platform/deep_link_handler.dart';
 import '../platform/qr_scanner_bridge.dart';
@@ -29,6 +30,7 @@ class DevicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final activeId = controller.activeInstance?.id;
     final paired = controller.pairedInstances;
     final nearby = controller.nearbyInstances;
@@ -41,7 +43,7 @@ class DevicesScreen extends StatelessWidget {
         runSpacing: 8,
         children: [
           Text(
-            'Paired devices',
+            l10n.devicesPairedHeading,
             style: TextStyle(
               fontFamily: CaskadeTokens.fontDisplay,
               color: palette.fg,
@@ -60,7 +62,7 @@ class DevicesScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
-                label: const Text('Scan QR code…'),
+                label: Text(l10n.devicesScanQrButton),
               ),
               OutlinedButton.icon(
                 onPressed: () => _openPairingLinkDialog(context),
@@ -69,7 +71,7 @@ class DevicesScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 icon: const Icon(Icons.link_rounded, size: 17),
-                label: const Text('Pair with link…'),
+                label: Text(l10n.devicesPairWithLinkButton),
               ),
             ],
           ),
@@ -79,7 +81,7 @@ class DevicesScreen extends StatelessWidget {
       if (paired.isEmpty)
         HudPanel(
           child: Text(
-            'No paired devices yet. Pair with a nearby Caskade computer below, scan a QR code, or paste a pairing link.',
+            l10n.devicesNoPairedEmpty,
             style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
         )
@@ -111,7 +113,7 @@ class DevicesScreen extends StatelessWidget {
 
     final nearbyAndAboutChildren = <Widget>[
       Text(
-        'Nearby on your network',
+        l10n.devicesNearbyHeading,
         style: TextStyle(
           fontFamily: CaskadeTokens.fontDisplay,
           color: palette.fg,
@@ -121,14 +123,14 @@ class DevicesScreen extends StatelessWidget {
       ),
       const SizedBox(height: 4),
       Text(
-        'Found automatically over local mDNS. Both devices show a 6-digit code to confirm.',
+        l10n.devicesNearbyDescription,
         style: TextStyle(color: palette.fgMuted, fontSize: 12),
       ),
       SizedBox(height: palette.listItemSpacing),
       if (nearby.isEmpty)
         HudPanel(
           child: Text(
-            'Looking for nearby Caskade instances…',
+            l10n.devicesLookingForNearby,
             style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
         )
@@ -160,7 +162,7 @@ class DevicesScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${device.kind.label} · ${device.os.label}',
+                        '${device.kind.localizedLabel(l10n)} · ${device.os.label}',
                         style: TextStyle(color: palette.fgMuted, fontSize: 12),
                       ),
                     ],
@@ -172,7 +174,7 @@ class DevicesScreen extends StatelessWidget {
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
-                  child: const Text('Pair…'),
+                  child: Text(l10n.actionPairPrompt),
                 ),
               ],
             ),
@@ -181,7 +183,7 @@ class DevicesScreen extends StatelessWidget {
         ],
       SizedBox(height: palette.sectionSpacing),
       Text(
-        'About & legal',
+        l10n.devicesAboutLegalHeading,
         style: TextStyle(
           fontFamily: CaskadeTokens.fontDisplay,
           color: palette.fg,
@@ -212,7 +214,7 @@ class DevicesScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'About Caskade Companion',
+                        l10n.devicesAboutTileTitle,
                         style: TextStyle(
                           color: palette.fg,
                           fontSize: 15,
@@ -221,7 +223,7 @@ class DevicesScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Version, privacy policy, and open-source licences',
+                        l10n.devicesAboutTileSubtitle,
                         style: TextStyle(color: palette.fgMuted, fontSize: 12),
                       ),
                     ],
@@ -370,15 +372,14 @@ class DevicesScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         final palette = CaskadePalette.of(dialogContext);
+        final l10n = l10nOf(dialogContext);
         return AlertDialog(
-          title: Text('Forget ${device.name}?'),
-          content: Text(
-            'This ends the pairing with ${device.name}. Nothing on either device is deleted, and you can pair again later.',
-          ),
+          title: Text(l10n.devicesForgetDialogTitle(device.name)),
+          content: Text(l10n.devicesForgetDialogBody(device.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.actionCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -386,7 +387,7 @@ class DevicesScreen extends StatelessWidget {
                 foregroundColor: accessibleForegroundFor(palette.danger),
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Forget'),
+              child: Text(l10n.actionForget),
             ),
           ],
         );
@@ -424,6 +425,7 @@ class _PairedDeviceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       highlighted: isActive || isWaking,
       padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
@@ -453,7 +455,7 @@ class _PairedDeviceCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${device.kind.label} · ${device.os.label} · ${device.activeAccount}',
+                      '${device.kind.localizedLabel(l10n)} · ${device.os.label} · ${device.activeAccount}',
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ],
@@ -480,7 +482,7 @@ class _PairedDeviceCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Waiting for ${device.name} to respond on LAN…',
+                    l10n.homeWaitingForLan(device.name),
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
                 ),
@@ -489,7 +491,7 @@ class _PairedDeviceCard extends StatelessWidget {
           ] else if (device.isPlaying) ...[
             const SizedBox(height: 8),
             Text(
-              'Playing ${device.runningGameTitle}',
+              l10n.devicesPlayingGame(device.runningGameTitle ?? ''),
               style: TextStyle(
                 color: palette.accentAlt,
                 fontSize: 12,
@@ -509,7 +511,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('Control'),
+                  child: Text(l10n.devicesControlButton),
                 )
               else
                 Container(
@@ -523,7 +525,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(palette.radiusControl),
                   ),
                   child: Text(
-                    'Active',
+                    l10n.devicesActiveBadge,
                     style: TextStyle(
                       fontFamily: CaskadeTokens.fontMono,
                       color: palette.isDark
@@ -541,7 +543,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.actionCancel),
                 )
               else if (onWake != null)
                 OutlinedButton.icon(
@@ -551,7 +553,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                  label: const Text('Wake'),
+                  label: Text(l10n.actionWake),
                 )
               else if (device.link.isReachable)
                 OutlinedButton(
@@ -560,7 +562,7 @@ class _PairedDeviceCard extends StatelessWidget {
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('Sync now'),
+                  child: Text(l10n.actionSyncNow),
                 ),
               OutlinedButton(
                 onPressed: onForget,
@@ -572,7 +574,7 @@ class _PairedDeviceCard extends StatelessWidget {
                   minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                child: const Text('Forget…'),
+                child: Text(l10n.actionForgetPrompt),
               ),
             ],
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
@@ -38,13 +39,14 @@ class GameDetailScreen extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
+        final l10n = l10nOf(context);
         final game = controller.gameById(gameId) ?? initialGame;
         return NexusBackdrop(
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: AppBar(
               title: Text(
-                game?.title ?? 'Game details',
+                game?.title ?? l10n.gameDetailTitleFallback,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -168,6 +170,7 @@ class _GameDetailViewState extends State<GameDetailView> {
       listenable: widget.controller,
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
+        final l10n = l10nOf(context);
         final controller = widget.controller;
         final instance = controller.activeInstance;
 
@@ -185,7 +188,7 @@ class _GameDetailViewState extends State<GameDetailView> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'Game details are unavailable.',
+                l10n.gameDetailUnavailable,
                 style: TextStyle(color: palette.fgMuted, fontSize: 14),
               ),
             ),
@@ -243,7 +246,7 @@ class _GameDetailViewState extends State<GameDetailView> {
                   _confirmStop(
                     context,
                     game.title,
-                    instance?.name ?? 'your computer',
+                    instance?.name ?? l10n.fallbackYourComputer,
                   ),
                 );
               },
@@ -324,6 +327,7 @@ class _HeroHeaderPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final activeStatus = selectedRelease?.status ?? game.status;
     final subtitleParts = <String>[
       selectedRelease?.platform ?? game.platform,
@@ -388,7 +392,7 @@ class _HeroHeaderPanel extends StatelessWidget {
                           _MetaPill(
                             color: palette.accentAlt,
                             icon: Icons.play_circle_outline_rounded,
-                            label: 'Running now',
+                            label: l10n.statusRunningNow,
                           )
                         else
                           GameStatusBadge(status: activeStatus),
@@ -427,7 +431,7 @@ class _HeroHeaderPanel extends StatelessWidget {
                                 : palette.accentAlt,
                           ),
                         ),
-                        label: const Text('Starting…'),
+                        label: Text(l10n.statusStarting),
                       )
                     : isStopping
                     ? OutlinedButton.icon(
@@ -446,7 +450,7 @@ class _HeroHeaderPanel extends StatelessWidget {
                             color: palette.danger,
                           ),
                         ),
-                        label: const Text('Stopping…'),
+                        label: Text(l10n.statusStopping),
                       )
                     : isRunning
                     ? OutlinedButton.icon(
@@ -458,23 +462,23 @@ class _HeroHeaderPanel extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.stop_rounded, size: 18),
-                        label: const Text('Stop…'),
+                        label: Text(l10n.actionStopConfirm),
                       )
                     : FilledButton.icon(
                         onPressed: canLaunch ? onPlay : null,
                         icon: const Icon(Icons.play_arrow_rounded, size: 20),
                         label: Text(
                           instance != null
-                              ? 'Play on ${instance!.name}'
-                              : 'Play',
+                              ? l10n.homePlayOnInstance(instance!.name)
+                              : l10n.actionPlay,
                         ),
                       ),
               ),
               const SizedBox(width: 10),
               IconButton.outlined(
                 tooltip: game.favourite
-                    ? 'Remove from favourites'
-                    : 'Add to favourites',
+                    ? l10n.tooltipRemoveFromFavourites
+                    : l10n.tooltipAddToFavourites,
                 onPressed: onToggleFavourite,
                 icon: Icon(
                   game.favourite
@@ -501,7 +505,7 @@ class _HeroHeaderPanel extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Launch target: ${selectedRelease!.label}',
+                    l10n.gameDetailLaunchTarget(selectedRelease!.label),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
@@ -530,8 +534,8 @@ class _HeroHeaderPanel extends StatelessWidget {
                   Expanded(
                     child: Text(
                       instance != null && !instance!.link.isReachable
-                          ? '${instance!.name} is offline. Showing cached summary details.'
-                          : 'Showing cached summary details.',
+                          ? l10n.gameDetailOfflineFallback(instance!.name)
+                          : l10n.gameDetailCachedFallback,
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ),
@@ -561,6 +565,7 @@ class _ReleasesPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final hasMultiple = releases.length > 1;
 
     return HudPanel(
@@ -569,26 +574,33 @@ class _ReleasesPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                hasMultiple ? 'RELEASES' : 'INSTALL & LAUNCH',
-                style: CaskadeTheme.hudLabelStyle.copyWith(
-                  color: palette.fgMuted,
+              Expanded(
+                child: Text(
+                  hasMultiple
+                      ? l10n.gameDetailReleasesHeading
+                      : l10n.gameDetailInstallLaunchHeading,
+                  style: CaskadeTheme.hudLabelStyle.copyWith(
+                    color: palette.fgMuted,
+                  ),
                 ),
               ),
-              const Spacer(),
-              if (hasMultiple)
+              if (hasMultiple) ...[
+                const SizedBox(width: 8),
                 Text(
-                  '${releases.length} entries',
+                  l10n.gameDetailReleasesCount(releases.length),
                   style: CaskadeTheme.monoBadgeStyle.copyWith(
                     color: palette.fgSubtle,
                   ),
                 ),
+              ],
             ],
           ),
           if (hasMultiple) ...[
             const SizedBox(height: 4),
             Text(
-              'Choose which release to launch on ${instanceName ?? 'your computer'}.',
+              l10n.gameDetailChooseReleasePrompt(
+                instanceName ?? l10n.fallbackYourComputer,
+              ),
               style: TextStyle(color: palette.fgMuted, fontSize: 12),
             ),
           ],
@@ -622,6 +634,7 @@ class _SingleReleaseSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final sizeLabel = release.formattedInstallSize;
     return Container(
       padding: const EdgeInsets.all(12),
@@ -654,7 +667,7 @@ class _SingleReleaseSummary extends StatelessWidget {
               release.store,
               release.platform,
               ?sizeLabel,
-              release.formattedPlaytime,
+              formatLocalizedGameDuration(release.playtime, l10n),
             ].join(' · '),
             style: TextStyle(color: palette.fgMuted, fontSize: 12),
           ),
@@ -678,13 +691,14 @@ class _SelectableReleaseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final sizeLabel = release.formattedInstallSize;
     final radius = BorderRadius.circular(palette.radiusCard);
 
     return Semantics(
       selected: selected,
       button: true,
-      label: '${release.label}, ${release.status.label}',
+      label: '${release.label}, ${release.status.localizedLabel(l10n)}',
       child: Material(
         key: ValueKey<String>('release-option-${release.id}'),
         color: selected
@@ -739,7 +753,7 @@ class _SelectableReleaseTile extends StatelessWidget {
                             _MetaPill(
                               color: palette.accentAlt,
                               icon: Icons.bookmark_outline_rounded,
-                              label: 'Preferred',
+                              label: l10n.gameDetailPreferredBadge,
                             ),
                           ],
                         ],
@@ -756,7 +770,10 @@ class _SelectableReleaseTile extends StatelessWidget {
                               release.store,
                               release.platform,
                               ?sizeLabel,
-                              release.formattedPlaytime,
+                              formatLocalizedGameDuration(
+                                release.playtime,
+                                l10n,
+                              ),
                             ].join(' · '),
                             style: TextStyle(
                               color: palette.fgMuted,
@@ -786,12 +803,13 @@ class _AboutAndTagsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ABOUT',
+            l10n.gameDetailAboutHeading,
             style: CaskadeTheme.hudLabelStyle.copyWith(color: palette.fgMuted),
           ),
           if (summary.isNotEmpty) ...[
@@ -848,7 +866,9 @@ class _PlaytimePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final totalMs = totalPlaytime.inMilliseconds;
+    final formattedTotal = formatLocalizedGameDuration(totalPlaytime, l10n);
     final barPalette = <Color>[
       palette.accentAlt,
       palette.accent,
@@ -862,15 +882,17 @@ class _PlaytimePanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'PLAYTIME',
-                style: CaskadeTheme.hudLabelStyle.copyWith(
-                  color: palette.fgMuted,
+              Expanded(
+                child: Text(
+                  l10n.gameDetailPlaytimeHeading,
+                  style: CaskadeTheme.hudLabelStyle.copyWith(
+                    color: palette.fgMuted,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
-                formatGameDuration(totalPlaytime),
+                formattedTotal,
                 style: CaskadeTheme.monoBadgeStyle.copyWith(
                   color: palette.fg,
                   fontSize: 12,
@@ -882,8 +904,8 @@ class _PlaytimePanel extends StatelessWidget {
           if (sources.isEmpty)
             Text(
               totalMs <= 0
-                  ? 'No playtime recorded yet.'
-                  : 'Total recorded playtime: ${formatGameDuration(totalPlaytime)}.',
+                  ? l10n.gameDetailNoPlaytimeYet
+                  : l10n.gameDetailTotalPlaytime(formattedTotal),
               style: TextStyle(color: palette.fgMuted, fontSize: 13),
             )
           else
@@ -907,7 +929,7 @@ class _PlaytimePanel extends StatelessWidget {
           if (recentSessions.isNotEmpty) ...[
             const Divider(height: 22),
             Text(
-              'Recent sessions',
+              l10n.gameDetailRecentSessionsHeading,
               style: TextStyle(
                 color: palette.fg,
                 fontSize: 13,
@@ -940,6 +962,7 @@ class _PlaytimeSourceBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -956,7 +979,11 @@ class _PlaytimeSourceBar extends StatelessWidget {
               ),
             ),
             Text(
-              source.formattedPlaytime,
+              formatLocalizedGameDuration(
+                source.playtime,
+                l10n,
+                zeroLabel: l10n.playtimeZeroShort,
+              ),
               style: CaskadeTheme.monoBadgeStyle.copyWith(
                 color: palette.fgMuted,
               ),
@@ -986,13 +1013,14 @@ class _RecentSessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return Row(
       children: [
         Icon(Icons.history_rounded, size: 16, color: palette.fgSubtle),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            '${_formatRelativeDate(session.startedAt)} · ${session.deviceName}',
+            '${formatLocalizedRelativeDate(session.startedAt, l10n)} · ${session.deviceName}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: palette.fgMuted, fontSize: 12),
@@ -1000,7 +1028,11 @@ class _RecentSessionRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Text(
-          session.formattedDuration,
+          formatLocalizedGameDuration(
+            session.duration,
+            l10n,
+            zeroLabel: l10n.playtimeUnderOneMinute,
+          ),
           style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
         ),
       ],
@@ -1022,6 +1054,7 @@ class _SavesAndAchievementsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
 
     return HudPanel(
       child: Column(
@@ -1029,17 +1062,19 @@ class _SavesAndAchievementsPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'SAVES & ACHIEVEMENTS',
-                style: CaskadeTheme.hudLabelStyle.copyWith(
-                  color: palette.fgMuted,
+              Expanded(
+                child: Text(
+                  l10n.gameDetailSavesAchievementsHeading,
+                  style: CaskadeTheme.hudLabelStyle.copyWith(
+                    color: palette.fgMuted,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               _MetaPill(
                 color: palette.fgMuted,
                 icon: Icons.visibility_outlined,
-                label: 'Read-only',
+                label: l10n.gameDetailReadOnlyBadge,
               ),
             ],
           ),
@@ -1065,6 +1100,7 @@ class _SavesSubSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final summary = saves;
     if (summary == null) {
       return Row(
@@ -1074,8 +1110,8 @@ class _SavesSubSection extends StatelessWidget {
           Expanded(
             child: Text(
               isFallback
-                  ? 'Connect to your Caskade PC to view save sync status.'
-                  : 'No save sync metadata cached for this game.',
+                  ? l10n.gameDetailSavesOfflinePrompt
+                  : l10n.gameDetailSavesEmpty,
               style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
           ),
@@ -1083,12 +1119,15 @@ class _SavesSubSection extends StatelessWidget {
       );
     }
 
-    final slotLabel = summary.slotCount == 1
-        ? '1 save slot'
-        : '${summary.slotCount} save slots';
+    final slotLabel = l10n.gameDetailSaveSlotCount(summary.slotCount);
     final syncLabel = summary.lastSyncedAt != null
-        ? 'Synced ${_formatRelativeTime(summary.lastSyncedAt!)}'
-        : 'Not synced yet';
+        ? l10n.gameDetailSyncedRelative(
+            formatLocalizedRelativeTime(summary.lastSyncedAt!, l10n),
+          )
+        : l10n.gameDetailNotSyncedYet;
+    final note = summary.readOnlyNote == SaveSummary.defaultReadOnlyNote
+        ? l10n.gameDetailSavesReadOnlyNote
+        : summary.readOnlyNote;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1099,7 +1138,7 @@ class _SavesSubSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Saves',
+                l10n.gameDetailSavesHeading,
                 style: TextStyle(
                   color: palette.fg,
                   fontSize: 14,
@@ -1118,12 +1157,9 @@ class _SavesSubSection extends StatelessWidget {
           '${summary.locationLabel} · $syncLabel',
           style: TextStyle(color: palette.fgMuted, fontSize: 12),
         ),
-        if (summary.readOnlyNote.isNotEmpty) ...[
+        if (note.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(
-            summary.readOnlyNote,
-            style: TextStyle(color: palette.fgSubtle, fontSize: 12),
-          ),
+          Text(note, style: TextStyle(color: palette.fgSubtle, fontSize: 12)),
         ],
       ],
     );
@@ -1142,6 +1178,7 @@ class _AchievementsSubSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final summary = achievements;
     if (summary == null) {
       return Row(
@@ -1151,8 +1188,8 @@ class _AchievementsSubSection extends StatelessWidget {
           Expanded(
             child: Text(
               isFallback
-                  ? 'Connect to your Caskade PC to view cached achievements.'
-                  : 'No cached achievement summary for this game.',
+                  ? l10n.gameDetailAchievementsOfflinePrompt
+                  : l10n.gameDetailAchievementsEmpty,
               style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
           ),
@@ -1169,7 +1206,7 @@ class _AchievementsSubSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Achievements',
+                l10n.gameDetailAchievementsHeading,
                 style: TextStyle(
                   color: palette.fg,
                   fontSize: 14,
@@ -1178,7 +1215,11 @@ class _AchievementsSubSection extends StatelessWidget {
               ),
             ),
             Text(
-              '${summary.unlocked} / ${summary.total} unlocked (${summary.percentage}%)',
+              l10n.gameDetailAchievementsUnlocked(
+                summary.unlocked,
+                summary.total,
+                summary.percentage,
+              ),
               style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
             ),
           ],
@@ -1196,7 +1237,7 @@ class _AchievementsSubSection extends StatelessWidget {
         if (summary.recentUnlocked.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(
-            'Recently unlocked',
+            l10n.gameDetailRecentlyUnlockedHeading,
             style: TextStyle(
               color: palette.fgMuted,
               fontSize: 12,
@@ -1228,9 +1269,13 @@ class _AchievementsSubSection extends StatelessWidget {
                         color: palette.warning,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        title,
-                        style: TextStyle(color: palette.fg, fontSize: 12),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.fg, fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -1293,38 +1338,4 @@ List<String> _mergeTags(List<String> primaryTags, List<String> fallbackGenres) {
     }
   }
   return merged;
-}
-
-String _formatRelativeDate(DateTime dateTime) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final target = DateTime(dateTime.year, dateTime.month, dateTime.day);
-  final days = today.difference(target).inDays;
-  if (days <= 0) return 'Today';
-  if (days == 1) return 'Yesterday';
-  if (days < 14) return '$days days ago';
-  const months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${dateTime.day} ${months[dateTime.month - 1]} ${dateTime.year}';
-}
-
-String _formatRelativeTime(DateTime dateTime) {
-  final diff = DateTime.now().difference(dateTime);
-  if (diff.inMinutes < 1) return 'just now';
-  if (diff.inHours < 1) return '${diff.inMinutes} min ago';
-  if (diff.inDays < 1) return '${diff.inHours}h ago';
-  if (diff.inDays == 1) return 'yesterday';
-  return '${diff.inDays} days ago';
 }

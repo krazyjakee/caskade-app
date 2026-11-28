@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/remote_command.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
@@ -92,15 +93,47 @@ class _RemoteScreenState extends State<RemoteScreen> {
     }
   }
 
+  String? _localizedLastAction(AppLocalizations l10n) {
+    final feedback = _controller.lastRemoteActionFeedback;
+    if (feedback == null) return _controller.lastRemoteAction;
+    return switch (feedback) {
+      PadRemoteActionFeedback(:final action, :final instanceName) =>
+        l10n.remoteActionOnInstance(action.localizedLabel(l10n), instanceName),
+      ViewRemoteActionFeedback(:final view, :final instanceName) =>
+        l10n.remoteOpenedViewOnInstance(
+          view.localizedLabel(l10n),
+          instanceName,
+        ),
+      ConsoleModeRemoteActionFeedback(:final enabled) =>
+        enabled
+            ? l10n.remoteSwitchedConsoleMode
+            : l10n.remoteSwitchedDesktopMode,
+      TextEntryRemoteActionFeedback(
+        :final instanceName,
+        :final submit,
+        :final preview,
+      ) =>
+        preview == null
+            ? (submit
+                  ? l10n.remoteSubmittedOnInstance(instanceName)
+                  : l10n.remoteClearedInputOnInstance(instanceName))
+            : (submit
+                  ? l10n.remoteSubmittedPreviewOnInstance(preview, instanceName)
+                  : l10n.remoteTypedPreviewOnInstance(preview, instanceName)),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     final instance = _controller.activeInstance;
     final reachable = instance != null && instance.link.isReachable;
     final statusText = instance == null
-        ? 'No connected instance'
+        ? l10n.remoteNoConnectedInstance
         : reachable
-        ? (_controller.lastRemoteAction ?? 'Controlling ${instance.name}')
-        : '${instance.name} is offline';
+        ? (_localizedLastAction(l10n) ??
+              l10n.remoteControllingInstance(instance.name))
+        : l10n.remoteInstanceOffline(instance.name);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -112,12 +145,14 @@ class _RemoteScreenState extends State<RemoteScreen> {
             constraints: constraints,
             reachable: reachable,
             statusText: statusText,
+            l10n: l10n,
           );
         }
         return _buildPortraitLayout(
           constraints: constraints,
           reachable: reachable,
           statusText: statusText,
+          l10n: l10n,
         );
       },
     );
@@ -127,6 +162,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
     required BoxConstraints constraints,
     required bool reachable,
     required String statusText,
+    required AppLocalizations l10n,
   }) {
     final horizontalPad = CaskadeBreakpoints.centeredHorizontalPadding(
       availableWidth: constraints.maxWidth,
@@ -153,8 +189,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _ShoulderButton(
                 label: 'LT',
-                caption: 'Page up',
-                semanticsLabel: 'Page up',
+                caption: l10n.remotePageUp,
+                semanticsLabel: l10n.remotePageUp,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.pagePrev)),
               ),
@@ -163,8 +199,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _ShoulderButton(
                 label: 'RT',
-                caption: 'Page down',
-                semanticsLabel: 'Page down',
+                caption: l10n.remotePageDown,
+                semanticsLabel: l10n.remotePageDown,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.pageNext)),
               ),
@@ -179,7 +215,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               flex: 2,
               child: _ShoulderButton(
                 label: 'LB',
-                semanticsLabel: 'Previous tab',
+                semanticsLabel: l10n.remotePreviousTab,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.tabPrev)),
               ),
@@ -197,7 +233,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               flex: 2,
               child: _ShoulderButton(
                 label: 'RB',
-                semanticsLabel: 'Next tab',
+                semanticsLabel: l10n.remoteNextTab,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.tabNext)),
               ),
@@ -216,7 +252,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
             children: [
               _DpadButton(
                 icon: Icons.keyboard_arrow_up_rounded,
-                semanticsLabel: 'Navigate up',
+                semanticsLabel: l10n.remoteNavigateUp,
                 enabled: reachable,
                 onTrigger: () => unawaited(_send(PadAction.navUp)),
               ),
@@ -226,15 +262,15 @@ class _RemoteScreenState extends State<RemoteScreen> {
                 children: [
                   _DpadButton(
                     icon: Icons.keyboard_arrow_left_rounded,
-                    semanticsLabel: 'Navigate left',
+                    semanticsLabel: l10n.remoteNavigateLeft,
                     enabled: reachable,
                     onTrigger: () => unawaited(_send(PadAction.navLeft)),
                   ),
                   SizedBox(width: isTabletPortrait ? 16 : 12),
                   _FaceCircleButton(
                     glyph: 'A',
-                    caption: 'Select',
-                    semanticsLabel: 'Select',
+                    caption: l10n.remoteSelect,
+                    semanticsLabel: l10n.remoteSelect,
                     size: isTabletPortrait ? 84 : 78,
                     primary: true,
                     enabled: reachable,
@@ -243,7 +279,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                   SizedBox(width: isTabletPortrait ? 16 : 12),
                   _DpadButton(
                     icon: Icons.keyboard_arrow_right_rounded,
-                    semanticsLabel: 'Navigate right',
+                    semanticsLabel: l10n.remoteNavigateRight,
                     enabled: reachable,
                     onTrigger: () => unawaited(_send(PadAction.navRight)),
                   ),
@@ -252,7 +288,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               SizedBox(height: isTabletPortrait ? 14 : 10),
               _DpadButton(
                 icon: Icons.keyboard_arrow_down_rounded,
-                semanticsLabel: 'Navigate down',
+                semanticsLabel: l10n.remoteNavigateDown,
                 enabled: reachable,
                 onTrigger: () => unawaited(_send(PadAction.navDown)),
               ),
@@ -266,8 +302,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _CompactActionTile(
                 glyph: 'B',
-                label: 'Back',
-                semanticsLabel: 'Back',
+                label: l10n.remoteBack,
+                semanticsLabel: l10n.remoteBack,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.back)),
               ),
@@ -276,8 +312,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _CompactActionTile(
                 glyph: 'X',
-                label: 'Quick look',
-                semanticsLabel: 'Quick look',
+                label: l10n.remoteQuickLook,
+                semanticsLabel: l10n.remoteQuickLook,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.quickLook)),
               ),
@@ -286,8 +322,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _CompactActionTile(
                 glyph: 'Y',
-                label: 'Search',
-                semanticsLabel: 'Search',
+                label: l10n.remoteSearch,
+                semanticsLabel: l10n.remoteSearch,
                 enabled: reachable,
                 onPressed: () => unawaited(_sendSearch()),
               ),
@@ -301,8 +337,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _SystemActionButton(
                 icon: Icons.filter_none_rounded,
-                label: 'View',
-                semanticsLabel: 'View',
+                label: l10n.remoteView,
+                semanticsLabel: l10n.remoteView,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.view)),
               ),
@@ -311,8 +347,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
             Expanded(
               child: _SystemActionButton(
                 icon: Icons.menu_rounded,
-                label: 'Menu',
-                semanticsLabel: 'Menu',
+                label: l10n.remoteMenu,
+                semanticsLabel: l10n.remoteMenu,
                 enabled: reachable,
                 onPressed: () => unawaited(_send(PadAction.menu)),
               ),
@@ -323,8 +359,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
         // Mobile keyboard forwarding into desktop search and console-mode inputs
         _SystemActionButton(
           icon: Icons.keyboard_rounded,
-          label: 'Keyboard…',
-          semanticsLabel: 'Keyboard',
+          label: l10n.remoteKeyboardButton,
+          semanticsLabel: l10n.remoteKeyboardSemantics,
           enabled: reachable,
           onPressed: () => unawaited(_openKeyboardSheet()),
         ),
@@ -336,6 +372,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
     required BoxConstraints constraints,
     required bool reachable,
     required String statusText,
+    required AppLocalizations l10n,
   }) {
     final compact = constraints.maxHeight < 300;
     final outerPadding = compact
@@ -389,7 +426,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     flex: 2,
                     child: _ShoulderButton(
                       label: 'LT',
-                      semanticsLabel: 'Page up',
+                      semanticsLabel: l10n.remotePageUp,
                       enabled: reachable,
                       compact: true,
                       onPressed: () => unawaited(_send(PadAction.pagePrev)),
@@ -400,7 +437,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     flex: 2,
                     child: _ShoulderButton(
                       label: 'LB',
-                      semanticsLabel: 'Previous tab',
+                      semanticsLabel: l10n.remotePreviousTab,
                       enabled: reachable,
                       compact: true,
                       onPressed: () => unawaited(_send(PadAction.tabPrev)),
@@ -420,7 +457,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     flex: 2,
                     child: _ShoulderButton(
                       label: 'RB',
-                      semanticsLabel: 'Next tab',
+                      semanticsLabel: l10n.remoteNextTab,
                       enabled: reachable,
                       compact: true,
                       onPressed: () => unawaited(_send(PadAction.tabNext)),
@@ -431,7 +468,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     flex: 2,
                     child: _ShoulderButton(
                       label: 'RT',
-                      semanticsLabel: 'Page down',
+                      semanticsLabel: l10n.remotePageDown,
                       enabled: reachable,
                       compact: true,
                       onPressed: () => unawaited(_send(PadAction.pageNext)),
@@ -492,7 +529,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                   children: [
                                     _DpadButton(
                                       icon: Icons.keyboard_arrow_up_rounded,
-                                      semanticsLabel: 'Navigate up',
+                                      semanticsLabel: l10n.remoteNavigateUp,
                                       enabled: reachable,
                                       width: cellSize,
                                       height: cellSize,
@@ -507,7 +544,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                         _DpadButton(
                                           icon:
                                               Icons.keyboard_arrow_left_rounded,
-                                          semanticsLabel: 'Navigate left',
+                                          semanticsLabel:
+                                              l10n.remoteNavigateLeft,
                                           enabled: reachable,
                                           width: cellSize,
                                           height: cellSize,
@@ -522,7 +560,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                         _DpadButton(
                                           icon: Icons
                                               .keyboard_arrow_right_rounded,
-                                          semanticsLabel: 'Navigate right',
+                                          semanticsLabel:
+                                              l10n.remoteNavigateRight,
                                           enabled: reachable,
                                           width: cellSize,
                                           height: cellSize,
@@ -536,7 +575,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                     SizedBox(height: gap),
                                     _DpadButton(
                                       icon: Icons.keyboard_arrow_down_rounded,
-                                      semanticsLabel: 'Navigate down',
+                                      semanticsLabel: l10n.remoteNavigateDown,
                                       enabled: reachable,
                                       width: cellSize,
                                       height: cellSize,
@@ -569,8 +608,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                   children: [
                                     _SystemActionButton(
                                       icon: Icons.filter_none_rounded,
-                                      label: 'View',
-                                      semanticsLabel: 'View',
+                                      label: l10n.remoteView,
+                                      semanticsLabel: l10n.remoteView,
                                       enabled: reachable,
                                       compact: true,
                                       onPressed: () =>
@@ -579,8 +618,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                     SizedBox(height: compact ? 6 : 8),
                                     _SystemActionButton(
                                       icon: Icons.menu_rounded,
-                                      label: 'Menu',
-                                      semanticsLabel: 'Menu',
+                                      label: l10n.remoteMenu,
+                                      semanticsLabel: l10n.remoteMenu,
                                       enabled: reachable,
                                       compact: true,
                                       onPressed: () =>
@@ -589,8 +628,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                     SizedBox(height: compact ? 6 : 8),
                                     _SystemActionButton(
                                       icon: Icons.keyboard_rounded,
-                                      label: 'Keyboard…',
-                                      semanticsLabel: 'Keyboard',
+                                      label: l10n.remoteKeyboardButton,
+                                      semanticsLabel:
+                                          l10n.remoteKeyboardSemantics,
                                       enabled: reachable,
                                       compact: true,
                                       onPressed: () =>
@@ -618,9 +658,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                     _FaceCircleButton(
                                       glyph: 'Y',
                                       caption: showFaceCaption
-                                          ? 'Search'
+                                          ? l10n.remoteSearch
                                           : null,
-                                      semanticsLabel: 'Search',
+                                      semanticsLabel: l10n.remoteSearch,
                                       size: cellSize,
                                       enabled: reachable,
                                       onPressed: () => unawaited(_sendSearch()),
@@ -632,9 +672,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                         _FaceCircleButton(
                                           glyph: 'X',
                                           caption: showFaceCaption
-                                              ? 'Quick look'
+                                              ? l10n.remoteQuickLook
                                               : null,
-                                          semanticsLabel: 'Quick look',
+                                          semanticsLabel: l10n.remoteQuickLook,
                                           size: cellSize,
                                           enabled: reachable,
                                           onPressed: () => unawaited(
@@ -645,9 +685,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                         _FaceCircleButton(
                                           glyph: 'B',
                                           caption: showFaceCaption
-                                              ? 'Back'
+                                              ? l10n.remoteBack
                                               : null,
-                                          semanticsLabel: 'Back',
+                                          semanticsLabel: l10n.remoteBack,
                                           size: cellSize,
                                           enabled: reachable,
                                           onPressed: () =>
@@ -659,9 +699,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                     _FaceCircleButton(
                                       glyph: 'A',
                                       caption: showFaceCaption
-                                          ? 'Select'
+                                          ? l10n.remoteSelect
                                           : null,
-                                      semanticsLabel: 'Select',
+                                      semanticsLabel: l10n.remoteSelect,
                                       size: cellSize,
                                       primary: true,
                                       enabled: reachable,
@@ -747,6 +787,7 @@ class _QuickViewBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     return SizedBox(
       height: height,
       child: ListView.separated(
@@ -757,7 +798,7 @@ class _QuickViewBar extends StatelessWidget {
           final view = RemoteView.values[index];
           final active = controller.lastRemoteView == view;
           return ChoiceChip(
-            label: Text(view.label),
+            label: Text(view.localizedLabel(l10n)),
             selected: active,
             showCheckmark: false,
             visualDensity: compact
@@ -788,6 +829,7 @@ class _GuideButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return FilledButton.icon(
       onPressed: enabled ? onPressed : null,
       style: FilledButton.styleFrom(
@@ -804,7 +846,11 @@ class _GuideButton extends StatelessWidget {
         ),
       ),
       icon: Icon(Icons.layers_rounded, size: compact ? 16 : 18),
-      label: const Text('Guide', maxLines: 1, overflow: TextOverflow.ellipsis),
+      label: Text(
+        l10n.remoteGuide,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/library_cache.dart';
 import 'data/thumbnail_cache.dart';
+import 'l10n/l10n.dart';
 import 'platform/active_session_controls.dart';
 import 'platform/deep_link_handler.dart';
 import 'platform/multicast_lock.dart';
@@ -227,7 +228,11 @@ class _CaskadeAppState extends State<CaskadeApp> {
       builder: (context, _) {
         return MaterialApp(
           title: 'Caskade',
+          onGenerateTitle: (context) => l10nOf(context).appTitle,
           debugShowCheckedModeBanner: false,
+          locale: _appearanceController.locale,
+          localizationsDelegates: caskadeLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: CaskadeTheme.fromPalette(_appearanceController.palette),
           home: _CompanionShell(
             controller: _controller,
@@ -275,53 +280,63 @@ class _CompanionShellState extends State<_CompanionShell>
   final List<String> _pendingDeepLinks = <String>[];
   bool _handlingDeepLink = false;
 
-  static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
   static const _devicesTabIndex = 3;
   static const _shellContentKey = ValueKey<String>('companion-shell-content');
-  static const _railDestinations = <NavigationRailDestination>[
-    NavigationRailDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home_rounded),
-      label: Text('Home'),
-    ),
-    NavigationRailDestination(
-      icon: Icon(Icons.grid_view_outlined),
-      selectedIcon: Icon(Icons.grid_view_rounded),
-      label: Text('Library'),
-    ),
-    NavigationRailDestination(
-      icon: Icon(Icons.gamepad_outlined),
-      selectedIcon: Icon(Icons.gamepad_rounded),
-      label: Text('Remote'),
-    ),
-    NavigationRailDestination(
-      icon: Icon(Icons.devices_outlined),
-      selectedIcon: Icon(Icons.devices_rounded),
-      label: Text('Devices'),
-    ),
+
+  List<String> _titlesFor(AppLocalizations l10n) => <String>[
+    l10n.appTitle,
+    l10n.navLibrary,
+    l10n.navRemote,
+    l10n.navDevices,
   ];
-  static const _barDestinations = <NavigationDestination>[
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home_rounded),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.grid_view_outlined),
-      selectedIcon: Icon(Icons.grid_view_rounded),
-      label: 'Library',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.gamepad_outlined),
-      selectedIcon: Icon(Icons.gamepad_rounded),
-      label: 'Remote',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.devices_outlined),
-      selectedIcon: Icon(Icons.devices_rounded),
-      label: 'Devices',
-    ),
-  ];
+
+  List<NavigationRailDestination> _railDestinationsFor(AppLocalizations l10n) =>
+      <NavigationRailDestination>[
+        NavigationRailDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: Text(l10n.navHome),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.grid_view_outlined),
+          selectedIcon: const Icon(Icons.grid_view_rounded),
+          label: Text(l10n.navLibrary),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.gamepad_outlined),
+          selectedIcon: const Icon(Icons.gamepad_rounded),
+          label: Text(l10n.navRemote),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.devices_outlined),
+          selectedIcon: const Icon(Icons.devices_rounded),
+          label: Text(l10n.navDevices),
+        ),
+      ];
+
+  List<NavigationDestination> _barDestinationsFor(AppLocalizations l10n) =>
+      <NavigationDestination>[
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: l10n.navHome,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.grid_view_outlined),
+          selectedIcon: const Icon(Icons.grid_view_rounded),
+          label: l10n.navLibrary,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.gamepad_outlined),
+          selectedIcon: const Icon(Icons.gamepad_rounded),
+          label: l10n.navRemote,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.devices_outlined),
+          selectedIcon: const Icon(Icons.devices_rounded),
+          label: l10n.navDevices,
+        ),
+      ];
 
   void _setTabIndex(int index) {
     if (_tabIndex == index) return;
@@ -439,6 +454,8 @@ class _CompanionShellState extends State<_CompanionShell>
       listenable: widget.controller,
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
+        final l10n = l10nOf(context);
+        final titles = _titlesFor(l10n);
         final controller = widget.controller;
         final error = controller.errorMessage;
         final notice = controller.noticeMessage;
@@ -455,7 +472,7 @@ class _CompanionShellState extends State<_CompanionShell>
               child: Scaffold(
                 backgroundColor: Colors.transparent,
                 appBar: AppBar(
-                  title: Text(_titles[_tabIndex]),
+                  title: Text(titles[_tabIndex]),
                   actions: [
                     if (controller.activeInstance != null)
                       Padding(
@@ -477,7 +494,7 @@ class _CompanionShellState extends State<_CompanionShell>
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: IconButton(
-                        tooltip: 'Appearance…',
+                        tooltip: l10n.actionAppearance,
                         onPressed: () => unawaited(
                           showAppearanceSheet(
                             context,
@@ -504,7 +521,7 @@ class _CompanionShellState extends State<_CompanionShell>
                           labelType: isExtendedRail
                               ? NavigationRailLabelType.none
                               : NavigationRailLabelType.all,
-                          destinations: _railDestinations,
+                          destinations: _railDestinationsFor(l10n),
                         ),
                       ),
                       VerticalDivider(
@@ -557,7 +574,7 @@ class _CompanionShellState extends State<_CompanionShell>
                                         ),
                                       ),
                                       IconButton(
-                                        tooltip: 'Dismiss notice',
+                                        tooltip: l10n.tooltipDismissNotice,
                                         onPressed: controller.clearError,
                                         visualDensity: VisualDensity.compact,
                                         icon: Icon(
@@ -611,7 +628,7 @@ class _CompanionShellState extends State<_CompanionShell>
                                         ),
                                       ),
                                       IconButton(
-                                        tooltip: 'Dismiss notice',
+                                        tooltip: l10n.tooltipDismissNotice,
                                         onPressed: controller.clearNotice,
                                         visualDensity: VisualDensity.compact,
                                         icon: Icon(
@@ -659,7 +676,7 @@ class _CompanionShellState extends State<_CompanionShell>
                     : NavigationBar(
                         selectedIndex: _tabIndex,
                         onDestinationSelected: _setTabIndex,
-                        destinations: _barDestinations,
+                        destinations: _barDestinationsFor(l10n),
                       ),
               ),
             );

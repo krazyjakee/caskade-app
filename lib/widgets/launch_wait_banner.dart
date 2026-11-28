@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 
@@ -17,18 +18,15 @@ class LaunchWaitBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final awaiting = pendingLaunch.awaitingHostConfirmation;
     final tone = awaiting ? palette.warning : palette.accentAlt;
     final headline = awaiting
-        ? 'Waiting for ${pendingLaunch.instanceName}'
-        : 'Starting ${pendingLaunch.gameTitle}…';
+        ? l10n.launchWaitAwaitingHeadline(pendingLaunch.instanceName)
+        : l10n.launchWaitStartingHeadline(pendingLaunch.gameTitle);
     final detail = awaiting
-        ? 'Check the screen on ${pendingLaunch.instanceName} — Caskade may be '
-              'asking for an admin PIN, launch choice, or save conflict '
-              'confirmation.'
-        : 'Waiting for ${pendingLaunch.instanceName} — check the screen if '
-              'Caskade is asking for an admin PIN, launch choice, or save '
-              'conflict.';
+        ? l10n.launchWaitAwaitingDetail(pendingLaunch.instanceName)
+        : l10n.launchWaitStartingDetail(pendingLaunch.instanceName);
 
     return Material(
       color: tone.withValues(alpha: palette.isDark ? 0.14 : 0.12),

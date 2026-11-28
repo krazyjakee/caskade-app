@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/remote_command.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
@@ -155,15 +156,16 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final l10n = l10nOf(context);
         final instance = widget.controller.activeInstance;
         final reachable = instance != null && instance.link.isReachable;
         if (!reachable) {
           _cancelDebounce();
         }
-        final targetName = instance?.name ?? 'Caskade';
+        final targetName = instance?.name ?? l10n.appTitle;
         final title = widget.fromSearchAction
-            ? 'Search $targetName'
-            : 'Keyboard for $targetName';
+            ? l10n.keyboardSearchTitle(targetName)
+            : l10n.keyboardForTitle(targetName);
         final remainingBytes = maxTypeTextLength - _byteCount;
         final canClear =
             reachable &&
@@ -207,7 +209,7 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Close',
+                        tooltip: l10n.actionClose,
                         onPressed: _close,
                         icon: Icon(Icons.close_rounded, color: palette.fgMuted),
                       ),
@@ -228,8 +230,8 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                           Expanded(
                             child: Text(
                               instance == null
-                                  ? 'No connected instance'
-                                  : '${instance.name} is offline',
+                                  ? l10n.remoteNoConnectedInstance
+                                  : l10n.remoteInstanceOffline(instance.name),
                               style: TextStyle(
                                 color: palette.statusMissing,
                                 fontSize: 13,
@@ -245,8 +247,8 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Text(
                         _instantSearch
-                            ? 'Instant search filters as you type.'
-                            : 'Tap Send to forward text to $targetName.',
+                            ? l10n.keyboardInstantSearchHint
+                            : l10n.keyboardSendHint(targetName),
                         style: TextStyle(
                           fontFamily: CaskadeTokens.fontSans,
                           color: palette.fgMuted,
@@ -272,8 +274,8 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                     ),
                     decoration: InputDecoration(
                       hintText: widget.fromSearchAction
-                          ? 'Type a game title…'
-                          : 'Type text for $targetName…',
+                          ? l10n.keyboardSearchFieldHint
+                          : l10n.keyboardTextFieldHint(targetName),
                       hintStyle: TextStyle(
                         fontFamily: CaskadeTokens.fontSans,
                         color: palette.fgSubtle,
@@ -302,7 +304,7 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                               ? palette.warning
                               : palette.fgMuted;
                           return Text(
-                            '$remainingBytes bytes remaining',
+                            l10n.keyboardBytesRemaining(remainingBytes),
                             style: TextStyle(
                               fontFamily: CaskadeTokens.fontSans,
                               color: counterColor,
@@ -329,7 +331,7 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                               ? palette.accentAlt
                               : palette.fgMuted,
                         ),
-                        label: const Text('Instant search'),
+                        label: Text(l10n.keyboardInstantSearchLabel),
                         selected: _instantSearch,
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -342,7 +344,7 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                             onPressed: canClear
                                 ? () => unawaited(_clear())
                                 : null,
-                            child: const Text('Clear'),
+                            child: Text(l10n.actionClear),
                           ),
                           const SizedBox(width: 8),
                           FilledButton.icon(
@@ -350,7 +352,7 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                                 ? () => unawaited(_submit())
                                 : null,
                             icon: const Icon(Icons.send_rounded, size: 17),
-                            label: const Text('Send'),
+                            label: Text(l10n.actionSend),
                           ),
                         ],
                       ),

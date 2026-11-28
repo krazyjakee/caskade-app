@@ -1,0 +1,1164 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Swedish (`sv`).
+class AppLocalizationsSv extends AppLocalizations {
+  AppLocalizationsSv([String locale = 'sv']) : super(locale);
+
+  @override
+  String get appTitle => 'Caskade';
+
+  @override
+  String get navHome => 'Hem';
+
+  @override
+  String get navLibrary => 'Bibliotek';
+
+  @override
+  String get navRemote => 'Fjärrkontroll';
+
+  @override
+  String get navDevices => 'Enheter';
+
+  @override
+  String get actionAppearance => 'Utseende…';
+
+  @override
+  String get tooltipDismissNotice => 'Avfärda meddelande';
+
+  @override
+  String get actionCancel => 'Avbryt';
+
+  @override
+  String get actionClose => 'Stäng';
+
+  @override
+  String get actionClear => 'Rensa';
+
+  @override
+  String get actionSend => 'Skicka';
+
+  @override
+  String get actionTryAgain => 'Försök igen';
+
+  @override
+  String get actionPlay => 'Spela';
+
+  @override
+  String get actionStop => 'Stoppa';
+
+  @override
+  String get actionStopConfirm => 'Stoppa…';
+
+  @override
+  String get actionSyncNow => 'Synka nu';
+
+  @override
+  String get actionWake => 'Väck';
+
+  @override
+  String get actionPair => 'Parkoppla';
+
+  @override
+  String get actionPairPrompt => 'Parkoppla…';
+
+  @override
+  String get actionForget => 'Glöm';
+
+  @override
+  String get actionForgetPrompt => 'Glöm…';
+
+  @override
+  String get actionOpenSettings => 'Öppna inställningar';
+
+  @override
+  String get tooltipClearSearch => 'Rensa sökning';
+
+  @override
+  String get tooltipAddToFavourites => 'Lägg till i favoriter';
+
+  @override
+  String get tooltipRemoveFromFavourites => 'Ta bort från favoriter';
+
+  @override
+  String get fallbackYourComputer => 'din dator';
+
+  @override
+  String get gameStatusInstalled => 'Installerat';
+
+  @override
+  String get gameStatusAvailable => 'Redo att installera';
+
+  @override
+  String get gameStatusEmulated => 'Emulerat';
+
+  @override
+  String get gameStatusMissing => 'Saknas';
+
+  @override
+  String get libraryFilterAll => 'Alla spel';
+
+  @override
+  String get libraryFilterInstalled => 'Installerade';
+
+  @override
+  String get libraryFilterRecentlyPlayed => 'Nyligen spelade';
+
+  @override
+  String get libraryFilterEmulated => 'Emulerade';
+
+  @override
+  String get libraryFilterFavourites => 'Favoriter';
+
+  @override
+  String get librarySortRecentlyPlayed => 'Nyligen spelade';
+
+  @override
+  String get librarySortTitle => 'Titel';
+
+  @override
+  String get librarySortPlaytime => 'Speltid';
+
+  @override
+  String get linkQualityLan => 'LAN';
+
+  @override
+  String get linkQualityDirect => 'Direkt';
+
+  @override
+  String get linkQualityRelay => 'Relä';
+
+  @override
+  String get linkQualityReconnecting => 'Återansluter';
+
+  @override
+  String get linkQualityOffline => 'Offline';
+
+  @override
+  String get deviceKindDesktop => 'Stationär dator';
+
+  @override
+  String get deviceKindLaptop => 'Bärbar dator';
+
+  @override
+  String get deviceKindHandheld => 'Handhållen';
+
+  @override
+  String get deviceKindTv => 'TV';
+
+  @override
+  String get statusStarting => 'Startar…';
+
+  @override
+  String get statusStopping => 'Stoppar…';
+
+  @override
+  String get statusRunningNow => 'Körs nu';
+
+  @override
+  String get statusWaking => 'Väcker…';
+
+  @override
+  String statusWakingElapsed(int seconds) {
+    return 'Väcker… $seconds s';
+  }
+
+  @override
+  String get padActionUp => 'Upp';
+
+  @override
+  String get padActionDown => 'Ned';
+
+  @override
+  String get padActionLeft => 'Vänster';
+
+  @override
+  String get padActionRight => 'Höger';
+
+  @override
+  String get padActionConfirm => 'Välj (A)';
+
+  @override
+  String get padActionBack => 'Tillbaka (B)';
+
+  @override
+  String get padActionQuickLook => 'Snabbtitt (X)';
+
+  @override
+  String get padActionSearch => 'Sök (Y)';
+
+  @override
+  String get padActionMenu => 'Meny (Start)';
+
+  @override
+  String get padActionView => 'Vy (Select)';
+
+  @override
+  String get padActionTabPrev => 'Föregående flik (LB)';
+
+  @override
+  String get padActionTabNext => 'Nästa flik (RB)';
+
+  @override
+  String get padActionPagePrev => 'Sida upp (LT)';
+
+  @override
+  String get padActionPageNext => 'Sida ned (RT)';
+
+  @override
+  String get padActionGuide => 'Guide';
+
+  @override
+  String get remoteViewHome => 'Hem';
+
+  @override
+  String get remoteViewLibrary => 'Bibliotek';
+
+  @override
+  String get remoteViewCollections => 'Samlingar';
+
+  @override
+  String get remoteViewStore => 'Butik';
+
+  @override
+  String get remoteViewSettings => 'Inställningar';
+
+  @override
+  String get playtimeNeverPlayed => 'Aldrig spelat';
+
+  @override
+  String get playtimeUnderOneMinute => '< 1 min';
+
+  @override
+  String playtimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String playtimeHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String playtimeHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get playtimeZeroShort => '0 min';
+
+  @override
+  String get homeInstanceControlsHeading => 'Instanskontroller';
+
+  @override
+  String get homeConsoleModeTitle => 'Konsolläge';
+
+  @override
+  String homeConsoleModeActiveSubtitle(String instanceName) {
+    return 'Helskärmsläge för handkontroll aktivt på $instanceName';
+  }
+
+  @override
+  String homeConsoleModeDesktopSubtitle(String instanceName) {
+    return 'Skrivbordsfönster aktivt på $instanceName';
+  }
+
+  @override
+  String get homeActiveSessionControlsTitle => 'Kontroller för aktiv session';
+
+  @override
+  String get homeActiveSessionPermissionDenied =>
+      'Aviseringar är avstängda i systeminställningarna';
+
+  @override
+  String get homeActiveSessionSubtitle =>
+      'Visa pågående avisering eller Live Activity medan ett spel körs';
+
+  @override
+  String get homeOpenRemote => 'Öppna fjärrkontroll';
+
+  @override
+  String get homeRecentlyPlayedShelf => 'Nyligen spelade';
+
+  @override
+  String get homeDemoBadge => 'Demo';
+
+  @override
+  String homeSignedInSubtitle(String osLabel, String account) {
+    return '$osLabel · Inloggad som $account';
+  }
+
+  @override
+  String homeWaitingForLan(String instanceName) {
+    return 'Väntar på att $instanceName ska svara på LAN…';
+  }
+
+  @override
+  String homeOfflineWakeHint(String instanceName) {
+    return '$instanceName är offline. Skicka ett Wake-on-LAN-paket över ditt lokala nätverk.';
+  }
+
+  @override
+  String get homeEyebrowStarting => 'STARTAR';
+
+  @override
+  String get homeEyebrowStopping => 'STOPPAR';
+
+  @override
+  String get homeEyebrowNowPlaying => 'SPELAR NU';
+
+  @override
+  String get homeEyebrowContinuePlaying => 'FORTSÄTT SPELA';
+
+  @override
+  String get homeControlOnTv => 'Styr på TV';
+
+  @override
+  String homePlayOnInstance(String instanceName) {
+    return 'Spela på $instanceName';
+  }
+
+  @override
+  String get homeEmptyTitle => 'Parkoppla med din Caskade-dator';
+
+  @override
+  String get homeEmptyBody =>
+      'Anslut direkt över ditt hemnätverk för att bläddra i ditt bibliotek, starta spel och styra konsolläget från din telefon.';
+
+  @override
+  String get homePairDeviceButton => 'Parkoppla en enhet';
+
+  @override
+  String get librarySearchHint => 'Sök spel, plattformar eller genrer';
+
+  @override
+  String get librarySortTooltip => 'Sortera bibliotek';
+
+  @override
+  String get librarySyncingLabel => 'Synkar bibliotek…';
+
+  @override
+  String librarySyncingProgress(String synced, String total) {
+    return 'Synkar bibliotek… $synced / $total';
+  }
+
+  @override
+  String get libraryOfflineSnapshot => 'Offline-ögonblicksbild';
+
+  @override
+  String get libraryCachedSingle => '1 cachat';
+
+  @override
+  String libraryCachedCount(String count) {
+    return '$count cachade';
+  }
+
+  @override
+  String libraryCachedFilteredCount(String visible, String cached) {
+    return '$visible / $cached cachade';
+  }
+
+  @override
+  String get libraryNoMatchingGames => 'Inga spel matchar det filtret.';
+
+  @override
+  String get libraryQuickLookHeader => 'SNABBTITT';
+
+  @override
+  String get libraryQuickLookOpenFullPageTooltip => 'Öppna hela sidan';
+
+  @override
+  String get libraryQuickLookCloseTooltip => 'Stäng snabbtitt';
+
+  @override
+  String get libraryQuickLookTitle => 'Snabbtitt';
+
+  @override
+  String get libraryQuickLookEmptyBody =>
+      'Välj ett spel för att visa detaljer, versioner och speltid.';
+
+  @override
+  String get gameDetailTitleFallback => 'Speldetaljer';
+
+  @override
+  String get gameDetailUnavailable => 'Speldetaljer är inte tillgängliga.';
+
+  @override
+  String gameDetailLaunchTarget(String releaseLabel) {
+    return 'Startmål: $releaseLabel';
+  }
+
+  @override
+  String gameDetailOfflineFallback(String instanceName) {
+    return '$instanceName är offline. Visar cachade sammanfattningsdetaljer.';
+  }
+
+  @override
+  String get gameDetailCachedFallback =>
+      'Visar cachade sammanfattningsdetaljer.';
+
+  @override
+  String get gameDetailReleasesHeading => 'VERSIONER';
+
+  @override
+  String get gameDetailInstallLaunchHeading => 'INSTALLERA & STARTA';
+
+  @override
+  String gameDetailReleasesCount(int count) {
+    return '$count poster';
+  }
+
+  @override
+  String gameDetailChooseReleasePrompt(String instanceName) {
+    return 'Välj vilken version som ska startas på $instanceName.';
+  }
+
+  @override
+  String get gameDetailPreferredBadge => 'Föredragen';
+
+  @override
+  String get gameDetailAboutHeading => 'OM';
+
+  @override
+  String get gameDetailPlaytimeHeading => 'SPELTID';
+
+  @override
+  String get gameDetailNoPlaytimeYet => 'Ingen speltid registrerad ännu.';
+
+  @override
+  String gameDetailTotalPlaytime(String duration) {
+    return 'Total registrerad speltid: $duration.';
+  }
+
+  @override
+  String get gameDetailRecentSessionsHeading => 'Senaste sessioner';
+
+  @override
+  String get gameDetailSavesAchievementsHeading => 'SPARFILER & PRESTATIONER';
+
+  @override
+  String get gameDetailReadOnlyBadge => 'Skrivskyddad';
+
+  @override
+  String get gameDetailSavesHeading => 'Sparfiler';
+
+  @override
+  String get gameDetailSavesOfflinePrompt =>
+      'Anslut till din Caskade-dator för att se synkstatus för sparfiler.';
+
+  @override
+  String get gameDetailSavesEmpty =>
+      'Ingen synkmetadata för sparfiler är cachad för det här spelet.';
+
+  @override
+  String gameDetailSaveSlotCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sparplatser',
+      one: '1 sparplats',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gameDetailSyncedRelative(String relativeTime) {
+    return 'Synkad $relativeTime';
+  }
+
+  @override
+  String get gameDetailNotSyncedYet => 'Inte synkad ännu';
+
+  @override
+  String get gameDetailSavesReadOnlyNote =>
+      'Skrivskyddad översikt från din parkopplade Caskade-värd. Hantera sparfiler på datorn.';
+
+  @override
+  String get gameDetailAchievementsHeading => 'Prestationer';
+
+  @override
+  String get gameDetailAchievementsOfflinePrompt =>
+      'Anslut till din Caskade-dator för att se cachade prestationer.';
+
+  @override
+  String get gameDetailAchievementsEmpty =>
+      'Ingen cachad prestationssammanfattning för det här spelet.';
+
+  @override
+  String gameDetailAchievementsUnlocked(
+    int unlocked,
+    int total,
+    int percentage,
+  ) {
+    return '$unlocked / $total upplåsta ($percentage %)';
+  }
+
+  @override
+  String get gameDetailRecentlyUnlockedHeading => 'Nyligen upplåsta';
+
+  @override
+  String get relativeDateToday => 'Idag';
+
+  @override
+  String get relativeDateYesterday => 'Igår';
+
+  @override
+  String relativeDateDaysAgo(int days) {
+    return 'för $days dagar sedan';
+  }
+
+  @override
+  String relativeDateFull(int day, String month, int year) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      'jan': 'jan',
+      'feb': 'feb',
+      'mar': 'mar',
+      'apr': 'apr',
+      'may': 'maj',
+      'jun': 'jun',
+      'jul': 'jul',
+      'aug': 'aug',
+      'sep': 'sep',
+      'oct': 'okt',
+      'nov': 'nov',
+      'other': 'dec',
+    });
+    return '$day $_temp0 $year';
+  }
+
+  @override
+  String get relativeTimeJustNow => 'nyss';
+
+  @override
+  String relativeTimeMinutesAgo(int minutes) {
+    return 'för $minutes min sedan';
+  }
+
+  @override
+  String relativeTimeHoursAgo(int hours) {
+    return 'för $hours tim sedan';
+  }
+
+  @override
+  String get relativeTimeYesterday => 'igår';
+
+  @override
+  String relativeTimeDaysAgo(int days) {
+    return 'för $days dagar sedan';
+  }
+
+  @override
+  String get remoteNoConnectedInstance => 'Ingen ansluten instans';
+
+  @override
+  String remoteControllingInstance(String instanceName) {
+    return 'Styr $instanceName';
+  }
+
+  @override
+  String remoteInstanceOffline(String instanceName) {
+    return '$instanceName är offline';
+  }
+
+  @override
+  String remoteActionOnInstance(String action, String instanceName) {
+    return '$action → $instanceName';
+  }
+
+  @override
+  String remoteOpenedViewOnInstance(String view, String instanceName) {
+    return 'Öppnade $view på $instanceName';
+  }
+
+  @override
+  String remoteSubmittedOnInstance(String instanceName) {
+    return 'Skickade på $instanceName';
+  }
+
+  @override
+  String remoteClearedInputOnInstance(String instanceName) {
+    return 'Rensade inmatning → $instanceName';
+  }
+
+  @override
+  String remoteSubmittedPreviewOnInstance(String preview, String instanceName) {
+    return 'Skickade \"$preview\" → $instanceName';
+  }
+
+  @override
+  String remoteTypedPreviewOnInstance(String preview, String instanceName) {
+    return 'Skrev \"$preview\" → $instanceName';
+  }
+
+  @override
+  String get remoteSwitchedConsoleMode => 'Bytte till konsolläge';
+
+  @override
+  String get remoteSwitchedDesktopMode => 'Bytte till skrivbordsläge';
+
+  @override
+  String get remotePageUp => 'Sida upp';
+
+  @override
+  String get remotePageDown => 'Sida ned';
+
+  @override
+  String get remotePreviousTab => 'Föregående flik';
+
+  @override
+  String get remoteNextTab => 'Nästa flik';
+
+  @override
+  String get remoteNavigateUp => 'Navigera upp';
+
+  @override
+  String get remoteNavigateDown => 'Navigera ned';
+
+  @override
+  String get remoteNavigateLeft => 'Navigera vänster';
+
+  @override
+  String get remoteNavigateRight => 'Navigera höger';
+
+  @override
+  String get remoteSelect => 'Välj';
+
+  @override
+  String get remoteBack => 'Tillbaka';
+
+  @override
+  String get remoteQuickLook => 'Snabbtitt';
+
+  @override
+  String get remoteSearch => 'Sök';
+
+  @override
+  String get remoteView => 'Vy';
+
+  @override
+  String get remoteMenu => 'Meny';
+
+  @override
+  String get remoteGuide => 'Guide';
+
+  @override
+  String get remoteKeyboardButton => 'Tangentbord…';
+
+  @override
+  String get remoteKeyboardSemantics => 'Tangentbord';
+
+  @override
+  String keyboardSearchTitle(String targetName) {
+    return 'Sök på $targetName';
+  }
+
+  @override
+  String keyboardForTitle(String targetName) {
+    return 'Tangentbord för $targetName';
+  }
+
+  @override
+  String get keyboardInstantSearchHint =>
+      'Direktsökning filtrerar medan du skriver.';
+
+  @override
+  String keyboardSendHint(String targetName) {
+    return 'Tryck på Skicka för att skicka text till $targetName.';
+  }
+
+  @override
+  String get keyboardSearchFieldHint => 'Skriv en speltitel…';
+
+  @override
+  String keyboardTextFieldHint(String targetName) {
+    return 'Skriv text för $targetName…';
+  }
+
+  @override
+  String keyboardBytesRemaining(int count) {
+    return '$count byte kvar';
+  }
+
+  @override
+  String get keyboardInstantSearchLabel => 'Direktsökning';
+
+  @override
+  String get devicesPairedHeading => 'Parkopplade enheter';
+
+  @override
+  String get devicesScanQrButton => 'Skanna QR-kod…';
+
+  @override
+  String get devicesPairWithLinkButton => 'Parkoppla med länk…';
+
+  @override
+  String get devicesNoPairedEmpty =>
+      'Inga parkopplade enheter ännu. Parkoppla med en Caskade-dator i närheten nedan, skanna en QR-kod eller klistra in en parkopplingslänk.';
+
+  @override
+  String get devicesNearbyHeading => 'I närheten i ditt nätverk';
+
+  @override
+  String get devicesNearbyDescription =>
+      'Hittas automatiskt via lokal mDNS. Båda enheterna visar en 6-siffrig kod för bekräftelse.';
+
+  @override
+  String get devicesLookingForNearby =>
+      'Letar efter Caskade-instanser i närheten…';
+
+  @override
+  String get devicesAboutLegalHeading => 'Om & juridik';
+
+  @override
+  String get devicesAboutTileTitle => 'Om Caskade Companion';
+
+  @override
+  String get devicesAboutTileSubtitle =>
+      'Version, integritetspolicy och öppen källkodslicenser';
+
+  @override
+  String devicesForgetDialogTitle(String deviceName) {
+    return 'Glöm $deviceName?';
+  }
+
+  @override
+  String devicesForgetDialogBody(String deviceName) {
+    return 'Det här avslutar parkopplingen med $deviceName. Inget raderas på någon av enheterna och du kan parkoppla igen senare.';
+  }
+
+  @override
+  String devicesPlayingGame(String gameTitle) {
+    return 'Spelar $gameTitle';
+  }
+
+  @override
+  String get devicesControlButton => 'Styr';
+
+  @override
+  String get devicesActiveBadge => 'Aktiv';
+
+  @override
+  String pairingCodeTitle(String deviceName) {
+    return 'Parkoppla med $deviceName';
+  }
+
+  @override
+  String pairingCodeInstructions(String deviceName, String osLabel) {
+    return 'Kontrollera att $deviceName ($osLabel) visar samma 6-siffriga kod innan du bekräftar.';
+  }
+
+  @override
+  String get pairingCodesMatch => 'Koderna stämmer';
+
+  @override
+  String get pairingLinkDialogTitle => 'Parkoppla med länk';
+
+  @override
+  String get pairingLinkDialogDescription =>
+      'Klistra in en engångslänk för parkoppling från Inställningar → Enheter i Caskade.';
+
+  @override
+  String get pairingLinkFieldHint => 'caskade://pair?t=caskadepair…';
+
+  @override
+  String get pairingInvalidLinkTitle => 'Ogiltig parkopplingslänk';
+
+  @override
+  String get pairingInvalidLinkDefaultMessage =>
+      'Den länken ser inte ut som en Caskade-parkopplingslänk. Kontrollera att du kopierade hela länken.';
+
+  @override
+  String get pairingFallbackTarget => 'Caskade-dator';
+
+  @override
+  String pairingConfirmTitle(String target) {
+    return 'Parkoppla med $target?';
+  }
+
+  @override
+  String pairingConfirmDeepLinkBody(String target) {
+    return 'Du öppnade en Caskade-parkopplingslänk för $target. Bekräfta för att parkoppla den här enheten och tillåta bibliotekssynk och fjärrstyrning.';
+  }
+
+  @override
+  String pairingConfirmQrBody(String target) {
+    return 'Du skannade en Caskade-parkopplings-QR-kod för $target. Bekräfta för att parkoppla den här enheten och tillåta bibliotekssynk och fjärrstyrning.';
+  }
+
+  @override
+  String get pairingPeerIdLabel => 'ENHETS-ID';
+
+  @override
+  String get qrScannerTitle => 'Skanna parkopplings-QR-kod';
+
+  @override
+  String get qrScannerSubtitle =>
+      'Rikta kameran mot QR-koden som visas i Inställningar → Enheter på din Caskade-dator.';
+
+  @override
+  String get qrScannerNotCaskadeNotice =>
+      'Den där QR-koden är inte en Caskade-parkopplingskod. Rikta kameran mot QR-koden i Inställningar → Enheter.';
+
+  @override
+  String get qrScannerPasteInstead => 'Klistra in länk istället…';
+
+  @override
+  String get qrScannerCheckingCamera => 'Kontrollerar kameraåtkomst…';
+
+  @override
+  String get qrScannerPermissionNeededBadge => 'Behörighet krävs';
+
+  @override
+  String get qrScannerPermissionNeededTitle => 'Kamerabehörighet krävs';
+
+  @override
+  String get qrScannerPermissionNeededBody =>
+      'Tillåt kameraåtkomst för att skanna en parkopplings-QR-kod. Kamerabilder stannar på den här enheten och sparas eller skickas aldrig någonstans.';
+
+  @override
+  String get qrScannerBlockedBadge => 'Kamera blockerad';
+
+  @override
+  String get qrScannerBlockedTitle => 'Kameraåtkomst är avstängd';
+
+  @override
+  String get qrScannerBlockedBody =>
+      'Caskade saknar behörighet att använda kameran. Aktivera kameraåtkomst i systeminställningarna eller klistra in parkopplingslänken istället.';
+
+  @override
+  String get qrScannerUnavailableBadge => 'Inte tillgänglig';
+
+  @override
+  String get qrScannerUnavailableTitle => 'Kamera inte tillgänglig';
+
+  @override
+  String get qrScannerUnavailableBody =>
+      'Ingen kamera är tillgänglig på den här enheten just nu. Kopiera parkopplingslänken från Caskade och klistra in den istället.';
+
+  @override
+  String get qrScannerCameraReady => 'Kamera redo';
+
+  @override
+  String get qrScannerAlignHint => 'Rikta in QR-koden i ramen';
+
+  @override
+  String stopGameDialogTitle(String gameTitle) {
+    return 'Stoppa $gameTitle?';
+  }
+
+  @override
+  String stopGameDialogBody(String gameTitle, String instanceName) {
+    return 'Det här avslutar $gameTitle på $instanceName. Osparade framsteg kan gå förlorade.';
+  }
+
+  @override
+  String get stopGameKeepPlaying => 'Fortsätt spela';
+
+  @override
+  String get identityRecoveryMissingTitle => 'Enhetsidentitet saknas';
+
+  @override
+  String get identityRecoveryUnavailableTitle => 'Enhetsidentitet otillgänglig';
+
+  @override
+  String get identityRecoveryRepairingBadge => 'Omparkoppling krävs';
+
+  @override
+  String get identityRecoveryBody =>
+      'Din enhetsidentitet kunde inte läsas. Att skapa en ny identitet kräver att du parkopplar dina Caskade-datorer på nytt.';
+
+  @override
+  String get identityRecoveryConfirmButton => 'Skapa ny identitet';
+
+  @override
+  String launchWaitAwaitingHeadline(String instanceName) {
+    return 'Väntar på $instanceName';
+  }
+
+  @override
+  String launchWaitStartingHeadline(String gameTitle) {
+    return 'Startar $gameTitle…';
+  }
+
+  @override
+  String launchWaitAwaitingDetail(String instanceName) {
+    return 'Kontrollera skärmen på $instanceName — Caskade kan fråga efter administratörs-PIN, startval eller bekräftelse på sparfilskonflikt.';
+  }
+
+  @override
+  String launchWaitStartingDetail(String instanceName) {
+    return 'Väntar på $instanceName — kontrollera skärmen om Caskade frågar efter administratörs-PIN, startval eller sparfilskonflikt.';
+  }
+
+  @override
+  String get appearanceTitle => 'Utseende';
+
+  @override
+  String get appearanceThemeHeading => 'Tema';
+
+  @override
+  String get appearanceThemeSubtitle =>
+      'Inbyggda Caskade-paletter som matchar skrivbordsappen.';
+
+  @override
+  String get appearanceThemeNexusDescription =>
+      'Indigo- och cyanaccenter, glaspaneler, HUD-ramar och ett svagt rutnät.';
+
+  @override
+  String get appearanceThemeCobaltDescription =>
+      'Djup kobolt och rent vitt med pillerkontroller och mjukt rundade paneler.';
+
+  @override
+  String get appearanceThemeEmeraldDescription =>
+      'Nästan svart och klar smaragd med skarpa kvadratiska rutor och tydliga accenter.';
+
+  @override
+  String get appearanceThemeEngageDescription =>
+      'Klart vitt och ljusgrått med lekfulla röda och blågröna accenter.';
+
+  @override
+  String appearanceThemeSemantics(String themeName) {
+    return 'Temat $themeName';
+  }
+
+  @override
+  String get appearanceToneLight => 'Ljust';
+
+  @override
+  String get appearanceToneDark => 'Mörkt';
+
+  @override
+  String get appearanceAccentHeading => 'Accentfärg';
+
+  @override
+  String appearanceAccentContrastBadge(String ratio) {
+    return '$ratio:1 kontrast';
+  }
+
+  @override
+  String get appearanceAccentSubtitle =>
+      'Accenter behåller minst 3:1 i kontrast mot ytor.';
+
+  @override
+  String get appearanceAccentThemeDefault => 'Temats standard';
+
+  @override
+  String appearanceAccentSwatchSemantics(String swatchName) {
+    return 'Accentfärg $swatchName';
+  }
+
+  @override
+  String appearanceAccentAdjustedNote(String themeName) {
+    return 'Justerad något för att behålla >= 3:1 i läsbarhet på $themeName.';
+  }
+
+  @override
+  String get swatchIndigo => 'Indigo';
+
+  @override
+  String get swatchCyan => 'Cyan';
+
+  @override
+  String get swatchEmerald => 'Smaragd';
+
+  @override
+  String get swatchCrimson => 'Karmosin';
+
+  @override
+  String get swatchAmber => 'Bärnsten';
+
+  @override
+  String get swatchViolet => 'Violett';
+
+  @override
+  String get swatchRose => 'Ros';
+
+  @override
+  String get swatchTeal => 'Blågrön';
+
+  @override
+  String get appearanceLayoutEffectsHeading => 'Layout & effekter';
+
+  @override
+  String get appearanceCompactDensityTitle => 'Kompakt täthet';
+
+  @override
+  String get appearanceCompactDensitySubtitle =>
+      'Tätare avstånd och kortmarginaler för att visa mer på en gång';
+
+  @override
+  String get appearanceReducedEffectsTitle => 'Minskade effekter';
+
+  @override
+  String get appearanceReducedEffectsSubtitle =>
+      'Stänger av bakgrundsrutnät, ljusglöd och HUD-hörnramar';
+
+  @override
+  String get appearanceLanguageHeading => 'Språk';
+
+  @override
+  String get appearanceLanguageSubtitle =>
+      'Ändringar uppdaterar varje skärm direkt.';
+
+  @override
+  String get appearanceLanguageSystemDefault => 'Systemstandard';
+
+  @override
+  String get appearanceLanguageEnglishUk => 'English (UK)';
+
+  @override
+  String get appearanceLanguageSwedish => 'Svenska';
+
+  @override
+  String get appearancePreviewHeading => 'Förhandsvisning';
+
+  @override
+  String get appearanceDemoModeTitle => 'Demoförhandsvisning';
+
+  @override
+  String get appearanceDemoModeSubtitle =>
+      'Använd exempelenheter istället för riktiga anslutningar';
+
+  @override
+  String get aboutTitle => 'Om';
+
+  @override
+  String aboutLoadError(String error) {
+    return 'Kunde inte läsa in juridiska meddelanden: $error';
+  }
+
+  @override
+  String get aboutTagline => 'Lokalförst-kompanjon för ditt Caskade-bibliotek';
+
+  @override
+  String aboutVersionOnly(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String aboutVersionWithBuild(String version, String buildNumber) {
+    return 'Version $version (bygge $buildNumber)';
+  }
+
+  @override
+  String get aboutNoTelemetryBadge => 'Ingen telemetri';
+
+  @override
+  String aboutSpdxLicenceLabel(String licence) {
+    return '$licence-licens';
+  }
+
+  @override
+  String get aboutPrivacyPolicyHeading => 'Integritetspolicy';
+
+  @override
+  String get aboutPrivacyPolicySubtitleFallback => 'Noll telemetri · Noll moln';
+
+  @override
+  String get aboutPrivacyPolicySummary =>
+      'Caskade Companion samlar inte in några personuppgifter, kör inga analys- eller kraschspårare och använder inga molnservrar eller konton. Appen pratar direkt med de Caskade-datorer du parkopplar i ditt eget nätverk.';
+
+  @override
+  String get aboutReadFullPrivacyPolicy => 'Läs hela integritetspolicyn…';
+
+  @override
+  String get aboutLicenceHeading => 'Licens';
+
+  @override
+  String aboutLicenceDescription(String appName, String licence) {
+    return '$appName är öppen källkod som släpps under $licence-licensen.';
+  }
+
+  @override
+  String aboutViewSpdxLicence(String licence) {
+    return 'Visa $licence-licens…';
+  }
+
+  @override
+  String get aboutThirdPartyLicencesHeading => 'Tredjepartslicenser';
+
+  @override
+  String aboutLicencesCountOfTotal(int filtered, int total) {
+    return '$filtered av $total';
+  }
+
+  @override
+  String get aboutSearchLicencesHint => 'Sök paket, crates eller licenser';
+
+  @override
+  String aboutFilterAll(int count) {
+    return 'Alla ($count)';
+  }
+
+  @override
+  String aboutFilterDart(int count) {
+    return 'Flutter & Dart ($count)';
+  }
+
+  @override
+  String aboutFilterRust(int count) {
+    return 'Rust ($count)';
+  }
+
+  @override
+  String aboutFilterFonts(int count) {
+    return 'Typsnitt ($count)';
+  }
+
+  @override
+  String get aboutBadgeDart => 'Dart';
+
+  @override
+  String get aboutBadgeRust => 'Rust';
+
+  @override
+  String get aboutBadgeFont => 'Typsnitt';
+
+  @override
+  String get aboutBadgeOther => 'Övrigt';
+
+  @override
+  String get aboutNoBundledFonts =>
+      'Inga medföljande typsnittslicenser ingår i det här bygget. Eventuella medföljande typsnittsfamiljer visas här automatiskt.';
+
+  @override
+  String get aboutNoMatchingLicences => 'Inga matchande tredjepartslicenser.';
+
+  @override
+  String get privacySectionZeroTelemetryHeading => 'Noll telemetri, noll moln';
+
+  @override
+  String get privacySectionZeroTelemetryBody =>
+      'Caskade Companion samlar inte in, lagrar, säljer eller delar några personuppgifter, användningsanalyser, reklamidentifierare eller diagnostisk telemetri. Det finns inget Caskade-konto och ingen central molntjänst.';
+
+  @override
+  String get privacySectionLocalDataHeading => 'Vad som stannar på din enhet';
+
+  @override
+  String get privacySectionLocalDataBody =>
+      'Din enhetsidentitetsnyckel (ed25519) och parkopplingsbehörigheter per enhet lagras uteslutande i operativsystemets nyckelring (iOS Keychain eller Android Keystore). Metadata för parkopplade enheter och biblioteksvyn som hämtas från din egen Caskade-dator stannar lokalt på din enhet.';
+
+  @override
+  String get privacySectionCommunicationHeading => 'Hur enheter kommunicerar';
+
+  @override
+  String get privacySectionCommunicationBody =>
+      'Caskade hittar närliggande instanser i ditt lokala nätverk med mDNS (_caskade._udp) och ansluter via totalsträckskrypterade iroh QUIC- och TLS 1.3-strömmar (caskade/sync/1). Om du aktiverar fjärrrelä på din värddator passerar endast totalsträckskrypterad trafik genom reläet.';
+
+  @override
+  String get privacySectionPermissionsHeading => 'Behörigheter';
+
+  @override
+  String get privacySectionPermissionsBody =>
+      'Åtkomst till lokalt nätverk används enbart för att hitta och styra dina parkopplade Caskade-datorer. När du skannar en parkopplings-QR-kod behandlas kamerabilder enbart på enheten för att avkoda parkopplingslänken och sparas eller skickas aldrig.';
+
+  @override
+  String get privacySectionRemovingDataHeading => 'Ta bort dina uppgifter';
+
+  @override
+  String get privacySectionRemovingDataBody =>
+      'Du kan när som helst återkalla en parkoppling med Glöm på skärmen Enheter. Avinstallation av Caskade Companion tar bort alla lokalt lagrade data och parkopplingsuppgifter från din enhet.';
+}

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/caskade_tokens.dart';
 
 /// Prompts the user to confirm before sending a remote `StopGame` command to
@@ -16,15 +17,14 @@ Future<bool> confirmStopGameDialog(
     context: context,
     builder: (dialogContext) {
       final palette = CaskadePalette.of(dialogContext);
+      final l10n = l10nOf(dialogContext);
       return AlertDialog(
-        title: Text('Stop $gameTitle?'),
-        content: Text(
-          'This ends $gameTitle on $instanceName. Unsaved progress may be lost.',
-        ),
+        title: Text(l10n.stopGameDialogTitle(gameTitle)),
+        content: Text(l10n.stopGameDialogBody(gameTitle, instanceName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep playing'),
+            child: Text(l10n.stopGameKeepPlaying),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -32,7 +32,7 @@ Future<bool> confirmStopGameDialog(
               foregroundColor: accessibleForegroundFor(palette.danger),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Stop'),
+            child: Text(l10n.actionStop),
           ),
         ],
       );

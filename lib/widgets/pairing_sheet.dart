@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../platform/deep_link_handler.dart';
 import '../theme/caskade_theme.dart';
@@ -21,6 +22,7 @@ class CodePairingSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -29,7 +31,7 @@ class CodePairingSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Pair with ${session.deviceName}',
+              l10n.pairingCodeTitle(session.deviceName),
               style: TextStyle(
                 fontFamily: CaskadeTokens.fontDisplay,
                 color: palette.fg,
@@ -39,7 +41,10 @@ class CodePairingSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Check that ${session.deviceName} (${session.os.label}) shows the same 6-digit code before confirming.',
+              l10n.pairingCodeInstructions(
+                session.deviceName,
+                session.os.label,
+              ),
               style: TextStyle(color: palette.fgMuted, fontSize: 14),
             ),
             const SizedBox(height: 20),
@@ -66,14 +71,14 @@ class CodePairingSheet extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: onCancel,
-                    child: const Text('Cancel'),
+                    child: Text(l10n.actionCancel),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: onConfirm,
-                    child: const Text('Codes match'),
+                    child: Text(l10n.pairingCodesMatch),
                   ),
                 ),
               ],
@@ -126,14 +131,15 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return AlertDialog(
-      title: const Text('Pair with link'),
+      title: Text(l10n.pairingLinkDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Paste a single-use pairing link from Settings → Devices in Caskade.',
+            l10n.pairingLinkDialogDescription,
             style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           const SizedBox(height: 14),
@@ -144,7 +150,7 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
             minLines: 1,
             style: CaskadeTheme.monoStyle.copyWith(color: palette.fg),
             decoration: InputDecoration(
-              hintText: 'caskade://pair?t=caskadepair…',
+              hintText: l10n.pairingLinkFieldHint,
               hintStyle: CaskadeTheme.monoStyle.copyWith(
                 color: palette.fgSubtle,
               ),
@@ -159,11 +165,11 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
           onPressed: _submitting
               ? null
               : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n.actionCancel),
         ),
         FilledButton(
           onPressed: _submitting ? null : _submit,
-          child: const Text('Pair'),
+          child: Text(l10n.actionPair),
         ),
       ],
     );
@@ -239,18 +245,22 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final preview = widget.preview;
 
     if (!preview.isValid) {
-      final safeMessage = PairingLinkParser.redact(
-        preview.errorMessage ?? PairingLinkInspector.invalidLinkMessage,
-      );
+      final rawMessage = preview.errorMessage;
+      final safeMessage =
+          rawMessage == null ||
+              rawMessage == PairingLinkInspector.invalidLinkMessage
+          ? l10n.pairingInvalidLinkDefaultMessage
+          : PairingLinkParser.redact(rawMessage);
       return AlertDialog(
         title: Row(
           children: [
             Icon(Icons.error_outline_rounded, color: palette.danger, size: 22),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Invalid pairing link')),
+            Expanded(child: Text(l10n.pairingInvalidLinkTitle)),
           ],
         ),
         content: Text(
@@ -260,23 +270,24 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Close'),
+            child: Text(l10n.actionClose),
           ),
         ],
       );
     }
 
-    final target = preview.targetLabel;
     final shortId = preview.shortEndpointId;
+    final trimmedName = preview.deviceName?.trim();
+    final target = trimmedName != null && trimmedName.isNotEmpty
+        ? trimmedName
+        : shortId ?? l10n.pairingFallbackTarget;
     final introCopy = switch (widget.source) {
-      PairingLinkSource.deepLink =>
-        'You opened a Caskade pairing link for $target. Confirm to pair this device and allow library sync and remote control.',
-      PairingLinkSource.qrCode =>
-        'You scanned a Caskade pairing QR code for $target. Confirm to pair this device and allow library sync and remote control.',
+      PairingLinkSource.deepLink => l10n.pairingConfirmDeepLinkBody(target),
+      PairingLinkSource.qrCode => l10n.pairingConfirmQrBody(target),
     };
 
     return AlertDialog(
-      title: Text('Pair with $target?'),
+      title: Text(l10n.pairingConfirmTitle(target)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +319,7 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'PEER ID',
+                          l10n.pairingPeerIdLabel,
                           style: CaskadeTheme.hudLabelStyle.copyWith(
                             color: palette.fgSubtle,
                             fontSize: 10,
@@ -369,7 +380,7 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
           onPressed: _submitting
               ? null
               : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n.actionCancel),
         ),
         FilledButton(
           onPressed: _submitting ? null : _confirm,
@@ -382,7 +393,7 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
                     color: palette.accentFg,
                   ),
                 )
-              : const Text('Pair'),
+              : Text(l10n.actionPair),
         ),
       ],
     );

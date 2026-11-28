@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../platform/qr_scanner_bridge.dart';
 import '../theme/caskade_theme.dart';
@@ -66,7 +67,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
   bool _checking = true;
   bool _scanning = false;
   bool _completed = false;
-  String? _notice;
+  bool _invalidQrNotice = false;
 
   @override
   void initState() {
@@ -99,7 +100,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
   Future<void> _retryPermission() async {
     setState(() {
       _checking = true;
-      _notice = null;
+      _invalidQrNotice = false;
     });
     var status = await widget.bridge.checkCameraPermission();
     if (!mounted) return;
@@ -142,8 +143,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
 
     if (!PairingLinkParser.looksValid(trimmed)) {
       setState(() {
-        _notice =
-            'That QR code is not a Caskade pairing code. Point the camera at the QR code shown in Settings → Devices.';
+        _invalidQrNotice = true;
       });
       return;
     }
@@ -156,6 +156,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -167,7 +168,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Scan pairing QR code',
+                    l10n.qrScannerTitle,
                     style: TextStyle(
                       fontFamily: CaskadeTokens.fontDisplay,
                       color: palette.fg,
@@ -177,7 +178,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.actionClose,
                   onPressed: () => Navigator.of(context).pop(),
                   icon: Icon(Icons.close_rounded, color: palette.fgMuted),
                 ),
@@ -185,12 +186,12 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Point your camera at the QR code shown in Settings → Devices on your Caskade computer.',
+              l10n.qrScannerSubtitle,
               style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
             const SizedBox(height: 16),
-            _buildBody(palette),
-            if (_notice != null) ...[
+            _buildBody(palette, l10n),
+            if (_invalidQrNotice) ...[
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -217,7 +218,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _notice!,
+                        l10n.qrScannerNotCaskadeNotice,
                         style: TextStyle(color: palette.fg, fontSize: 12),
                       ),
                     ),
@@ -234,7 +235,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
                 ).pop(const QrScanSheetResult.pasteInstead());
               },
               icon: const Icon(Icons.link_rounded, size: 18),
-              label: const Text('Paste link instead…'),
+              label: Text(l10n.qrScannerPasteInstead),
             ),
           ],
         ),
@@ -242,7 +243,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
     );
   }
 
-  Widget _buildBody(CaskadePalette palette) {
+  Widget _buildBody(CaskadePalette palette, AppLocalizations l10n) {
     if (_checking) {
       return HudPanel(
         child: Padding(
@@ -260,7 +261,7 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Checking camera access…',
+                l10n.qrScannerCheckingCamera,
                 style: TextStyle(color: palette.fgMuted, fontSize: 13),
               ),
             ],
@@ -270,55 +271,52 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
     }
 
     return switch (_permissionState ?? CameraPermissionState.unavailable) {
-      CameraPermissionState.granted => _buildViewfinder(palette),
+      CameraPermissionState.granted => _buildViewfinder(palette, l10n),
       CameraPermissionState.denied => _buildPermissionPanel(
         palette,
         icon: Icons.photo_camera_outlined,
-        badgeLabel: 'Permission needed',
+        badgeLabel: l10n.qrScannerPermissionNeededBadge,
         badgeColor: palette.warning,
-        title: 'Camera permission needed',
-        body:
-            'Allow camera access to scan a pairing QR code. Camera frames stay on this device and are never saved or sent anywhere.',
+        title: l10n.qrScannerPermissionNeededTitle,
+        body: l10n.qrScannerPermissionNeededBody,
         actions: [
           FilledButton(
             onPressed: _retryPermission,
-            child: const Text('Try again'),
+            child: Text(l10n.actionTryAgain),
           ),
         ],
       ),
       CameraPermissionState.permanentlyDenied => _buildPermissionPanel(
         palette,
         icon: Icons.no_photography_outlined,
-        badgeLabel: 'Camera blocked',
+        badgeLabel: l10n.qrScannerBlockedBadge,
         badgeColor: palette.danger,
-        title: 'Camera access is turned off',
-        body:
-            'Caskade does not have permission to use the camera. Enable camera access in system settings, or paste the pairing link instead.',
+        title: l10n.qrScannerBlockedTitle,
+        body: l10n.qrScannerBlockedBody,
         actions: [
           FilledButton(
             onPressed: () => unawaited(widget.bridge.openAppSettings()),
-            child: const Text('Open settings'),
+            child: Text(l10n.actionOpenSettings),
           ),
           OutlinedButton(
             onPressed: _retryPermission,
-            child: const Text('Try again'),
+            child: Text(l10n.actionTryAgain),
           ),
         ],
       ),
       CameraPermissionState.unavailable => _buildPermissionPanel(
         palette,
         icon: Icons.videocam_off_outlined,
-        badgeLabel: 'Unavailable',
+        badgeLabel: l10n.qrScannerUnavailableBadge,
         badgeColor: palette.statusMissing,
-        title: 'Camera unavailable',
-        body:
-            'No camera is available on this device right now. Copy the pairing link from Caskade and paste it instead.',
+        title: l10n.qrScannerUnavailableTitle,
+        body: l10n.qrScannerUnavailableBody,
         actions: const [],
       ),
     };
   }
 
-  Widget _buildViewfinder(CaskadePalette palette) {
+  Widget _buildViewfinder(CaskadePalette palette, AppLocalizations l10n) {
     return Container(
       key: QrScannerSheet.viewfinderKey,
       height: 240,
@@ -350,14 +348,14 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
               const SizedBox(height: 12),
               _ScannerStatusBadge(
                 icon: Icons.camera_alt_outlined,
-                label: 'Camera ready',
+                label: l10n.qrScannerCameraReady,
                 color: palette.statusInstalled,
               ),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Text(
-                  'Align the QR code inside the frame',
+                  l10n.qrScannerAlignHint,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: palette.fgMuted, fontSize: 12),
                 ),

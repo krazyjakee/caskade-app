@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/library_cache.dart';
+import '../l10n/l10n.dart';
 import '../models/game.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_theme.dart';
@@ -60,6 +61,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final controller = widget.controller;
     final instance = controller.activeInstance;
     final pendingLaunch = controller.activePendingLaunch;
@@ -111,14 +113,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       onChanged: controller.setSearchQuery,
                       style: TextStyle(color: palette.fg),
                       decoration: InputDecoration(
-                        hintText: 'Search games, platforms, or genres',
+                        hintText: l10n.librarySearchHint,
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           color: palette.fgMuted,
                         ),
                         suffixIcon: controller.searchQuery.isNotEmpty
                             ? IconButton(
-                                tooltip: 'Clear search',
+                                tooltip: l10n.tooltipClearSearch,
                                 onPressed: () {
                                   _searchController.clear();
                                   controller.setSearchQuery('');
@@ -135,7 +137,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   const SizedBox(width: 8),
                   PopupMenuButton<LibrarySort>(
-                    tooltip: 'Sort library',
+                    tooltip: l10n.librarySortTooltip,
                     initialValue: controller.sort,
                     onSelected: controller.setSort,
                     color: palette.surfaceOverlay,
@@ -156,7 +158,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                sort.label,
+                                sort.localizedLabel(l10n),
                                 style: TextStyle(color: palette.fg),
                               ),
                             ],
@@ -190,7 +192,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   final filter = LibraryFilter.values[index];
                   final selected = controller.filter == filter;
                   return ChoiceChip(
-                    label: Text(filter.label),
+                    label: Text(filter.localizedLabel(l10n)),
                     selected: selected,
                     showCheckmark: false,
                     onSelected: (_) => controller.setFilter(filter),
@@ -232,8 +234,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           controller.isSyncingLibrary
-                              ? 'Syncing library…'
-                              : 'No games match that filter.',
+                              ? l10n.librarySyncingLabel
+                              : l10n.libraryNoMatchingGames,
                           style: TextStyle(
                             color: palette.fgMuted,
                             fontSize: 14,
@@ -299,7 +301,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   _confirmStop(
                                     context,
                                     game.title,
-                                    instance?.name ?? 'your computer',
+                                    instance?.name ?? l10n.fallbackYourComputer,
                                   ),
                                 );
                               } else {
@@ -407,6 +409,7 @@ class _QuickLookSidePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final panelPad = palette.isCompact ? 12.0 : 16.0;
     final game = selectedGame;
 
@@ -429,7 +432,7 @@ class _QuickLookSidePanel extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'QUICK LOOK',
+                    l10n.libraryQuickLookHeader,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: CaskadeTheme.hudLabelStyle.copyWith(
@@ -439,7 +442,7 @@ class _QuickLookSidePanel extends StatelessWidget {
                 ),
                 if (game != null && onOpenFullPage != null)
                   IconButton(
-                    tooltip: 'Open full page',
+                    tooltip: l10n.libraryQuickLookOpenFullPageTooltip,
                     visualDensity: VisualDensity.compact,
                     onPressed: onOpenFullPage,
                     icon: Icon(
@@ -450,7 +453,7 @@ class _QuickLookSidePanel extends StatelessWidget {
                   ),
                 if (game != null)
                   IconButton(
-                    tooltip: 'Close quick look',
+                    tooltip: l10n.libraryQuickLookCloseTooltip,
                     visualDensity: VisualDensity.compact,
                     onPressed: onClearSelection,
                     icon: Icon(
@@ -485,7 +488,7 @@ class _QuickLookSidePanel extends StatelessWidget {
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'Quick look',
+                                l10n.libraryQuickLookTitle,
                                 style: TextStyle(
                                   fontFamily: CaskadeTokens.fontDisplay,
                                   color: palette.fg,
@@ -495,7 +498,7 @@ class _QuickLookSidePanel extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Select a game to inspect details, releases, and playtime.',
+                                l10n.libraryQuickLookEmptyBody,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: palette.fgMuted,
@@ -543,18 +546,25 @@ class _LibrarySyncStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final showProgress =
         isSyncing &&
         expectedTotal != null &&
         expectedTotal! > GamesPage.maxPageSize;
     final label = isSyncing
         ? showProgress
-              ? 'Syncing library… ${_formatCount(syncedCount)} / ${_formatCount(expectedTotal!)}'
-              : 'Syncing library…'
-        : 'Offline snapshot';
+              ? l10n.librarySyncingProgress(
+                  _formatCount(syncedCount),
+                  _formatCount(expectedTotal!),
+                )
+              : l10n.librarySyncingLabel
+        : l10n.libraryOfflineSnapshot;
     final countLabel = cachedCount == 1
-        ? '1 cached'
-        : '${_formatCount(visibleCount)} / ${_formatCount(cachedCount)} cached';
+        ? l10n.libraryCachedSingle
+        : l10n.libraryCachedFilteredCount(
+            _formatCount(visibleCount),
+            _formatCount(cachedCount),
+          );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -593,7 +603,7 @@ class _LibrarySyncStrip extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               isSyncing && expectedTotal == null
-                  ? '${_formatCount(cachedCount)} cached'
+                  ? l10n.libraryCachedCount(_formatCount(cachedCount))
                   : countLabel,
               style: CaskadeTheme.monoBadgeStyle.copyWith(
                 color: palette.fgSubtle,

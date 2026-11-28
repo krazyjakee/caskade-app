@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/legal_notices.dart';
+import '../l10n/l10n.dart';
 import '../theme/caskade_tokens.dart';
 import '../theme/nexus_backdrop.dart';
 import '../widgets/hud_panel.dart';
@@ -53,7 +54,7 @@ class _AboutScreenState extends State<AboutScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _loadError = 'Unable to load legal notices: $error';
+        _loadError = '$error';
       });
     }
   }
@@ -88,15 +89,16 @@ class _AboutScreenState extends State<AboutScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final palette = CaskadePalette.of(sheetContext);
+        final l10n = l10nOf(sheetContext);
         return _DocumentSheet(
-          title: 'Privacy policy',
+          title: l10n.aboutPrivacyPolicyHeading,
           subtitle: app.privacyPolicyUrl.isEmpty
-              ? 'Zero telemetry · Zero cloud'
+              ? l10n.aboutPrivacyPolicySubtitleFallback
               : app.privacyPolicyUrl,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final section in caskadePrivacyPolicySections) ...[
+              for (final section in localizedPrivacyPolicySections(l10n)) ...[
                 Text(
                   section.heading,
                   style: TextStyle(
@@ -129,8 +131,9 @@ class _AboutScreenState extends State<AboutScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final palette = CaskadePalette.of(sheetContext);
+        final l10n = l10nOf(sheetContext);
         return _DocumentSheet(
-          title: '${app.license} licence',
+          title: l10n.aboutSpdxLicenceLabel(app.license),
           subtitle: app.name,
           child: SelectableText(
             app.licenseText,
@@ -143,10 +146,11 @@ class _AboutScreenState extends State<AboutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     return NexusBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('About')),
+        appBar: AppBar(title: Text(l10n.aboutTitle)),
         body: _buildBody(context),
       ),
     );
@@ -154,6 +158,7 @@ class _AboutScreenState extends State<AboutScreen> {
 
   Widget _buildBody(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final error = _loadError;
     if (error != null) {
       return Center(
@@ -170,14 +175,14 @@ class _AboutScreenState extends State<AboutScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  error,
+                  l10n.aboutLoadError(error),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: palette.fg, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _loadNotices,
-                  child: const Text('Try again'),
+                  child: Text(l10n.actionTryAgain),
                 ),
               ],
             ),
@@ -222,7 +227,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Third-party licences',
+                        l10n.aboutThirdPartyLicencesHeading,
                         style: TextStyle(
                           fontFamily: CaskadeTokens.fontDisplay,
                           color: palette.fg,
@@ -232,7 +237,10 @@ class _AboutScreenState extends State<AboutScreen> {
                       ),
                     ),
                     Text(
-                      '${entries.length} of ${bundle.allPackages.length}',
+                      l10n.aboutLicencesCountOfTotal(
+                        entries.length,
+                        bundle.allPackages.length,
+                      ),
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ],
@@ -243,7 +251,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   onChanged: (value) => setState(() => _query = value),
                   style: TextStyle(color: palette.fg, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Search packages, crates, or licences',
+                    hintText: l10n.aboutSearchLicencesHint,
                     prefixIcon: Icon(
                       Icons.search_rounded,
                       color: palette.fgMuted,
@@ -252,7 +260,7 @@ class _AboutScreenState extends State<AboutScreen> {
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: l10n.tooltipClearSearch,
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
@@ -271,27 +279,29 @@ class _AboutScreenState extends State<AboutScreen> {
                   runSpacing: 8,
                   children: [
                     ChoiceChip(
-                      label: Text('All (${bundle.allPackages.length})'),
+                      label: Text(
+                        l10n.aboutFilterAll(bundle.allPackages.length),
+                      ),
                       selected: _selectedEcosystem == null,
                       onSelected: (_) =>
                           setState(() => _selectedEcosystem = null),
                     ),
                     ChoiceChip(
-                      label: Text('Flutter & Dart ($dartCount)'),
+                      label: Text(l10n.aboutFilterDart(dartCount)),
                       selected: _selectedEcosystem == NoticeEcosystem.dart,
                       onSelected: (_) => setState(
                         () => _selectedEcosystem = NoticeEcosystem.dart,
                       ),
                     ),
                     ChoiceChip(
-                      label: Text('Rust ($rustCount)'),
+                      label: Text(l10n.aboutFilterRust(rustCount)),
                       selected: _selectedEcosystem == NoticeEcosystem.rust,
                       onSelected: (_) => setState(
                         () => _selectedEcosystem = NoticeEcosystem.rust,
                       ),
                     ),
                     ChoiceChip(
-                      label: Text('Fonts ($fontCount)'),
+                      label: Text(l10n.aboutFilterFonts(fontCount)),
                       selected: _selectedEcosystem == NoticeEcosystem.font,
                       onSelected: (_) => setState(
                         () => _selectedEcosystem = NoticeEcosystem.font,
@@ -313,8 +323,8 @@ class _AboutScreenState extends State<AboutScreen> {
                   _selectedEcosystem == NoticeEcosystem.font &&
                           _query.trim().isEmpty &&
                           fontCount == 0
-                      ? 'No bundled font licences are included in this build. Any bundled font families will appear here automatically.'
-                      : 'No matching third-party licences.',
+                      ? l10n.aboutNoBundledFonts
+                      : l10n.aboutNoMatchingLicences,
                   style: TextStyle(color: palette.fgMuted, fontSize: 13),
                 ),
               ),
@@ -354,6 +364,7 @@ class _AppIdentityPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       highlighted: true,
       showCorners: true,
@@ -372,12 +383,12 @@ class _AppIdentityPanel extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Local-first companion for your Caskade library',
+            l10n.aboutTagline,
             style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           const SizedBox(height: 10),
           Text(
-            app.formattedVersion,
+            app.localizedFormattedVersion(l10n),
             style: TextStyle(
               color: palette.accentAlt,
               fontSize: 13,
@@ -391,12 +402,12 @@ class _AppIdentityPanel extends StatelessWidget {
             children: [
               _StatusPill(
                 icon: Icons.verified_user_outlined,
-                label: 'No telemetry',
+                label: l10n.aboutNoTelemetryBadge,
                 color: palette.statusInstalled,
               ),
               _StatusPill(
                 icon: Icons.gavel_rounded,
-                label: '${app.license} licence',
+                label: l10n.aboutSpdxLicenceLabel(app.license),
                 color: palette.accentAlt,
               ),
             ],
@@ -415,6 +426,7 @@ class _PrivacySummaryPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +440,7 @@ class _PrivacySummaryPanel extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Privacy policy',
+                l10n.aboutPrivacyPolicyHeading,
                 style: TextStyle(
                   color: palette.fg,
                   fontSize: 15,
@@ -439,7 +451,7 @@ class _PrivacySummaryPanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            caskadePrivacyPolicySummary,
+            l10n.aboutPrivacyPolicySummary,
             style: TextStyle(
               color: palette.fgMuted,
               fontSize: 13,
@@ -450,7 +462,7 @@ class _PrivacySummaryPanel extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onOpenFullPolicy,
             icon: const Icon(Icons.article_outlined, size: 17),
-            label: const Text('Read full privacy policy…'),
+            label: Text(l10n.aboutReadFullPrivacyPolicy),
           ),
         ],
       ),
@@ -467,6 +479,7 @@ class _AppLicencePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,7 +493,7 @@ class _AppLicencePanel extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Licence',
+                l10n.aboutLicenceHeading,
                 style: TextStyle(
                   color: palette.fg,
                   fontSize: 15,
@@ -491,7 +504,7 @@ class _AppLicencePanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${app.name} is open-source software released under the ${app.license} licence.',
+            l10n.aboutLicenceDescription(app.name, app.license),
             style: TextStyle(
               color: palette.fgMuted,
               fontSize: 13,
@@ -509,7 +522,7 @@ class _AppLicencePanel extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onOpenLicence,
             icon: const Icon(Icons.gavel_rounded, size: 17),
-            label: Text('View ${app.license} licence…'),
+            label: Text(l10n.aboutViewSpdxLicence(app.license)),
           ),
         ],
       ),
@@ -533,6 +546,7 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final pkg = entry.package;
     final title = pkg.version.isEmpty ? pkg.name : '${pkg.name} ${pkg.version}';
     return HudPanel(
@@ -573,7 +587,7 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   _StatusPill(
                     icon: _ecosystemIcon(pkg.ecosystem),
-                    label: pkg.ecosystem.badgeLabel,
+                    label: pkg.ecosystem.localizedBadgeLabel(l10n),
                     color: _ecosystemColor(pkg.ecosystem, palette),
                   ),
                   const SizedBox(width: 6),
@@ -720,6 +734,7 @@ class _DocumentSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return SafeArea(
       top: false,
       child: DraggableScrollableSheet(
@@ -762,7 +777,7 @@ class _DocumentSheet extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: l10n.actionClose,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(Icons.close_rounded, color: palette.fgMuted),
                     ),

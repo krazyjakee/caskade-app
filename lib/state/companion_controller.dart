@@ -81,6 +81,51 @@ class WakingInstance {
   }
 }
 
+/// Structured record of the last remote-control action so UI banners can
+/// render localized feedback dynamically when the active locale changes.
+@immutable
+sealed class RemoteActionFeedback {
+  const RemoteActionFeedback();
+}
+
+final class PadRemoteActionFeedback extends RemoteActionFeedback {
+  const PadRemoteActionFeedback({
+    required this.action,
+    required this.instanceName,
+  });
+
+  final PadAction action;
+  final String instanceName;
+}
+
+final class ViewRemoteActionFeedback extends RemoteActionFeedback {
+  const ViewRemoteActionFeedback({
+    required this.view,
+    required this.instanceName,
+  });
+
+  final RemoteView view;
+  final String instanceName;
+}
+
+final class ConsoleModeRemoteActionFeedback extends RemoteActionFeedback {
+  const ConsoleModeRemoteActionFeedback({required this.enabled});
+
+  final bool enabled;
+}
+
+final class TextEntryRemoteActionFeedback extends RemoteActionFeedback {
+  const TextEntryRemoteActionFeedback({
+    required this.instanceName,
+    required this.submit,
+    this.preview,
+  });
+
+  final String instanceName;
+  final bool submit;
+  final String? preview;
+}
+
 /// Application state controller coordinating the active Caskade instance,
 /// synced library summaries, pairing sessions, and remote control actions.
 class CompanionController extends ChangeNotifier {
@@ -237,6 +282,7 @@ class CompanionController extends ChangeNotifier {
   LibrarySort _sort = LibrarySort.recentlyPlayed;
   String _searchQuery = '';
   String? _lastRemoteAction;
+  RemoteActionFeedback? _lastRemoteActionFeedback;
   RemoteView _lastRemoteView = RemoteView.home;
 
   bool get isDemoMode => _transport.isDemoMode;
@@ -270,6 +316,8 @@ class CompanionController extends ChangeNotifier {
   LibrarySort get sort => _sort;
   String get searchQuery => _searchQuery;
   String? get lastRemoteAction => _lastRemoteAction;
+  RemoteActionFeedback? get lastRemoteActionFeedback =>
+      _lastRemoteActionFeedback;
   RemoteView get lastRemoteView => _lastRemoteView;
   bool get activeSessionControlsEnabled => _activeSessionControlsEnabled;
   bool get activeSessionPermissionDenied => _activeSessionPermissionDenied;
@@ -1201,6 +1249,9 @@ class CompanionController extends ChangeNotifier {
       _lastRemoteAction = enabled
           ? 'Switched to console mode'
           : 'Switched to desktop mode';
+      _lastRemoteActionFeedback = ConsoleModeRemoteActionFeedback(
+        enabled: enabled,
+      );
       notifyListeners();
       await _syncActiveSession();
     } catch (error) {
@@ -1218,6 +1269,10 @@ class CompanionController extends ChangeNotifier {
       await _transport.sendPadAction(target.id, action);
       if (_disposed) return;
       _lastRemoteAction = '${action.label} → ${target.name}';
+      _lastRemoteActionFeedback = PadRemoteActionFeedback(
+        action: action,
+        instanceName: target.name,
+      );
       notifyListeners();
     } catch (error) {
       if (_disposed) return;
@@ -1244,6 +1299,10 @@ class CompanionController extends ChangeNotifier {
         _lastRemoteAction = payload.submit
             ? 'Submitted on ${target.name}'
             : 'Cleared input → ${target.name}';
+        _lastRemoteActionFeedback = TextEntryRemoteActionFeedback(
+          instanceName: target.name,
+          submit: payload.submit,
+        );
       } else {
         final preview = payload.text.length > 36
             ? '${payload.text.substring(0, 36)}…'
@@ -1251,6 +1310,11 @@ class CompanionController extends ChangeNotifier {
         _lastRemoteAction = payload.submit
             ? 'Submitted "$preview" → ${target.name}'
             : 'Typed "$preview" → ${target.name}';
+        _lastRemoteActionFeedback = TextEntryRemoteActionFeedback(
+          instanceName: target.name,
+          submit: payload.submit,
+          preview: preview,
+        );
       }
       notifyListeners();
     } catch (error) {
@@ -1269,6 +1333,10 @@ class CompanionController extends ChangeNotifier {
       if (_disposed) return;
       _lastRemoteView = view;
       _lastRemoteAction = 'Opened ${view.label} on ${target.name}';
+      _lastRemoteActionFeedback = ViewRemoteActionFeedback(
+        view: view,
+        instanceName: target.name,
+      );
       notifyListeners();
     } catch (error) {
       if (_disposed) return;

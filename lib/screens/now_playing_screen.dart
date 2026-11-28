@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/thumbnail_cache.dart';
+import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../state/companion_controller.dart';
@@ -30,6 +31,7 @@ class NowPlayingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final instance = controller.activeInstance;
     if (instance == null) {
       return _EmptyNoDevices(onOpenDevices: onOpenDevices);
@@ -90,7 +92,7 @@ class NowPlayingScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Instance controls',
+            l10n.homeInstanceControlsHeading,
             style: TextStyle(
               fontFamily: CaskadeTokens.fontDisplay,
               color: palette.fgMuted,
@@ -103,7 +105,7 @@ class NowPlayingScreen extends StatelessWidget {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(
-              'Console mode',
+              l10n.homeConsoleModeTitle,
               style: TextStyle(
                 color: palette.fg,
                 fontSize: 15,
@@ -112,8 +114,8 @@ class NowPlayingScreen extends StatelessWidget {
             ),
             subtitle: Text(
               instance.consoleMode
-                  ? 'Fullscreen pad layout active on ${instance.name}'
-                  : 'Desktop window layout active on ${instance.name}',
+                  ? l10n.homeConsoleModeActiveSubtitle(instance.name)
+                  : l10n.homeConsoleModeDesktopSubtitle(instance.name),
               style: TextStyle(color: palette.fgMuted, fontSize: 12),
             ),
             value: instance.consoleMode,
@@ -125,7 +127,7 @@ class NowPlayingScreen extends StatelessWidget {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(
-              'Active session controls',
+              l10n.homeActiveSessionControlsTitle,
               style: TextStyle(
                 color: palette.fg,
                 fontSize: 15,
@@ -135,8 +137,8 @@ class NowPlayingScreen extends StatelessWidget {
             subtitle: Text(
               controller.activeSessionControlsEnabled &&
                       controller.activeSessionPermissionDenied
-                  ? 'Notifications are turned off in system settings'
-                  : 'Show ongoing notification or Live Activity while a game is running',
+                  ? l10n.homeActiveSessionPermissionDenied
+                  : l10n.homeActiveSessionSubtitle,
               style: TextStyle(
                 color:
                     controller.activeSessionControlsEnabled &&
@@ -159,7 +161,7 @@ class NowPlayingScreen extends StatelessWidget {
                       ? () => controller.syncNow(instance.id)
                       : null,
                   icon: const Icon(Icons.sync_rounded, size: 18),
-                  label: const Text('Sync now'),
+                  label: Text(l10n.actionSyncNow),
                 ),
               ),
               const SizedBox(width: 10),
@@ -167,7 +169,7 @@ class NowPlayingScreen extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: instance.link.isReachable ? onOpenRemote : null,
                   icon: const Icon(Icons.gamepad_outlined, size: 18),
-                  label: const Text('Open remote'),
+                  label: Text(l10n.homeOpenRemote),
                 ),
               ),
             ],
@@ -241,7 +243,7 @@ class NowPlayingScreen extends StatelessWidget {
             if (shelfGames.isNotEmpty) ...[
               SizedBox(height: palette.isCompact ? 16 : 22),
               Text(
-                'Recently Played',
+                l10n.homeRecentlyPlayedShelf,
                 style: TextStyle(
                   fontFamily: CaskadeTokens.fontDisplay,
                   color: palette.fg,
@@ -322,6 +324,7 @@ class _InstanceBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return HudPanel(
       highlighted: isWaking,
       padding: EdgeInsets.symmetric(
@@ -380,7 +383,7 @@ class _InstanceBanner extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              'Demo',
+                              l10n.homeDemoBadge,
                               style: TextStyle(
                                 fontFamily: CaskadeTokens.fontMono,
                                 color: palette.isDark
@@ -396,7 +399,10 @@ class _InstanceBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${instance.os.label} · Signed in as ${instance.activeAccount}',
+                      l10n.homeSignedInSubtitle(
+                        instance.os.label,
+                        instance.activeAccount,
+                      ),
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                   ],
@@ -428,7 +434,7 @@ class _InstanceBanner extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Waiting for ${instance.name} to respond on LAN…',
+                    l10n.homeWaitingForLan(instance.name),
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
                 ),
@@ -439,7 +445,7 @@ class _InstanceBanner extends StatelessWidget {
                     minimumSize: const Size(0, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.actionCancel),
                 ),
               ],
             ),
@@ -449,7 +455,7 @@ class _InstanceBanner extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${instance.name} is offline. Send a Wake-on-LAN packet over your local network.',
+                    l10n.homeOfflineWakeHint(instance.name),
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
                 ),
@@ -461,7 +467,7 @@ class _InstanceBanner extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                  label: const Text('Wake'),
+                  label: Text(l10n.actionWake),
                 ),
               ],
             ),
@@ -502,13 +508,14 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     final eyebrow = isStarting
-        ? 'STARTING'
+        ? l10n.homeEyebrowStarting
         : isStopping
-        ? 'STOPPING'
+        ? l10n.homeEyebrowStopping
         : isRunning
-        ? 'NOW PLAYING'
-        : 'CONTINUE PLAYING';
+        ? l10n.homeEyebrowNowPlaying
+        : l10n.homeEyebrowContinuePlaying;
     final eyebrowColor = isStarting
         ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
         : isStopping
@@ -555,7 +562,7 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${game.platform} · ${game.source} · ${game.formattedPlaytime}',
+            '${game.platform} · ${game.source} · ${formatLocalizedGameDuration(game.playtime, l10n)}',
             style: TextStyle(color: palette.fgMuted, fontSize: 13),
           ),
           if (game.summary.isNotEmpty) ...[
@@ -588,7 +595,7 @@ class _HeroCard extends StatelessWidget {
                             : palette.accentAlt,
                       ),
                     ),
-                    label: const Text('Starting…'),
+                    label: Text(l10n.statusStarting),
                   ),
                 )
               else if (isRunning) ...[
@@ -596,7 +603,7 @@ class _HeroCard extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: isStopping ? null : onOpenRemote,
                     icon: const Icon(Icons.gamepad_outlined, size: 18),
-                    label: const Text('Control on TV'),
+                    label: Text(l10n.homeControlOnTv),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -618,14 +625,16 @@ class _HeroCard extends StatelessWidget {
                           ),
                         )
                       : const Icon(Icons.stop_rounded, size: 18),
-                  label: Text(isStopping ? 'Stopping…' : 'Stop…'),
+                  label: Text(
+                    isStopping ? l10n.statusStopping : l10n.actionStopConfirm,
+                  ),
                 ),
               ] else
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: canLaunch ? onPlay : null,
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                    label: Text('Play on ${instance.name}'),
+                    label: Text(l10n.homePlayOnInstance(instance.name)),
                   ),
                 ),
             ],
@@ -696,6 +705,7 @@ class _ShelfCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return SizedBox(
       width: width,
       height: height,
@@ -716,7 +726,7 @@ class _ShelfCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              '${game.platform} · ${game.formattedPlaytime}',
+              '${game.platform} · ${formatLocalizedGameDuration(game.playtime, l10n)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: palette.fgMuted, fontSize: 12),
@@ -731,7 +741,7 @@ class _ShelfCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: const Text('Play'),
+                label: Text(l10n.actionPlay),
               ),
             ),
           ],
@@ -749,6 +759,7 @@ class _EmptyNoDevices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -767,7 +778,7 @@ class _EmptyNoDevices extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Pair with your Caskade PC',
+                  l10n.homeEmptyTitle,
                   style: TextStyle(
                     fontFamily: CaskadeTokens.fontDisplay,
                     color: palette.fg,
@@ -777,7 +788,7 @@ class _EmptyNoDevices extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Connect directly over your home network to browse your library, launch games, and drive console mode from your phone.',
+                  l10n.homeEmptyBody,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: palette.fgMuted,
@@ -789,7 +800,7 @@ class _EmptyNoDevices extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onOpenDevices,
                   icon: const Icon(Icons.link_rounded, size: 18),
-                  label: const Text('Pair a device'),
+                  label: Text(l10n.homePairDeviceButton),
                 ),
               ],
             ),
