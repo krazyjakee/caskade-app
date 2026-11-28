@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
@@ -345,6 +348,13 @@ class DemoCompanionTransport implements CompanionTransport {
       throw StateError('${instance.name} is out of reach.');
     }
   }
+
+  @override
+  Future<Uint8List?> fetchGameThumbnail(
+    String instanceId,
+    String gameId,
+    ThumbnailKind kind,
+  ) async => null;
 
   PairedInstance _findPaired(String id) =>
       _paired.firstWhere((d) => d.id == id);

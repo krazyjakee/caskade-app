@@ -187,6 +187,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           (pendingLaunch?.awaitingHostConfirmation ?? false),
                       isStopping: isStopping,
                       canLaunch: canLaunch,
+                      thumbnailCache: controller.thumbnailCache,
                       onTap: () => _openDetails(context, game),
                       onPlayOrStop: () {
                         if (isRunning) {

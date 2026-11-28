@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
@@ -96,4 +99,12 @@ abstract class CompanionTransport {
 
   /// Navigates the connected Caskade window to a top-level view.
   Future<void> openView(String instanceId, RemoteView view);
+
+  /// Fetches a bounded pre-generated thumbnail (`320 px` cover or `960 px`
+  /// hero) for `gameId` from `instanceId`, or returns `null` when unavailable.
+  Future<Uint8List?> fetchGameThumbnail(
+    String instanceId,
+    String gameId,
+    ThumbnailKind kind,
+  ) async => null;
 }

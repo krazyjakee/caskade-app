@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/thumbnail_cache.dart';
 import '../models/game.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
+import 'game_cover.dart';
 import 'status_badge.dart';
 
 /// Compact art-forward game tile with remote Play / Stop and wait-state badges.
@@ -17,6 +19,7 @@ class GameListCard extends StatelessWidget {
     this.isStarting = false,
     this.awaitingHostConfirmation = false,
     this.isStopping = false,
+    this.thumbnailCache,
     super.key,
   });
 
@@ -29,14 +32,11 @@ class GameListCard extends StatelessWidget {
   final bool isStarting;
   final bool awaitingHostConfirmation;
   final bool isStopping;
+  final ThumbnailDiskCache? thumbnailCache;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    final (artGradient, monogramColor) = _artGradientForSeed(
-      game.accentSeed,
-      palette,
-    );
     final borderColor = isStarting
         ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
               .withValues(alpha: 0.7)
@@ -60,27 +60,12 @@ class GameListCard extends StatelessWidget {
           padding: EdgeInsets.all(palette.cardPadding),
           child: Row(
             children: [
-              // Cover art swatch (replaced by synced thumbnail once FFI cache is wired).
-              Container(
+              GameCoverArt(
+                game: game,
+                cache: thumbnailCache,
                 width: palette.isCompact ? 54 : 60,
                 height: palette.isCompact ? 68 : 76,
-                decoration: BoxDecoration(
-                  gradient: artGradient,
-                  borderRadius: BorderRadius.circular(palette.radiusCard),
-                  border: Border.all(color: palette.borderStrong),
-                ),
-                alignment: Alignment.bottomLeft,
-                padding: const EdgeInsets.all(6),
-                child: Text(
-                  _monogram(game.title),
-                  style: TextStyle(
-                    fontFamily: CaskadeTokens.fontDisplay,
-                    color: monogramColor,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
+                borderRadius: palette.radiusCard,
               ),
               SizedBox(width: palette.isCompact ? 10 : 12),
               Expanded(
@@ -271,43 +256,4 @@ class _RunningPill extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Generates a rich art-inspired gradient derived strictly from [palette]
-/// tokens, along with a high-contrast monogram foreground colour.
-(LinearGradient, Color) _artGradientForSeed(int seed, CaskadePalette palette) {
-  final pairs = <(Color, Color)>[
-    (palette.accent, palette.statusEmulated),
-    (palette.accentAlt, palette.accent),
-    (palette.statusEmulated, palette.accentStrong),
-    (palette.accentStrong, palette.accentAlt),
-    (palette.statusAvailable, palette.accentStrong),
-    (palette.statusInstalled, palette.accent),
-    (palette.warning, palette.statusEmulated),
-  ];
-  final pair = pairs[seed % pairs.length];
-  final start = pair.$1;
-  final end = pair.$2;
-  final gradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      start.withValues(alpha: palette.isDark ? 0.85 : 0.92),
-      end.withValues(alpha: palette.isDark ? 0.65 : 0.85),
-    ],
-  );
-  // Monogram sits at the bottom-left, near the blend of start and end.
-  final blended = Color.lerp(start, end, 0.35) ?? start;
-  return (gradient, accessibleForegroundFor(blended));
-}
-
-String _monogram(String title) {
-  final words = title.trim().split(RegExp(r'\s+'));
-  if (words.isEmpty) return '?';
-  if (words.length == 1) {
-    return words.first
-        .substring(0, words.first.length.clamp(0, 2))
-        .toUpperCase();
-  }
-  return '${words[0][0]}${words[1][0]}'.toUpperCase();
 }

@@ -20,5 +20,6 @@ mod frb_generated;
 pub mod keystore;
 pub mod pairing;
 pub mod protocol;
+pub mod thumbnails;
 pub mod ticket;
 pub mod wol;

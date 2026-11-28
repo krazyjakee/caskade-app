@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
@@ -87,4 +90,11 @@ class FfiCompanionTransport implements CompanionTransport {
   @override
   Future<void> openView(String instanceId, RemoteView view) =>
       _unlinked('openView');
+
+  @override
+  Future<Uint8List?> fetchGameThumbnail(
+    String instanceId,
+    String gameId,
+    ThumbnailKind kind,
+  ) => _unlinked('fetchGameThumbnail');
 }

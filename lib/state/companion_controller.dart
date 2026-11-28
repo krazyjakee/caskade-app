@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
@@ -83,6 +84,7 @@ class CompanionController extends ChangeNotifier {
     Duration wakeTimeout = WakingInstance.defaultTimeout,
     ActiveSessionBridge? activeSessionBridge,
     bool activeSessionControlsEnabled = true,
+    ThumbnailDiskCache? thumbnailCache,
     DateTime Function()? now,
   }) : _transport = transport,
        _launchGuidanceDelay = launchGuidanceDelay,
@@ -92,6 +94,10 @@ class CompanionController extends ChangeNotifier {
        _ownsActiveSessionBridge = activeSessionBridge == null,
        _activeSessionControlsEnabled = activeSessionControlsEnabled,
        _now = now ?? DateTime.now {
+    _thumbnailCache =
+        thumbnailCache ??
+        ThumbnailDiskCache(fetcher: _fetchThumbnailFromActiveInstance);
+    _thumbnailCache.fetcher ??= _fetchThumbnailFromActiveInstance;
     _activeSessionActionSub = _activeSessionBridge.actions.listen(
       _handleActiveSessionAction,
     );
@@ -103,6 +109,7 @@ class CompanionController extends ChangeNotifier {
   final ActiveSessionBridge _activeSessionBridge;
   final bool _ownsActiveSessionBridge;
   final DateTime Function() _now;
+  late final ThumbnailDiskCache _thumbnailCache;
   StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
   final StreamController<void> _openRemoteRequests =
       StreamController<void>.broadcast();
@@ -175,6 +182,7 @@ class CompanionController extends ChangeNotifier {
   bool get activeSessionPermissionDenied => _activeSessionPermissionDenied;
   ActiveSessionSnapshot? get publishedActiveSession => _publishedActiveSession;
   Stream<void> get openRemoteRequests => _openRemoteRequests.stream;
+  ThumbnailDiskCache get thumbnailCache => _thumbnailCache;
 
   /// Consumes a cold-launch "Open remote" request captured before the shell
   /// subscribed to [openRemoteRequests].
@@ -919,6 +927,18 @@ class CompanionController extends ChangeNotifier {
     } catch (_) {
       // Cancellation is best-effort; never rethrow into UI callbacks.
     }
+  }
+
+  Future<Uint8List?> _fetchThumbnailFromActiveInstance(
+    String gameId,
+    ThumbnailKind kind,
+  ) async {
+    if (_disposed) return null;
+    final instance = activeInstance;
+    if (instance == null || !instance.link.isReachable) {
+      return null;
+    }
+    return _transport.fetchGameThumbnail(instance.id, gameId, kind);
   }
 
   GameSummary? _findGame(String gameId) {

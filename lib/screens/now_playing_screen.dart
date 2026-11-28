@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
+import '../widgets/game_cover.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
 import '../widgets/status_badge.dart';
@@ -88,6 +90,7 @@ class NowPlayingScreen extends StatelessWidget {
           _HeroCard(
             instance: instance,
             game: heroGame,
+            thumbnailCache: controller.thumbnailCache,
             isRunning: isHeroRunning,
             isStarting: isHeroStarting,
             awaitingHostConfirmation:
@@ -429,10 +432,12 @@ class _HeroCard extends StatelessWidget {
     required this.onPlay,
     required this.onStop,
     required this.onOpenRemote,
+    this.thumbnailCache,
   });
 
   final PairedInstance instance;
   final GameSummary game;
+  final ThumbnailDiskCache? thumbnailCache;
   final bool isRunning;
   final bool isStarting;
   final bool awaitingHostConfirmation;
@@ -467,6 +472,8 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          GameHeroBanner(game: game, cache: thumbnailCache),
+          const SizedBox(height: 12),
           Row(
             children: [
               Text(

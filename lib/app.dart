@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'data/thumbnail_cache.dart';
 import 'platform/active_session_controls.dart';
 import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
@@ -22,6 +23,7 @@ class CaskadeApp extends StatefulWidget {
     this.transport,
     this.activeSessionBridge,
     this.appearanceController,
+    this.thumbnailCache,
     super.key,
   });
 
@@ -36,6 +38,9 @@ class CaskadeApp extends StatefulWidget {
   /// Optional external [AppearanceController] for custom theme presets,
   /// accent colour, density, and reduced-effects persistence or testing.
   final AppearanceController? appearanceController;
+
+  /// Injectable LRU thumbnail cache for disk persistence or tests.
+  final ThumbnailDiskCache? thumbnailCache;
 
   @override
   State<CaskadeApp> createState() => _CaskadeAppState();
@@ -52,6 +57,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
     _controller = CompanionController(
       transport: widget.transport ?? DemoCompanionTransport(),
       activeSessionBridge: widget.activeSessionBridge,
+      thumbnailCache: widget.thumbnailCache,
     );
     _ownsAppearanceController = widget.appearanceController == null;
     _appearanceController =
