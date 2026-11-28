@@ -29,6 +29,7 @@ class DevicesScreen extends StatelessWidget {
               child: Text(
                 'Paired devices',
                 style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
                   color: CaskadeTokens.fg,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -72,6 +73,7 @@ class DevicesScreen extends StatelessWidget {
         const Text(
           'Nearby on your network',
           style: TextStyle(
+            fontFamily: CaskadeTokens.fontDisplay,
             color: CaskadeTokens.fg,
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -307,6 +309,7 @@ class _PairedDeviceCard extends StatelessWidget {
                   child: const Text(
                     'Active',
                     style: TextStyle(
+                      fontFamily: CaskadeTokens.fontMono,
                       color: CaskadeTokens.accentAlt,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

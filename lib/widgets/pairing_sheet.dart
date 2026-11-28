@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/device.dart';
+import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 
 /// Bottom sheet displaying the 6-digit commitment code for nearby pairing.
@@ -28,6 +29,7 @@ class CodePairingSheet extends StatelessWidget {
             Text(
               'Pair with ${session.deviceName}',
               style: const TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
                 color: CaskadeTokens.fg,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -54,12 +56,7 @@ class CodePairingSheet extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 session.formattedCode,
-                style: const TextStyle(
-                  color: CaskadeTokens.accentAlt,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 6,
-                ),
+                style: CaskadeTheme.pairingCodeStyle,
               ),
             ),
             const SizedBox(height: 20),
@@ -143,8 +140,12 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
             autofocus: true,
             maxLines: 3,
             minLines: 1,
+            style: CaskadeTheme.monoStyle,
             decoration: InputDecoration(
               hintText: 'caskade://pair?t=caskadepair…',
+              hintStyle: CaskadeTheme.monoStyle.copyWith(
+                color: CaskadeTokens.fgSubtle,
+              ),
               errorText: _error,
             ),
             onSubmitted: (_) => _submit(),

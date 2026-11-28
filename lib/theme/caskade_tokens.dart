@@ -56,6 +56,11 @@ abstract final class CaskadeTokens {
   static const double chamfer = 10;
   static const double gridSize = 48;
 
+  // Typography families (bundled self-hosted fonts; zero web-font fetches)
+  static const String fontDisplay = 'Oxanium';
+  static const String fontSans = 'Inter';
+  static const String fontMono = 'JetBrainsMono';
+
   // Motion
   static const Duration motionFast = Duration(milliseconds: 140);
   static const Duration motionBase = Duration(milliseconds: 240);

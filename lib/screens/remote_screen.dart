@@ -742,7 +742,10 @@ class _ShoulderButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
+                  fontWeight: FontWeight.w600,
+                ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -750,7 +753,10 @@ class _ShoulderButton extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontFamily: CaskadeTokens.fontDisplay,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -1001,6 +1007,7 @@ class _FaceCircleButton extends StatelessWidget {
         ? Text(
             glyph,
             style: TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
               fontSize: glyphFontSize,
               fontWeight: FontWeight.w700,
             ),
@@ -1011,6 +1018,7 @@ class _FaceCircleButton extends StatelessWidget {
               Text(
                 glyph,
                 style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
                   fontSize: glyphFontSize,
                   fontWeight: FontWeight.w700,
                   height: 1.05,
@@ -1117,6 +1125,7 @@ class _CompactActionTile extends StatelessWidget {
               child: Text(
                 glyph,
                 style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
                   color: enabled
                       ? CaskadeTokens.accentAlt
                       : CaskadeTokens.fgSubtle,

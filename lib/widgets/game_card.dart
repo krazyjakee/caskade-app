@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/game.dart';
+import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 import 'status_badge.dart';
 
@@ -71,6 +72,7 @@ class GameListCard extends StatelessWidget {
                 child: Text(
                   _monogram(game.title),
                   style: const TextStyle(
+                    fontFamily: CaskadeTokens.fontDisplay,
                     color: CaskadeTokens.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -254,21 +256,19 @@ class _RunningPill extends StatelessWidget {
           color: CaskadeTokens.accentAlt.withValues(alpha: 0.45),
         ),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          const Icon(
             Icons.play_circle_outline_rounded,
             size: 13,
             color: CaskadeTokens.accentAlt,
           ),
-          SizedBox(width: 5),
+          const SizedBox(width: 5),
           Text(
             'Running now',
-            style: TextStyle(
+            style: CaskadeTheme.monoBadgeStyle.copyWith(
               color: CaskadeTokens.accentAlt,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],

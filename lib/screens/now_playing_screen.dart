@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../state/companion_controller.dart';
+import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
@@ -95,6 +96,7 @@ class NowPlayingScreen extends StatelessWidget {
               const Text(
                 'Instance controls',
                 style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
                   color: CaskadeTokens.fgMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -158,6 +160,7 @@ class NowPlayingScreen extends StatelessWidget {
           const Text(
             'Recently Played',
             style: TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
               color: CaskadeTokens.fg,
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -267,6 +270,7 @@ class _InstanceBanner extends StatelessWidget {
                         child: const Text(
                           'Demo',
                           style: TextStyle(
+                            fontFamily: CaskadeTokens.fontMono,
                             color: CaskadeTokens.accentAlt,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -364,12 +368,7 @@ class _HeroCard extends StatelessWidget {
             children: [
               Text(
                 eyebrow,
-                style: TextStyle(
-                  color: eyebrowColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
+                style: CaskadeTheme.hudLabelStyle.copyWith(color: eyebrowColor),
               ),
               const Spacer(),
               if (isStarting)
@@ -386,6 +385,7 @@ class _HeroCard extends StatelessWidget {
           Text(
             game.title,
             style: const TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
               color: CaskadeTokens.fg,
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -559,6 +559,7 @@ class _EmptyNoDevices extends StatelessWidget {
               const Text(
                 'Pair with your Caskade PC',
                 style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
                   color: CaskadeTokens.fg,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,

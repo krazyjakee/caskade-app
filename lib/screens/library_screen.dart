@@ -267,6 +267,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         child: Text(
                           game.title,
                           style: const TextStyle(
+                            fontFamily: CaskadeTokens.fontDisplay,
                             color: CaskadeTokens.fg,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,

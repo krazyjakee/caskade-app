@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/device.dart';
 import '../models/game.dart';
+import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 
 /// Displays honest connection state (icon + label, never colour alone).
@@ -114,12 +115,7 @@ class _PillBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-            ),
+            style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
           ),
         ],
       ),

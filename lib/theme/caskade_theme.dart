@@ -4,6 +4,37 @@ import 'caskade_tokens.dart';
 
 /// Builds Caskade's Nexus Material 3 dark theme strictly from [CaskadeTokens].
 abstract final class CaskadeTheme {
+  /// HUD uppercase micro-label style (Oxanium).
+  static const TextStyle hudLabelStyle = TextStyle(
+    fontFamily: CaskadeTokens.fontDisplay,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.2,
+  );
+
+  /// 6-digit pairing commitment code style (Oxanium with tabular numerals).
+  static const TextStyle pairingCodeStyle = TextStyle(
+    fontFamily: CaskadeTokens.fontDisplay,
+    color: CaskadeTokens.accentAlt,
+    fontSize: 34,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 6,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Technical status / link badge label style (JetBrains Mono).
+  static const TextStyle monoBadgeStyle = TextStyle(
+    fontFamily: CaskadeTokens.fontMono,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.2,
+  );
+
+  /// Monospace style for routes, URIs, and technical data (JetBrains Mono).
+  static const TextStyle monoStyle = TextStyle(
+    fontFamily: CaskadeTokens.fontMono,
+  );
+
   static ThemeData nexus() {
     const colorScheme = ColorScheme.dark(
       primary: CaskadeTokens.accent,
@@ -30,11 +61,40 @@ abstract final class CaskadeTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
+      fontFamily: CaskadeTokens.fontSans,
       scaffoldBackgroundColor: CaskadeTokens.surfaceBase,
       dividerColor: CaskadeTokens.border,
     );
 
+    TextTheme applyCaskadeTypography(TextTheme source) {
+      return source.copyWith(
+        displayLarge: source.displayLarge?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        displayMedium: source.displayMedium?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        displaySmall: source.displaySmall?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        headlineLarge: source.headlineLarge?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        headlineMedium: source.headlineMedium?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        headlineSmall: source.headlineSmall?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+        titleLarge: source.titleLarge?.copyWith(
+          fontFamily: CaskadeTokens.fontDisplay,
+        ),
+      );
+    }
+
     return base.copyWith(
+      textTheme: applyCaskadeTypography(base.textTheme),
+      primaryTextTheme: applyCaskadeTypography(base.primaryTextTheme),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: CaskadeTokens.fg,
@@ -42,6 +102,7 @@ abstract final class CaskadeTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: CaskadeTokens.fontDisplay,
           color: CaskadeTokens.fg,
           fontSize: 20,
           fontWeight: FontWeight.w600,
@@ -64,6 +125,7 @@ abstract final class CaskadeTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
+            fontFamily: CaskadeTokens.fontSans,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? CaskadeTokens.fg : CaskadeTokens.fgMuted,
@@ -86,7 +148,11 @@ abstract final class CaskadeTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: CaskadeTokens.fontSans,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -98,12 +164,29 @@ abstract final class CaskadeTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
           ),
+          textStyle: const TextStyle(
+            fontFamily: CaskadeTokens.fontSans,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: const TextStyle(
+            fontFamily: CaskadeTokens.fontSans,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: CaskadeTokens.surfaceOverlay,
-        hintStyle: const TextStyle(color: CaskadeTokens.fgSubtle),
+        hintStyle: const TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          color: CaskadeTokens.fgSubtle,
+        ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
@@ -129,6 +212,7 @@ abstract final class CaskadeTheme {
         selectedColor: CaskadeTokens.accent.withValues(alpha: 0.25),
         side: const BorderSide(color: CaskadeTokens.borderStrong),
         labelStyle: const TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
           color: CaskadeTokens.fg,
           fontSize: 13,
           fontWeight: FontWeight.w500,
@@ -139,7 +223,10 @@ abstract final class CaskadeTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: CaskadeTokens.surfaceOverlay,
-        contentTextStyle: const TextStyle(color: CaskadeTokens.fg),
+        contentTextStyle: const TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          color: CaskadeTokens.fg,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
           side: const BorderSide(color: CaskadeTokens.borderStrong),
@@ -149,6 +236,17 @@ abstract final class CaskadeTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: CaskadeTokens.surfaceOverlay,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: const TextStyle(
+          fontFamily: CaskadeTokens.fontDisplay,
+          color: CaskadeTokens.fg,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        contentTextStyle: const TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          color: CaskadeTokens.fgMuted,
+          fontSize: 14,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(CaskadeTokens.radiusPanel),
           side: const BorderSide(color: CaskadeTokens.borderStrong),
