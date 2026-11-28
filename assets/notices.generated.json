@@ -15,6 +15,15 @@
       "license": "Apache-2.0 OR MIT",
       "packages": [
         {
+          "name": "acto",
+          "version": "0.8.2",
+          "ecosystem": "rust",
+          "repository": "https://github.com/rkuhn/acto",
+          "copyright": [
+            "Copyright: Roland Kuhn"
+          ]
+        },
+        {
           "name": "addr2line",
           "version": "0.27.1",
           "ecosystem": "rust",
@@ -1006,6 +1015,15 @@
           ]
         },
         {
+          "name": "iroh-mdns-address-lookup",
+          "version": "0.4.0",
+          "ecosystem": "rust",
+          "repository": "https://github.com/n0-computer/iroh-address-lookups",
+          "copyright": [
+            "Copyright: n0 team"
+          ]
+        },
+        {
           "name": "iroh-metrics",
           "version": "1.0.3",
           "ecosystem": "rust",
@@ -1770,6 +1788,15 @@
           "repository": "https://github.com/smallvec/smallvec",
           "copyright": [
             "Copyright (c) 2018 The Servo Project Developers"
+          ]
+        },
+        {
+          "name": "smol_str",
+          "version": "0.1.24",
+          "ecosystem": "rust",
+          "repository": "https://github.com/rust-analyzer/smol_str",
+          "copyright": [
+            "Copyright: Aleksey Kladov"
           ]
         },
         {
@@ -3690,6 +3717,15 @@
           "repository": "https://github.com/Xuanwo/backon",
           "copyright": [
             "Copyright 2021 Datafuse Labs"
+          ]
+        },
+        {
+          "name": "swarm-discovery",
+          "version": "0.6.6",
+          "ecosystem": "rust",
+          "repository": "https://github.com/rkuhn/swarm-discovery",
+          "copyright": [
+            "Copyright: Roland Kuhn"
           ]
         },
         {

@@ -71,7 +71,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1078874968;
+  int get rustContentHash => -808501239;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -127,6 +127,10 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required String endpointId,
   });
 
+  Future<List<NearbyDeviceDto>> crateApiCompanionClientHandleNearbyInstances({
+    required CompanionClientHandle that,
+  });
+
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
     required CompanionClientHandle that,
     required String rawLink,
@@ -148,6 +152,10 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required CompanionClientHandle that,
     required String endpointId,
     required List<String> directAddrs,
+  });
+
+  Stream<NearbyEventDto> crateApiCompanionClientHandleSubscribeNearbyInstances({
+    required CompanionClientHandle that,
   });
 
   Future<InstanceState> crateApiEmptyState({required String deviceName});
@@ -506,6 +514,42 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<List<NearbyDeviceDto>> crateApiCompanionClientHandleNearbyInstances({
+    required CompanionClientHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_nearby_device_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCompanionClientHandleNearbyInstancesConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleNearbyInstancesConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_nearby_instances",
+        argNames: ["that"],
+      );
+
+  @override
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
     required CompanionClientHandle that,
     required String rawLink,
@@ -522,7 +566,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -558,7 +602,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -594,7 +638,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -630,7 +674,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -670,7 +714,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -692,6 +736,49 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Stream<NearbyEventDto> crateApiCompanionClientHandleSubscribeNearbyInstances({
+    required CompanionClientHandle that,
+  }) {
+    final sink = RustStreamSink<NearbyEventDto>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+              that,
+              serializer,
+            );
+            sse_encode_StreamSink_nearby_event_dto_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 15,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_String,
+          ),
+          constMeta:
+              kCrateApiCompanionClientHandleSubscribeNearbyInstancesConstMeta,
+          argValues: [that, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleSubscribeNearbyInstancesConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_subscribe_nearby_instances",
+        argNames: ["that", "sink"],
+      );
+
+  @override
   Future<InstanceState> crateApiEmptyState({required String deviceName}) {
     return handler.executeNormal(
       NormalTask(
@@ -701,7 +788,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 16,
             port: port_,
           );
         },
@@ -731,7 +818,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 17,
             port: port_,
           );
         },
@@ -765,7 +852,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 18,
             port: port_,
           );
         },
@@ -796,7 +883,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 19,
             port: port_,
           );
         },
@@ -823,6 +910,12 @@ class CaskadeCompanionBridgeApiImpl
   RustArcDecrementStrongCountFnType
   get rust_arc_decrement_strong_count_CompanionClientHandle => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle;
+
+  @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AnyhowException(raw as String);
+  }
 
   @protected
   CompanionClientHandle
@@ -852,6 +945,14 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  RustStreamSink<NearbyEventDto> dco_decode_StreamSink_nearby_event_dto_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
@@ -873,6 +974,12 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_device_info(raw);
+  }
+
+  @protected
+  NearbyDeviceDto dco_decode_box_autoadd_nearby_device_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_nearby_device_dto(raw);
   }
 
   @protected
@@ -1000,6 +1107,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_nearby_device_dto).toList();
+  }
+
+  @protected
   List<PairedPeerSummary> dco_decode_list_paired_peer_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_paired_peer_summary).toList();
@@ -1015,6 +1128,36 @@ class CaskadeCompanionBridgeApiImpl
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  NearbyDeviceDto dco_decode_nearby_device_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return NearbyDeviceDto(
+      endpointId: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      kind: dco_decode_device_kind(arr[2]),
+      os: dco_decode_device_os(arr[3]),
+      addrs: dco_decode_list_String(arr[4]),
+    );
+  }
+
+  @protected
+  NearbyEventDto dco_decode_nearby_event_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return NearbyEventDto_Found(
+          dco_decode_box_autoadd_nearby_device_dto(raw[1]),
+        );
+      case 1:
+        return NearbyEventDto_Lost(endpointId: dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -1062,6 +1205,13 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_String(deserializer);
+    return AnyhowException(inner);
+  }
+
+  @protected
   CompanionClientHandle
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     SseDeserializer deserializer,
@@ -1098,6 +1248,14 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  RustStreamSink<NearbyEventDto> sse_decode_StreamSink_nearby_event_dto_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
@@ -1122,6 +1280,14 @@ class CaskadeCompanionBridgeApiImpl
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_device_info(deserializer));
+  }
+
+  @protected
+  NearbyDeviceDto sse_decode_box_autoadd_nearby_device_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_nearby_device_dto(deserializer));
   }
 
   @protected
@@ -1266,6 +1432,20 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  List<NearbyDeviceDto> sse_decode_list_nearby_device_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NearbyDeviceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_nearby_device_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PairedPeerSummary> sse_decode_list_paired_peer_summary(
     SseDeserializer deserializer,
   ) {
@@ -1291,6 +1471,40 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  NearbyDeviceDto sse_decode_nearby_device_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_endpointId = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
+    var var_os = sse_decode_device_os(deserializer);
+    var var_addrs = sse_decode_list_String(deserializer);
+    return NearbyDeviceDto(
+      endpointId: var_endpointId,
+      name: var_name,
+      kind: var_kind,
+      os: var_os,
+      addrs: var_addrs,
+    );
+  }
+
+  @protected
+  NearbyEventDto sse_decode_nearby_event_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_nearby_device_dto(deserializer);
+        return NearbyEventDto_Found(var_field0);
+      case 1:
+        var var_endpointId = sse_decode_String(deserializer);
+        return NearbyEventDto_Lost(endpointId: var_endpointId);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -1345,6 +1559,15 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     CompanionClientHandle self,
@@ -1384,6 +1607,23 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_StreamSink_nearby_event_dto_Sse(
+    RustStreamSink<NearbyEventDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_nearby_event_dto,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
@@ -1411,6 +1651,15 @@ class CaskadeCompanionBridgeApiImpl
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_device_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_nearby_device_dto(
+    NearbyDeviceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_nearby_device_dto(self, serializer);
   }
 
   @protected
@@ -1534,6 +1783,18 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_list_nearby_device_dto(
+    List<NearbyDeviceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_nearby_device_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_paired_peer_summary(
     List<PairedPeerSummary> self,
     SseSerializer serializer,
@@ -1565,6 +1826,35 @@ class CaskadeCompanionBridgeApiImpl
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_nearby_device_dto(
+    NearbyDeviceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.endpointId, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_device_kind(self.kind, serializer);
+    sse_encode_device_os(self.os, serializer);
+    sse_encode_list_String(self.addrs, serializer);
+  }
+
+  @protected
+  void sse_encode_nearby_event_dto(
+    NearbyEventDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case NearbyEventDto_Found(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_nearby_device_dto(field0, serializer);
+      case NearbyEventDto_Lost(endpointId: final endpointId):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(endpointId, serializer);
+    }
   }
 
   @protected
@@ -1676,6 +1966,13 @@ class CompanionClientHandleImpl extends RustOpaque
             endpointId: endpointId,
           );
 
+  /// Returns all Caskade instances currently announcing themselves on the
+  /// local network over mDNS (`_caskade._udp`).
+  Future<List<NearbyDeviceDto>> nearbyInstances() => CaskadeCompanionBridge
+      .instance
+      .api
+      .crateApiCompanionClientHandleNearbyInstances(that: this);
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink}) =>
@@ -1718,4 +2015,11 @@ class CompanionClientHandleImpl extends RustOpaque
         endpointId: endpointId,
         directAddrs: directAddrs,
       );
+
+  /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
+  /// this client shuts down or the Dart listener cancels.
+  Stream<NearbyEventDto> subscribeNearbyInstances() => CaskadeCompanionBridge
+      .instance
+      .api
+      .crateApiCompanionClientHandleSubscribeNearbyInstances(that: this);
 }

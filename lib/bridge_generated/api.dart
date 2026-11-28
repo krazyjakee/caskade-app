@@ -11,7 +11,7 @@ part 'api.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `summary_from_peer`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoadedVaultState`, `PendingCodePairing`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `open_control`, `paired_peer`
 
 /// Inspects the encrypted keystore at `vault_dir` using the 32-byte
@@ -125,6 +125,10 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// encrypted keystore if backed by one.
   Future<bool> forgetPeer({required String endpointId});
 
+  /// Returns all Caskade instances currently announcing themselves on the
+  /// local network over mDNS (`_caskade._udp`).
+  Future<List<NearbyDeviceDto>> nearbyInstances();
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink});
@@ -152,6 +156,10 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
     required String endpointId,
     required List<String> directAddrs,
   });
+
+  /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
+  /// this client shuts down or the Dart listener cancels.
+  Stream<NearbyEventDto> subscribeNearbyInstances();
 }
 
 /// Redacted summary of an in-flight 6-digit code pairing session safe to cross
@@ -213,6 +221,53 @@ sealed class IdentityStatus with _$IdentityStatus {
   /// explicit user confirmation before regenerating a new identity.
   const factory IdentityStatus.corrupted({required String message}) =
       IdentityStatus_Corrupted;
+}
+
+/// Redacted summary of a Caskade instance discovered on the local network over
+/// mDNS (`_caskade._udp`).
+class NearbyDeviceDto {
+  final String endpointId;
+  final String name;
+  final DeviceKind kind;
+  final DeviceOs os;
+  final List<String> addrs;
+
+  const NearbyDeviceDto({
+    required this.endpointId,
+    required this.name,
+    required this.kind,
+    required this.os,
+    required this.addrs,
+  });
+
+  @override
+  int get hashCode =>
+      endpointId.hashCode ^
+      name.hashCode ^
+      kind.hashCode ^
+      os.hashCode ^
+      addrs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NearbyDeviceDto &&
+          runtimeType == other.runtimeType &&
+          endpointId == other.endpointId &&
+          name == other.name &&
+          kind == other.kind &&
+          os == other.os &&
+          addrs == other.addrs;
+}
+
+@freezed
+sealed class NearbyEventDto with _$NearbyEventDto {
+  const NearbyEventDto._();
+
+  const factory NearbyEventDto.found(NearbyDeviceDto field0) =
+      NearbyEventDto_Found;
+  const factory NearbyEventDto.lost({required String endpointId}) =
+      NearbyEventDto_Lost;
 }
 
 /// Redacted summary of a paired Caskade host safe to cross FFI into Dart.

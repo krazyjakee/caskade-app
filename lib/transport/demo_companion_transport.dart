@@ -166,6 +166,9 @@ class DemoCompanionTransport implements CompanionTransport {
   bool get isDemoMode => true;
 
   @override
+  Stream<NearbyChange> get nearbyChanges => const Stream<NearbyChange>.empty();
+
+  @override
   Future<CompanionSnapshot> loadInitial() async {
     return CompanionSnapshot(
       pairedInstances: List.unmodifiable(_paired),

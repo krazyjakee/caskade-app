@@ -13,6 +13,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::lan::{LanDiscovery, NearbyDevice, SERVICE as MDNS_SERVICE};
 use crate::pairing::{CodePairing, MAX_PAIR_MESSAGE_BYTES, PairMessage, clean_device_info};
 use crate::protocol::{
     ALPN, CompanionCommand, CompanionEvent, DeviceInfo, MAX_EVENT_BYTES, MAX_OPENING_BYTES, Purpose,
@@ -86,15 +87,18 @@ impl fmt::Debug for PairedPeer {
     }
 }
 
-/// Companion `iroh` endpoint managing pairing and live control sessions.
+/// Companion `iroh` endpoint managing pairing, LAN mDNS discovery, and live
+/// control sessions.
 pub struct CompanionClient {
     endpoint: Endpoint,
     me: DeviceInfo,
+    lan: Option<LanDiscovery>,
 }
 
 impl CompanionClient {
     /// Starts a network-capable `iroh` endpoint using `secret_key` (persisted
-    /// in iOS Keychain / Android Keystore).
+    /// in iOS Keychain / Android Keystore) and attaches `_caskade._udp` mDNS
+    /// discovery on the LAN.
     pub async fn bind(secret_key: SecretKey, me: DeviceInfo) -> Result<Self, ClientError> {
         let endpoint = Endpoint::builder(iroh::endpoint::presets::N0)
             .secret_key(secret_key)
@@ -102,11 +106,16 @@ impl CompanionClient {
             .bind()
             .await
             .map_err(|error| ClientError::Transport(error.to_string()))?;
-        Ok(Self { endpoint, me })
+        // A network or sandbox that disallows IPv4 and IPv6 multicast still
+        // supports pairing links and direct/relay connections.
+        let lan = LanDiscovery::start(&endpoint, MDNS_SERVICE, me.clone())
+            .await
+            .ok();
+        Ok(Self { endpoint, me, lan })
     }
 
-    /// Starts a loopback-only `iroh` endpoint with no relays, DNS lookup, or
-    /// router port mapping, for offline integration tests.
+    /// Starts a loopback-only `iroh` endpoint with no relays, DNS lookup,
+    /// mDNS sockets, or router port mapping, for offline integration tests.
     pub async fn bind_loopback(secret_key: SecretKey, me: DeviceInfo) -> Result<Self, ClientError> {
         let endpoint = Endpoint::builder(presets::Minimal)
             .relay_mode(RelayMode::Disabled)
@@ -120,7 +129,11 @@ impl CompanionClient {
             .bind()
             .await
             .map_err(|error| ClientError::Transport(error.to_string()))?;
-        Ok(Self { endpoint, me })
+        Ok(Self {
+            endpoint,
+            me,
+            lan: None,
+        })
     }
 
     pub fn endpoint_id(&self) -> String {
@@ -129,6 +142,19 @@ impl CompanionClient {
 
     pub fn addr(&self) -> EndpointAddr {
         self.endpoint.addr()
+    }
+
+    /// Returns the attached LAN mDNS discovery handle, if active.
+    pub fn lan(&self) -> Option<&LanDiscovery> {
+        self.lan.as_ref()
+    }
+
+    /// Returns all Caskade instances currently announcing themselves on the LAN.
+    pub fn nearby_instances(&self) -> Vec<NearbyDevice> {
+        self.lan
+            .as_ref()
+            .map(LanDiscovery::nearby)
+            .unwrap_or_default()
     }
 
     /// Opens a `Purpose::Pair` session with `grant: None` and completes the
@@ -229,10 +255,16 @@ impl CompanionClient {
     }
 
     pub async fn close(&self) {
+        if let Some(lan) = &self.lan {
+            lan.stop();
+        }
         self.endpoint.close().await;
     }
 
     pub async fn shutdown(self) {
+        if let Some(lan) = &self.lan {
+            lan.stop();
+        }
         self.endpoint.close().await;
     }
 }

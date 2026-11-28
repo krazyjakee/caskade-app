@@ -13,14 +13,17 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private lateinit var activeSessionNotifier: ActiveSessionNotifier
     private lateinit var secureKeystoreChannelHandler: SecureKeystoreChannel
+    private lateinit var multicastLockChannelHandler: MulticastLockChannel
     private var activeSessionChannel: MethodChannel? = null
     private var secureKeystoreChannel: MethodChannel? = null
+    private var multicastLockChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         activeSessionNotifier = ActiveSessionNotifier(this)
         secureKeystoreChannelHandler = SecureKeystoreChannel(this)
+        multicastLockChannelHandler = MulticastLockChannel(this)
         handleLaunchIntent(intent, isColdLaunch = true)
     }
 
@@ -31,6 +34,9 @@ class MainActivity : FlutterActivity() {
         }
         if (!::secureKeystoreChannelHandler.isInitialized) {
             secureKeystoreChannelHandler = SecureKeystoreChannel(this)
+        }
+        if (!::multicastLockChannelHandler.isInitialized) {
+            multicastLockChannelHandler = MulticastLockChannel(this)
         }
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -48,6 +54,13 @@ class MainActivity : FlutterActivity() {
         )
         keystoreChannel.setMethodCallHandler(secureKeystoreChannelHandler::handle)
         secureKeystoreChannel = keystoreChannel
+
+        val multicastChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            MulticastLockChannel.CHANNEL_NAME,
+        )
+        multicastChannel.setMethodCallHandler(multicastLockChannelHandler::handle)
+        multicastLockChannel = multicastChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -56,6 +69,11 @@ class MainActivity : FlutterActivity() {
         activeSessionChannel = null
         secureKeystoreChannel?.setMethodCallHandler(null)
         secureKeystoreChannel = null
+        multicastLockChannel?.setMethodCallHandler(null)
+        multicastLockChannel = null
+        if (::multicastLockChannelHandler.isInitialized) {
+            multicastLockChannelHandler.releaseAll()
+        }
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -81,6 +99,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         pendingPermissionResult = null
+        if (::multicastLockChannelHandler.isInitialized) {
+            multicastLockChannelHandler.releaseAll()
+        }
         super.onDestroy()
     }
 

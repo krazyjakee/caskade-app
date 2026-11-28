@@ -25,6 +25,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandlePtr;
 
   @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
   CompanionClientHandle
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     dynamic raw,
@@ -43,6 +46,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  RustStreamSink<NearbyEventDto> dco_decode_StreamSink_nearby_event_dto_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -53,6 +61,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw);
+
+  @protected
+  NearbyDeviceDto dco_decode_box_autoadd_nearby_device_dto(dynamic raw);
 
   @protected
   CodePairingInfo dco_decode_code_pairing_info(dynamic raw);
@@ -85,6 +96,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<NearbyDeviceDto> dco_decode_list_nearby_device_dto(dynamic raw);
+
+  @protected
   List<PairedPeerSummary> dco_decode_list_paired_peer_summary(dynamic raw);
 
   @protected
@@ -92,6 +106,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  NearbyDeviceDto dco_decode_nearby_device_dto(dynamic raw);
+
+  @protected
+  NearbyEventDto dco_decode_nearby_event_dto(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -112,6 +132,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
   CompanionClientHandle
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
     SseDeserializer deserializer,
@@ -130,6 +153,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  RustStreamSink<NearbyEventDto> sse_decode_StreamSink_nearby_event_dto_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -142,6 +170,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer);
+
+  @protected
+  NearbyDeviceDto sse_decode_box_autoadd_nearby_device_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CodePairingInfo sse_decode_code_pairing_info(SseDeserializer deserializer);
@@ -174,6 +207,11 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<NearbyDeviceDto> sse_decode_list_nearby_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PairedPeerSummary> sse_decode_list_paired_peer_summary(
     SseDeserializer deserializer,
   );
@@ -183,6 +221,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  NearbyDeviceDto sse_decode_nearby_device_dto(SseDeserializer deserializer);
+
+  @protected
+  NearbyEventDto sse_decode_nearby_event_dto(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -203,6 +247,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  );
 
   @protected
   void
@@ -226,6 +276,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_StreamSink_nearby_event_dto_Sse(
+    RustStreamSink<NearbyEventDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -240,6 +296,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_device_info(
     DeviceInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_nearby_device_dto(
+    NearbyDeviceDto self,
     SseSerializer serializer,
   );
 
@@ -283,6 +345,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_nearby_device_dto(
+    List<NearbyDeviceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_paired_peer_summary(
     List<PairedPeerSummary> self,
     SseSerializer serializer,
@@ -294,6 +362,18 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_nearby_device_dto(
+    NearbyDeviceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_nearby_event_dto(
+    NearbyEventDto self,
     SseSerializer serializer,
   );
 

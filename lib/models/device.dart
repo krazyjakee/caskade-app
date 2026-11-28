@@ -109,12 +109,36 @@ class NearbyInstance {
     required this.name,
     required this.kind,
     required this.os,
+    this.addrs = const [],
   });
 
   final String id;
   final String name;
   final DeviceKind kind;
   final DeviceOs os;
+
+  /// Direct LAN socket addresses (`ip:port`) announced over mDNS, if any.
+  final List<String> addrs;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! NearbyInstance ||
+        other.id != id ||
+        other.name != name ||
+        other.kind != kind ||
+        other.os != os ||
+        other.addrs.length != addrs.length) {
+      return false;
+    }
+    for (var i = 0; i < addrs.length; i++) {
+      if (other.addrs[i] != addrs[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, kind, os, Object.hashAll(addrs));
 }
 
 /// In-flight 6-digit code pairing session (`caskade-sync::CodePairing`).

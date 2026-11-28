@@ -7,6 +7,7 @@ import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
 import '../platform/active_session_controls.dart';
+import '../platform/multicast_lock.dart';
 import '../transport/companion_transport.dart';
 
 /// Tracks an in-flight remote `LaunchGame` request while awaiting desktop
@@ -84,6 +85,7 @@ class CompanionController extends ChangeNotifier {
     Duration wakeTimeout = WakingInstance.defaultTimeout,
     ActiveSessionBridge? activeSessionBridge,
     bool activeSessionControlsEnabled = true,
+    MulticastLockBridge? multicastLockBridge,
     ThumbnailDiskCache? thumbnailCache,
     DateTime Function()? now,
   }) : _transport = transport,
@@ -93,6 +95,9 @@ class CompanionController extends ChangeNotifier {
            activeSessionBridge ?? createDefaultActiveSessionBridge(),
        _ownsActiveSessionBridge = activeSessionBridge == null,
        _activeSessionControlsEnabled = activeSessionControlsEnabled,
+       _multicastLockBridge =
+           multicastLockBridge ?? createDefaultMulticastLockBridge(),
+       _ownsMulticastLockBridge = multicastLockBridge == null,
        _now = now ?? DateTime.now {
     _thumbnailCache =
         thumbnailCache ??
@@ -101,6 +106,10 @@ class CompanionController extends ChangeNotifier {
     _activeSessionActionSub = _activeSessionBridge.actions.listen(
       _handleActiveSessionAction,
     );
+    _nearbyChangesSub = _transport.nearbyChanges.listen(
+      _handleNearbyChange,
+      onError: (Object _) {},
+    );
   }
 
   final CompanionTransport _transport;
@@ -108,12 +117,19 @@ class CompanionController extends ChangeNotifier {
   final Duration _wakeTimeout;
   final ActiveSessionBridge _activeSessionBridge;
   final bool _ownsActiveSessionBridge;
+  final MulticastLockBridge _multicastLockBridge;
+  final bool _ownsMulticastLockBridge;
   final DateTime Function() _now;
   late final ThumbnailDiskCache _thumbnailCache;
   StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
+  StreamSubscription<NearbyChange>? _nearbyChangesSub;
   final StreamController<void> _openRemoteRequests =
       StreamController<void>.broadcast();
   bool _pendingOpenRemote = false;
+  bool _devicesTabActive = false;
+  bool _multicastLockAcquired = false;
+  Future<void> _multicastLockQueue = Future<void>.value();
+  final Map<String, NearbyInstance> _allNearbyById = <String, NearbyInstance>{};
 
   bool _activeSessionControlsEnabled;
   bool _activeSessionPermissionDenied = false;
@@ -183,6 +199,7 @@ class CompanionController extends ChangeNotifier {
   ActiveSessionSnapshot? get publishedActiveSession => _publishedActiveSession;
   Stream<void> get openRemoteRequests => _openRemoteRequests.stream;
   ThumbnailDiskCache get thumbnailCache => _thumbnailCache;
+  bool get isDevicesTabActive => _devicesTabActive;
 
   /// Consumes a cold-launch "Open remote" request captured before the shell
   /// subscribed to [openRemoteRequests].
@@ -238,14 +255,24 @@ class CompanionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _devicesTabActive = false;
     ++_wakeSequence;
     _cancelActiveWakeAttempt();
     _stopWakeTimers();
     _launchWaitTimer?.cancel();
     _launchWaitTimer = null;
+    unawaited(_nearbyChangesSub?.cancel());
+    _nearbyChangesSub = null;
     unawaited(_activeSessionActionSub?.cancel());
     _activeSessionActionSub = null;
     unawaited(_openRemoteRequests.close());
+    unawaited(
+      _syncMulticastLock().whenComplete(() {
+        if (_ownsMulticastLockBridge) {
+          _multicastLockBridge.dispose();
+        }
+      }),
+    );
     if (_ownsActiveSessionBridge) {
       _activeSessionBridge.dispose();
     }
@@ -308,7 +335,10 @@ class CompanionController extends ChangeNotifier {
       final snapshot = await _transport.loadInitial();
       if (_disposed) return;
       _pairedInstances = List.of(snapshot.pairedInstances);
-      _nearbyInstances = List.of(snapshot.nearbyInstances);
+      for (final instance in snapshot.nearbyInstances) {
+        _allNearbyById.putIfAbsent(instance.id, () => instance);
+      }
+      _rebuildNearbyInstances();
       _games = List.of(snapshot.games);
       _activeInstanceId = snapshot.activeInstanceId;
       loaded = true;
@@ -559,10 +589,8 @@ class CompanionController extends ChangeNotifier {
       final paired = await _transport.confirmCodePairing(session.deviceId);
       if (_disposed) return false;
       _activePairing = null;
-      _nearbyInstances = _nearbyInstances
-          .where((d) => d.id != session.deviceId)
-          .toList();
       _pairedInstances = [..._pairedInstances, paired];
+      _rebuildNearbyInstances();
       _activeInstanceId = paired.id;
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
@@ -590,6 +618,7 @@ class CompanionController extends ChangeNotifier {
       final paired = await _transport.acceptPairingLink(rawLink);
       if (_disposed) return null;
       _pairedInstances = [..._pairedInstances, paired];
+      _rebuildNearbyInstances();
       _activeInstanceId = paired.id;
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
@@ -615,6 +644,7 @@ class CompanionController extends ChangeNotifier {
       _pairedInstances = _pairedInstances
           .where((d) => d.id != instanceId)
           .toList();
+      _rebuildNearbyInstances();
       if (_activeInstanceId == instanceId) {
         _activeInstanceId = _pairedInstances.isEmpty
             ? null
@@ -803,6 +833,78 @@ class CompanionController extends ChangeNotifier {
       _errorMessage = _formatError(error);
       notifyListeners();
     }
+  }
+
+  /// Updates whether the Devices tab is currently visible so Android's
+  /// `WifiManager.MulticastLock` is acquired only while actively scanning on
+  /// the Devices screen and released immediately on exit to save battery.
+  Future<void> setDevicesTabActive(bool active) {
+    if (_disposed || _devicesTabActive == active) {
+      return _multicastLockQueue;
+    }
+    _devicesTabActive = active;
+    return _syncMulticastLock();
+  }
+
+  Future<void> _syncMulticastLock() {
+    _multicastLockQueue = _multicastLockQueue.then((_) async {
+      final shouldHold = !_disposed && _devicesTabActive;
+      if (shouldHold && !_multicastLockAcquired) {
+        final acquired = await _multicastLockBridge.acquire();
+        _multicastLockAcquired = acquired;
+        if (acquired && (_disposed || !_devicesTabActive)) {
+          _multicastLockAcquired = false;
+          await _multicastLockBridge.release();
+        }
+      } else if (!shouldHold && _multicastLockAcquired) {
+        _multicastLockAcquired = false;
+        await _multicastLockBridge.release();
+      }
+    });
+    return _multicastLockQueue;
+  }
+
+  void _handleNearbyChange(NearbyChange change) {
+    if (_disposed) return;
+    var changed = false;
+    switch (change) {
+      case NearbyFound(:final instance):
+        final existing = _allNearbyById[instance.id];
+        if (existing != instance) {
+          _allNearbyById[instance.id] = instance;
+          changed = true;
+        }
+      case NearbyLost(:final instanceId):
+        if (_allNearbyById.remove(instanceId) != null) {
+          changed = true;
+        }
+    }
+    if (!changed) return;
+    if (_rebuildNearbyInstances()) {
+      notifyListeners();
+    }
+  }
+
+  bool _rebuildNearbyInstances() {
+    final pairedIds = <String>{
+      for (final device in _pairedInstances) device.id,
+    };
+    final next = <NearbyInstance>[
+      for (final instance in _allNearbyById.values)
+        if (!pairedIds.contains(instance.id)) instance,
+    ];
+    if (_nearbyInstances.length == next.length) {
+      var identicalList = true;
+      for (var i = 0; i < next.length; i++) {
+        if (_nearbyInstances[i] != next[i]) {
+          identicalList = false;
+          break;
+        }
+      }
+      if (identicalList) return false;
+    }
+    _nearbyInstances = next;
+    return true;
   }
 
   void _handleActiveSessionAction(ActiveSessionAction action) {

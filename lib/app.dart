@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/thumbnail_cache.dart';
 import 'platform/active_session_controls.dart';
+import 'platform/multicast_lock.dart';
 import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
 import 'screens/library_screen.dart';
@@ -22,6 +23,7 @@ class CaskadeApp extends StatefulWidget {
   const CaskadeApp({
     this.transport,
     this.activeSessionBridge,
+    this.multicastLockBridge,
     this.appearanceController,
     this.thumbnailCache,
     super.key,
@@ -34,6 +36,10 @@ class CaskadeApp extends StatefulWidget {
   /// Injectable platform bridge for active-session quick controls. Defaults to
   /// [MethodChannelActiveSessionBridge].
   final ActiveSessionBridge? activeSessionBridge;
+
+  /// Injectable platform bridge for Android's Wi-Fi multicast lock while the
+  /// Devices tab is open. Defaults to [createDefaultMulticastLockBridge].
+  final MulticastLockBridge? multicastLockBridge;
 
   /// Optional external [AppearanceController] for custom theme presets,
   /// accent colour, density, and reduced-effects persistence or testing.
@@ -57,6 +63,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
     _controller = CompanionController(
       transport: widget.transport ?? DemoCompanionTransport(),
       activeSessionBridge: widget.activeSessionBridge,
+      multicastLockBridge: widget.multicastLockBridge,
       thumbnailCache: widget.thumbnailCache,
     );
     _ownsAppearanceController = widget.appearanceController == null;
@@ -124,6 +131,13 @@ class _CompanionShellState extends State<_CompanionShell> {
   StreamSubscription<void>? _openRemoteSub;
 
   static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
+  static const _devicesTabIndex = 3;
+
+  void _setTabIndex(int index) {
+    if (_tabIndex == index) return;
+    setState(() => _tabIndex = index);
+    unawaited(widget.controller.setDevicesTabActive(index == _devicesTabIndex));
+  }
 
   @override
   void initState() {
@@ -133,7 +147,7 @@ class _CompanionShellState extends State<_CompanionShell> {
     }
     _openRemoteSub = widget.controller.openRemoteRequests.listen((_) {
       if (mounted && _tabIndex != 2) {
-        setState(() => _tabIndex = 2);
+        _setTabIndex(2);
       }
     });
   }
@@ -142,10 +156,14 @@ class _CompanionShellState extends State<_CompanionShell> {
   void didUpdateWidget(covariant _CompanionShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      unawaited(oldWidget.controller.setDevicesTabActive(false));
+      unawaited(
+        widget.controller.setDevicesTabActive(_tabIndex == _devicesTabIndex),
+      );
       unawaited(_openRemoteSub?.cancel());
       _openRemoteSub = widget.controller.openRemoteRequests.listen((_) {
         if (mounted && _tabIndex != 2) {
-          setState(() => _tabIndex = 2);
+          _setTabIndex(2);
         }
       });
     }
@@ -153,6 +171,7 @@ class _CompanionShellState extends State<_CompanionShell> {
 
   @override
   void dispose() {
+    unawaited(widget.controller.setDevicesTabActive(false));
     unawaited(_openRemoteSub?.cancel());
     _openRemoteSub = null;
     super.dispose();
@@ -186,7 +205,7 @@ class _CompanionShellState extends State<_CompanionShell> {
                             : palette.statusMissing,
                       ),
                       label: Text(controller.activeInstance!.name),
-                      onPressed: () => setState(() => _tabIndex = 3),
+                      onPressed: () => _setTabIndex(_devicesTabIndex),
                     ),
                   ),
                 Padding(
@@ -266,9 +285,9 @@ class _CompanionShellState extends State<_CompanionShell> {
                           children: [
                             NowPlayingScreen(
                               controller: controller,
-                              onOpenRemote: () => setState(() => _tabIndex = 2),
+                              onOpenRemote: () => _setTabIndex(2),
                               onOpenDevices: () =>
-                                  setState(() => _tabIndex = 3),
+                                  _setTabIndex(_devicesTabIndex),
                             ),
                             LibraryScreen(controller: controller),
                             RemoteScreen(controller: controller),
@@ -280,8 +299,7 @@ class _CompanionShellState extends State<_CompanionShell> {
             ),
             bottomNavigationBar: NavigationBar(
               selectedIndex: _tabIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _tabIndex = index),
+              onDestinationSelected: _setTabIndex,
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.home_outlined),

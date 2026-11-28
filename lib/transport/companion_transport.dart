@@ -21,6 +21,26 @@ class CommandRefusedException implements Exception {
   String toString() => message;
 }
 
+/// Incremental mDNS LAN discovery update streamed by [CompanionTransport].
+sealed class NearbyChange {
+  const NearbyChange();
+}
+
+/// A Caskade instance was discovered or updated its `_caskade._udp` mDNS
+/// announcement on the local network.
+final class NearbyFound extends NearbyChange {
+  const NearbyFound(this.instance);
+
+  final NearbyInstance instance;
+}
+
+/// A previously discovered Caskade instance expired from the local network.
+final class NearbyLost extends NearbyChange {
+  const NearbyLost(this.instanceId);
+
+  final String instanceId;
+}
+
 /// Snapshot of the companion transport's current state.
 class CompanionSnapshot {
   const CompanionSnapshot({
@@ -49,6 +69,12 @@ abstract class CompanionTransport {
 
   /// Loads initial paired devices, nearby mDNS announcements, and cached games.
   Future<CompanionSnapshot> loadInitial();
+
+  /// Stream of live mDNS (`_caskade._udp`) nearby additions and removals.
+  ///
+  /// Defaults to an empty stream for transports and test fakes that only
+  /// supply an initial snapshot.
+  Stream<NearbyChange> get nearbyChanges => const Stream<NearbyChange>.empty();
 
   /// Selects a paired Caskade instance as the active control target.
   Future<PairedInstance> selectInstance(String instanceId);

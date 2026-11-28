@@ -13,8 +13,11 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [dependencies]
 aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
 flutter_rust_bridge = "=2.13.0"
+futures-util = "0.3"
 iroh = "=1.0.3"
+iroh-mdns-address-lookup = "=0.4.0"
 iroh-tickets = "=1.0.0"
+n0-future = "0.3"
 netdev = { version = "=0.46.3", default-features = false }
 postcard = { version = "1", features = ["use-std"] }
 rand = "0.10"

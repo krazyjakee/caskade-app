@@ -1,10 +1,42 @@
 import 'dart:typed_data';
 
+import '../bridge_generated/api.dart' as bridge_api;
+import '../bridge_generated/protocol.dart' as bridge_protocol;
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
 import 'companion_transport.dart';
+
+/// Maps a Rust FFI [bridge_api.NearbyDeviceDto] into the UI [NearbyInstance].
+NearbyInstance mapNearbyDeviceDto(bridge_api.NearbyDeviceDto dto) {
+  return NearbyInstance(
+    id: dto.endpointId,
+    name: dto.name,
+    kind: switch (dto.kind) {
+      bridge_protocol.DeviceKind.desktop => DeviceKind.desktop,
+      bridge_protocol.DeviceKind.laptop => DeviceKind.laptop,
+      bridge_protocol.DeviceKind.handheld => DeviceKind.handheld,
+      bridge_protocol.DeviceKind.tv => DeviceKind.tv,
+    },
+    os: switch (dto.os) {
+      bridge_protocol.DeviceOs.linux => DeviceOs.linux,
+      bridge_protocol.DeviceOs.windows => DeviceOs.windows,
+      bridge_protocol.DeviceOs.mac => DeviceOs.mac,
+    },
+    addrs: List<String>.unmodifiable(dto.addrs),
+  );
+}
+
+/// Maps a Rust FFI [bridge_api.NearbyEventDto] into a transport [NearbyChange].
+NearbyChange mapNearbyEventDto(bridge_api.NearbyEventDto event) {
+  return switch (event) {
+    bridge_api.NearbyEventDto_Found(:final field0) => NearbyFound(
+      mapNearbyDeviceDto(field0),
+    ),
+    bridge_api.NearbyEventDto_Lost(:final endpointId) => NearbyLost(endpointId),
+  };
+}
 
 /// Production transport wired to `rust/` (`caskade-companion-bridge`) via
 /// `flutter_rust_bridge`.
@@ -14,14 +46,26 @@ import 'companion_transport.dart';
 /// line-framed JSON control sessions so grants and device keys never cross
 /// into Dart.
 ///
-/// Until native mobile binaries are built and generated bindings are linked in
-/// `lib/bridge_generated/`, methods fail cleanly with [StateError] explaining
-/// that the Rust bridge library is not yet loaded.
+/// When constructed without a bound [bridge_api.CompanionClientHandle], methods
+/// fail cleanly with [StateError] explaining that the Rust bridge library is
+/// not yet loaded.
 class FfiCompanionTransport implements CompanionTransport {
-  const FfiCompanionTransport();
+  const FfiCompanionTransport({bridge_api.CompanionClientHandle? client})
+    : _client = client;
+
+  final bridge_api.CompanionClientHandle? _client;
 
   @override
   bool get isDemoMode => false;
+
+  @override
+  Stream<NearbyChange> get nearbyChanges {
+    final client = _client;
+    if (client == null) {
+      return const Stream<NearbyChange>.empty();
+    }
+    return client.subscribeNearbyInstances().map(mapNearbyEventDto);
+  }
 
   Never _unlinked(String method) {
     throw StateError(

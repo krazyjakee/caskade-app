@@ -145,6 +145,8 @@ void main() {
 
         final id = client.endpointId();
         expect(id, matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(await client.nearbyInstances(), isEmpty);
+        expect(await client.subscribeNearbyInstances().toList(), isEmpty);
 
         await expectLater(
           () => client.pairWithLink(rawLink: 'invalid-link'),

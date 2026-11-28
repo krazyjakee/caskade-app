@@ -6,17 +6,19 @@
 
 #![forbid(unsafe_code)]
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use flutter_rust_bridge::frb;
 use iroh::{EndpointAddr, EndpointId, SecretKey, TransportAddr};
-use tokio::sync::{Mutex, oneshot};
+use tokio::sync::{Mutex, broadcast, oneshot};
 
 use crate::client::{ClientError, CompanionClient, ControlSession, PairedPeer};
+use crate::frb_generated::StreamSink;
 use crate::keystore::{IdentityLoadResult, KeystoreVault, MasterKey};
+use crate::lan::{NearbyDevice, NearbyEvent};
 use crate::pairing::DECISION_TIMEOUT;
 use crate::protocol::{CompanionCommand, DeviceInfo, DeviceKind, DeviceOs, InstanceState};
 use crate::ticket::{Grant, PairingLink};
@@ -58,6 +60,45 @@ pub struct CodePairingInfo {
     pub os: DeviceOs,
     pub code: String,
     pub expires_at_ms: i64,
+}
+
+/// Redacted summary of a Caskade instance discovered on the local network over
+/// mDNS (`_caskade._udp`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NearbyDeviceDto {
+    pub endpoint_id: String,
+    pub name: String,
+    pub kind: DeviceKind,
+    pub os: DeviceOs,
+    pub addrs: Vec<String>,
+}
+
+impl From<NearbyDevice> for NearbyDeviceDto {
+    fn from(device: NearbyDevice) -> Self {
+        Self {
+            endpoint_id: device.endpoint_id.to_string(),
+            name: device.info.name,
+            kind: device.info.kind,
+            os: device.info.os,
+            addrs: device.addrs.into_iter().map(|a| a.to_string()).collect(),
+        }
+    }
+}
+
+/// Incremental mDNS LAN discovery event streamed across FFI into Dart.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NearbyEventDto {
+    Found(NearbyDeviceDto),
+    Lost { endpoint_id: String },
+}
+
+impl From<NearbyEvent> for NearbyEventDto {
+    fn from(event: NearbyEvent) -> Self {
+        match event {
+            NearbyEvent::Found(device) => Self::Found(device.into()),
+            NearbyEvent::Lost(endpoint_id) => Self::Lost { endpoint_id },
+        }
+    }
 }
 
 struct PendingCodePairing {
@@ -200,6 +241,102 @@ impl CompanionClientHandle {
     #[frb(sync)]
     pub fn endpoint_id(&self) -> String {
         self.endpoint_id.clone()
+    }
+
+    /// Returns all Caskade instances currently announcing themselves on the
+    /// local network over mDNS (`_caskade._udp`).
+    pub async fn nearby_instances(&self) -> Vec<NearbyDeviceDto> {
+        let Ok(client) = self.live_client().await else {
+            return Vec::new();
+        };
+        client
+            .nearby_instances()
+            .into_iter()
+            .map(NearbyDeviceDto::from)
+            .collect()
+    }
+
+    /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
+    /// this client shuts down or the Dart listener cancels.
+    pub async fn subscribe_nearby_instances(
+        &self,
+        sink: StreamSink<NearbyEventDto>,
+    ) -> Result<(), String> {
+        let client = self.live_client().await?;
+        let Some(lan) = client.lan().cloned() else {
+            return Ok(());
+        };
+        drop(client);
+
+        let (initial, mut rx) = lan.snapshot_and_subscribe();
+        let mut shutdown_rx = lan.subscribe_shutdown();
+        let mut sent_ids = HashSet::with_capacity(initial.len());
+
+        for device in initial {
+            let dto = NearbyDeviceDto::from(device);
+            sent_ids.insert(dto.endpoint_id.clone());
+            if sink.add(NearbyEventDto::Found(dto)).is_err() {
+                return Ok(());
+            }
+        }
+
+        loop {
+            if *shutdown_rx.borrow() {
+                break;
+            }
+            tokio::select! {
+                changed = shutdown_rx.changed() => {
+                    if changed.is_err() || *shutdown_rx.borrow() {
+                        break;
+                    }
+                }
+                event = rx.recv() => {
+                    match event {
+                        Ok(event) => {
+                            let dto = NearbyEventDto::from(event);
+                            match &dto {
+                                NearbyEventDto::Found(device) => {
+                                    sent_ids.insert(device.endpoint_id.clone());
+                                }
+                                NearbyEventDto::Lost { endpoint_id } => {
+                                    sent_ids.remove(endpoint_id);
+                                }
+                            }
+                            if sink.add(dto).is_err() {
+                                break;
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => {
+                            let current: Vec<NearbyDeviceDto> = lan
+                                .nearby()
+                                .into_iter()
+                                .map(NearbyDeviceDto::from)
+                                .collect();
+                            let current_ids: HashSet<String> =
+                                current.iter().map(|d| d.endpoint_id.clone()).collect();
+                            for removed_id in sent_ids.difference(&current_ids) {
+                                if sink
+                                    .add(NearbyEventDto::Lost {
+                                        endpoint_id: removed_id.clone(),
+                                    })
+                                    .is_err()
+                                {
+                                    return Ok(());
+                                }
+                            }
+                            for dto in current {
+                                if sink.add(NearbyEventDto::Found(dto)).is_err() {
+                                    return Ok(());
+                                }
+                            }
+                            sent_ids = current_ids;
+                        }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
@@ -1108,5 +1245,45 @@ mod tests {
             }
         );
         regenerated.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn nearby_instances_is_empty_on_loopback_and_dto_conversions_preserve_fields() {
+        let client = CompanionClientHandle::bind_loopback("Phone".to_owned())
+            .await
+            .unwrap();
+        assert!(client.nearby_instances().await.is_empty());
+        client.shutdown().await.unwrap();
+        assert!(client.nearby_instances().await.is_empty());
+
+        let peer_id = SecretKey::from_bytes(&[42u8; 32]).public();
+        let addr: SocketAddr = "192.168.1.50:4100".parse().unwrap();
+        let device = NearbyDevice {
+            endpoint_id: peer_id,
+            info: DeviceInfo {
+                name: "Living room TV".into(),
+                kind: DeviceKind::Tv,
+                os: DeviceOs::Linux,
+            },
+            addrs: vec![addr],
+        };
+        let found = NearbyEventDto::from(NearbyEvent::Found(device));
+        assert_eq!(
+            found,
+            NearbyEventDto::Found(NearbyDeviceDto {
+                endpoint_id: peer_id.to_string(),
+                name: "Living room TV".into(),
+                kind: DeviceKind::Tv,
+                os: DeviceOs::Linux,
+                addrs: vec!["192.168.1.50:4100".into()],
+            })
+        );
+        let lost = NearbyEventDto::from(NearbyEvent::Lost(peer_id.to_string()));
+        assert_eq!(
+            lost,
+            NearbyEventDto::Lost {
+                endpoint_id: peer_id.to_string(),
+            }
+        );
     }
 }
