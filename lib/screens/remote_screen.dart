@@ -10,6 +10,7 @@ import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/keyboard_entry_sheet.dart';
+import '../widgets/responsive_layout.dart';
 
 /// Couch remote for driving a connected Caskade instance's UI and console mode.
 ///
@@ -114,6 +115,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
           );
         }
         return _buildPortraitLayout(
+          constraints: constraints,
           reachable: reachable,
           statusText: statusText,
         );
@@ -122,11 +124,20 @@ class _RemoteScreenState extends State<RemoteScreen> {
   }
 
   Widget _buildPortraitLayout({
+    required BoxConstraints constraints,
     required bool reachable,
     required String statusText,
   }) {
+    final horizontalPad = CaskadeBreakpoints.centeredHorizontalPadding(
+      availableWidth: constraints.maxWidth,
+      maxWidth: CaskadeBreakpoints.maxRemotePortraitWidth,
+      minPadding: 16,
+    );
+    final isTabletPortrait = constraints.maxWidth >= 580;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      key: CaskadeScrollKeys.remotePortraitList,
+      padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 28),
       children: [
         _StatusBanner(reachable: reachable, text: statusText),
         const SizedBox(height: 12),
@@ -197,7 +208,10 @@ class _RemoteScreenState extends State<RemoteScreen> {
         // D-Pad + primary A panel
         HudPanel(
           showCorners: true,
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+          padding: EdgeInsets.symmetric(
+            vertical: isTabletPortrait ? 22 : 18,
+            horizontal: isTabletPortrait ? 24 : 16,
+          ),
           child: Column(
             children: [
               _DpadButton(
@@ -206,7 +220,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                 enabled: reachable,
                 onTrigger: () => unawaited(_send(PadAction.navUp)),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: isTabletPortrait ? 14 : 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -216,17 +230,17 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     enabled: reachable,
                     onTrigger: () => unawaited(_send(PadAction.navLeft)),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: isTabletPortrait ? 16 : 12),
                   _FaceCircleButton(
                     glyph: 'A',
                     caption: 'Select',
                     semanticsLabel: 'Select',
-                    size: 78,
+                    size: isTabletPortrait ? 84 : 78,
                     primary: true,
                     enabled: reachable,
                     onPressed: () => unawaited(_send(PadAction.confirm)),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: isTabletPortrait ? 16 : 12),
                   _DpadButton(
                     icon: Icons.keyboard_arrow_right_rounded,
                     semanticsLabel: 'Navigate right',
@@ -235,7 +249,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: isTabletPortrait ? 14 : 10),
               _DpadButton(
                 icon: Icons.keyboard_arrow_down_rounded,
                 semanticsLabel: 'Navigate down',
@@ -328,309 +342,346 @@ class _RemoteScreenState extends State<RemoteScreen> {
         ? const EdgeInsets.fromLTRB(12, 6, 12, 8)
         : const EdgeInsets.fromLTRB(16, 8, 16, 12);
     final rowGap = compact ? 6.0 : 8.0;
+    final effectiveWidth = math.min(
+      constraints.maxWidth,
+      CaskadeBreakpoints.maxRemoteLandscapeWidth,
+    );
 
-    return Padding(
-      padding: outerPadding,
-      child: Column(
-        children: [
-          // Top row: compact connection status + quick view chips
-          Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: CaskadeBreakpoints.maxRemoteLandscapeWidth,
+          maxHeight: CaskadeBreakpoints.maxRemoteLandscapeHeight,
+        ),
+        child: Padding(
+          padding: outerPadding,
+          child: Column(
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: math.min(240, constraints.maxWidth * 0.36),
-                ),
-                child: _StatusBanner(
-                  reachable: reachable,
-                  text: statusText,
-                  compact: true,
-                ),
+              // Top row: compact connection status + quick view chips
+              Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.min(240, effectiveWidth * 0.36),
+                    ),
+                    child: _StatusBanner(
+                      reachable: reachable,
+                      text: statusText,
+                      compact: true,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickViewBar(
+                      controller: _controller,
+                      reachable: reachable,
+                      height: compact ? 32 : 36,
+                      compact: compact,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
+              SizedBox(height: rowGap),
+              // Shoulder & trigger bar: LT, LB, Guide, RB, RT
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: _ShoulderButton(
+                      label: 'LT',
+                      semanticsLabel: 'Page up',
+                      enabled: reachable,
+                      compact: true,
+                      onPressed: () => unawaited(_send(PadAction.pagePrev)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: _ShoulderButton(
+                      label: 'LB',
+                      semanticsLabel: 'Previous tab',
+                      enabled: reachable,
+                      compact: true,
+                      onPressed: () => unawaited(_send(PadAction.tabPrev)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: _GuideButton(
+                      enabled: reachable,
+                      compact: true,
+                      onPressed: () => unawaited(_send(PadAction.guide)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: _ShoulderButton(
+                      label: 'RB',
+                      semanticsLabel: 'Next tab',
+                      enabled: reachable,
+                      compact: true,
+                      onPressed: () => unawaited(_send(PadAction.tabNext)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: _ShoulderButton(
+                      label: 'RT',
+                      semanticsLabel: 'Page down',
+                      enabled: reachable,
+                      compact: true,
+                      onPressed: () => unawaited(_send(PadAction.pageNext)),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: rowGap),
+              // Main two-thumb controller deck
               Expanded(
-                child: _QuickViewBar(
-                  controller: _controller,
-                  reachable: reachable,
-                  height: compact ? 32 : 36,
-                  compact: compact,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: rowGap),
-          // Shoulder & trigger bar: LT, LB, Guide, RB, RT
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: _ShoulderButton(
-                  label: 'LT',
-                  semanticsLabel: 'Page up',
-                  enabled: reachable,
-                  compact: true,
-                  onPressed: () => unawaited(_send(PadAction.pagePrev)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _ShoulderButton(
-                  label: 'LB',
-                  semanticsLabel: 'Previous tab',
-                  enabled: reachable,
-                  compact: true,
-                  onPressed: () => unawaited(_send(PadAction.tabPrev)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 3,
-                child: _GuideButton(
-                  enabled: reachable,
-                  compact: true,
-                  onPressed: () => unawaited(_send(PadAction.guide)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _ShoulderButton(
-                  label: 'RB',
-                  semanticsLabel: 'Next tab',
-                  enabled: reachable,
-                  compact: true,
-                  onPressed: () => unawaited(_send(PadAction.tabNext)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _ShoulderButton(
-                  label: 'RT',
-                  semanticsLabel: 'Page down',
-                  enabled: reachable,
-                  compact: true,
-                  onPressed: () => unawaited(_send(PadAction.pageNext)),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: rowGap),
-          // Main two-thumb controller deck
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, deckConstraints) {
-                final panelPadding = compact ? 6.0 : 12.0;
-                final innerHeight = math.max(
-                  0.0,
-                  deckConstraints.maxHeight - panelPadding * 2,
-                );
-                final sidePanelWidth = math.max(
-                  0.0,
-                  (deckConstraints.maxWidth - 20) * 0.4 - panelPadding * 2,
-                );
-                final gap = compact ? 4.0 : 6.0;
-                final cellSize = math
-                    .min(
-                      (innerHeight - gap * 2) / 3,
-                      (sidePanelWidth - gap * 2) / 3,
-                    )
-                    .clamp(34.0, 62.0);
-                final showFaceCaption = cellSize >= 52;
+                child: LayoutBuilder(
+                  builder: (context, deckConstraints) {
+                    final isTabletDeck =
+                        !compact &&
+                        deckConstraints.maxHeight >= 340 &&
+                        deckConstraints.maxWidth >= 680;
+                    final panelPadding = compact
+                        ? 6.0
+                        : isTabletDeck
+                        ? 16.0
+                        : 12.0;
+                    final innerHeight = math.max(
+                      0.0,
+                      deckConstraints.maxHeight - panelPadding * 2,
+                    );
+                    final sidePanelWidth = math.max(
+                      0.0,
+                      (deckConstraints.maxWidth - 20) * 0.4 - panelPadding * 2,
+                    );
+                    final gap = compact
+                        ? 4.0
+                        : isTabletDeck
+                        ? 8.0
+                        : 6.0;
+                    final maxCellSize = isTabletDeck ? 74.0 : 62.0;
+                    final cellSize = math
+                        .min(
+                          (innerHeight - gap * 2) / 3,
+                          (sidePanelWidth - gap * 2) / 3,
+                        )
+                        .clamp(34.0, maxCellSize);
+                    final showFaceCaption = cellSize >= 52;
 
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Left thumb: hold-to-repeat D-pad
-                    Expanded(
-                      flex: 4,
-                      child: HudPanel(
-                        showCorners: true,
-                        padding: EdgeInsets.all(panelPadding),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _DpadButton(
-                                  icon: Icons.keyboard_arrow_up_rounded,
-                                  semanticsLabel: 'Navigate up',
-                                  enabled: reachable,
-                                  width: cellSize,
-                                  height: cellSize,
-                                  iconSize: cellSize * 0.54,
-                                  onTrigger: () =>
-                                      unawaited(_send(PadAction.navUp)),
-                                ),
-                                SizedBox(height: gap),
-                                Row(
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Left thumb: hold-to-repeat D-pad
+                        Expanded(
+                          flex: 4,
+                          child: HudPanel(
+                            showCorners: true,
+                            padding: EdgeInsets.all(panelPadding),
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _DpadButton(
-                                      icon: Icons.keyboard_arrow_left_rounded,
-                                      semanticsLabel: 'Navigate left',
+                                      icon: Icons.keyboard_arrow_up_rounded,
+                                      semanticsLabel: 'Navigate up',
                                       enabled: reachable,
                                       width: cellSize,
                                       height: cellSize,
                                       iconSize: cellSize * 0.54,
                                       onTrigger: () =>
-                                          unawaited(_send(PadAction.navLeft)),
+                                          unawaited(_send(PadAction.navUp)),
                                     ),
-                                    SizedBox(width: gap),
-                                    _DpadPivot(size: cellSize),
-                                    SizedBox(width: gap),
+                                    SizedBox(height: gap),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _DpadButton(
+                                          icon:
+                                              Icons.keyboard_arrow_left_rounded,
+                                          semanticsLabel: 'Navigate left',
+                                          enabled: reachable,
+                                          width: cellSize,
+                                          height: cellSize,
+                                          iconSize: cellSize * 0.54,
+                                          onTrigger: () => unawaited(
+                                            _send(PadAction.navLeft),
+                                          ),
+                                        ),
+                                        SizedBox(width: gap),
+                                        _DpadPivot(size: cellSize),
+                                        SizedBox(width: gap),
+                                        _DpadButton(
+                                          icon: Icons
+                                              .keyboard_arrow_right_rounded,
+                                          semanticsLabel: 'Navigate right',
+                                          enabled: reachable,
+                                          width: cellSize,
+                                          height: cellSize,
+                                          iconSize: cellSize * 0.54,
+                                          onTrigger: () => unawaited(
+                                            _send(PadAction.navRight),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: gap),
                                     _DpadButton(
-                                      icon: Icons.keyboard_arrow_right_rounded,
-                                      semanticsLabel: 'Navigate right',
+                                      icon: Icons.keyboard_arrow_down_rounded,
+                                      semanticsLabel: 'Navigate down',
                                       enabled: reachable,
                                       width: cellSize,
                                       height: cellSize,
                                       iconSize: cellSize * 0.54,
                                       onTrigger: () =>
-                                          unawaited(_send(PadAction.navRight)),
+                                          unawaited(_send(PadAction.navDown)),
                                     ),
                                   ],
                                 ),
-                                SizedBox(height: gap),
-                                _DpadButton(
-                                  icon: Icons.keyboard_arrow_down_rounded,
-                                  semanticsLabel: 'Navigate down',
-                                  enabled: reachable,
-                                  width: cellSize,
-                                  height: cellSize,
-                                  iconSize: cellSize * 0.54,
-                                  onTrigger: () =>
-                                      unawaited(_send(PadAction.navDown)),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    // Center column: View, Menu, and Keyboard
-                    Expanded(
-                      flex: 2,
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: SizedBox(
-                            width: math.max(
-                              112,
-                              (deckConstraints.maxWidth - 20) * 0.2,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _SystemActionButton(
-                                  icon: Icons.filter_none_rounded,
-                                  label: 'View',
-                                  semanticsLabel: 'View',
-                                  enabled: reachable,
-                                  compact: true,
-                                  onPressed: () =>
-                                      unawaited(_send(PadAction.view)),
+                        const SizedBox(width: 10),
+                        // Center column: View, Menu, and Keyboard
+                        Expanded(
+                          flex: 2,
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                width: math.max(
+                                  112,
+                                  (deckConstraints.maxWidth - 20) * 0.2,
                                 ),
-                                SizedBox(height: compact ? 6 : 8),
-                                _SystemActionButton(
-                                  icon: Icons.menu_rounded,
-                                  label: 'Menu',
-                                  semanticsLabel: 'Menu',
-                                  enabled: reachable,
-                                  compact: true,
-                                  onPressed: () =>
-                                      unawaited(_send(PadAction.menu)),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _SystemActionButton(
+                                      icon: Icons.filter_none_rounded,
+                                      label: 'View',
+                                      semanticsLabel: 'View',
+                                      enabled: reachable,
+                                      compact: true,
+                                      onPressed: () =>
+                                          unawaited(_send(PadAction.view)),
+                                    ),
+                                    SizedBox(height: compact ? 6 : 8),
+                                    _SystemActionButton(
+                                      icon: Icons.menu_rounded,
+                                      label: 'Menu',
+                                      semanticsLabel: 'Menu',
+                                      enabled: reachable,
+                                      compact: true,
+                                      onPressed: () =>
+                                          unawaited(_send(PadAction.menu)),
+                                    ),
+                                    SizedBox(height: compact ? 6 : 8),
+                                    _SystemActionButton(
+                                      icon: Icons.keyboard_rounded,
+                                      label: 'Keyboard…',
+                                      semanticsLabel: 'Keyboard',
+                                      enabled: reachable,
+                                      compact: true,
+                                      onPressed: () =>
+                                          unawaited(_openKeyboardSheet()),
+                                    ),
+                                  ],
                                 ),
-                                SizedBox(height: compact ? 6 : 8),
-                                _SystemActionButton(
-                                  icon: Icons.keyboard_rounded,
-                                  label: 'Keyboard…',
-                                  semanticsLabel: 'Keyboard',
-                                  enabled: reachable,
-                                  compact: true,
-                                  onPressed: () =>
-                                      unawaited(_openKeyboardSheet()),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    // Right thumb: face button diamond (Y top, X left, B right, A bottom)
-                    Expanded(
-                      flex: 4,
-                      child: HudPanel(
-                        showCorners: true,
-                        padding: EdgeInsets.all(panelPadding),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _FaceCircleButton(
-                                  glyph: 'Y',
-                                  caption: showFaceCaption ? 'Search' : null,
-                                  semanticsLabel: 'Search',
-                                  size: cellSize,
-                                  enabled: reachable,
-                                  onPressed: () => unawaited(_sendSearch()),
-                                ),
-                                SizedBox(height: gap),
-                                Row(
+                        const SizedBox(width: 10),
+                        // Right thumb: face button diamond (Y top, X left, B right, A bottom)
+                        Expanded(
+                          flex: 4,
+                          child: HudPanel(
+                            showCorners: true,
+                            padding: EdgeInsets.all(panelPadding),
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _FaceCircleButton(
-                                      glyph: 'X',
+                                      glyph: 'Y',
                                       caption: showFaceCaption
-                                          ? 'Quick look'
+                                          ? 'Search'
                                           : null,
-                                      semanticsLabel: 'Quick look',
+                                      semanticsLabel: 'Search',
                                       size: cellSize,
                                       enabled: reachable,
-                                      onPressed: () =>
-                                          unawaited(_send(PadAction.quickLook)),
+                                      onPressed: () => unawaited(_sendSearch()),
                                     ),
-                                    SizedBox(width: cellSize * 0.72),
+                                    SizedBox(height: gap),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _FaceCircleButton(
+                                          glyph: 'X',
+                                          caption: showFaceCaption
+                                              ? 'Quick look'
+                                              : null,
+                                          semanticsLabel: 'Quick look',
+                                          size: cellSize,
+                                          enabled: reachable,
+                                          onPressed: () => unawaited(
+                                            _send(PadAction.quickLook),
+                                          ),
+                                        ),
+                                        SizedBox(width: cellSize * 0.72),
+                                        _FaceCircleButton(
+                                          glyph: 'B',
+                                          caption: showFaceCaption
+                                              ? 'Back'
+                                              : null,
+                                          semanticsLabel: 'Back',
+                                          size: cellSize,
+                                          enabled: reachable,
+                                          onPressed: () =>
+                                              unawaited(_send(PadAction.back)),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: gap),
                                     _FaceCircleButton(
-                                      glyph: 'B',
-                                      caption: showFaceCaption ? 'Back' : null,
-                                      semanticsLabel: 'Back',
+                                      glyph: 'A',
+                                      caption: showFaceCaption
+                                          ? 'Select'
+                                          : null,
+                                      semanticsLabel: 'Select',
                                       size: cellSize,
+                                      primary: true,
                                       enabled: reachable,
                                       onPressed: () =>
-                                          unawaited(_send(PadAction.back)),
+                                          unawaited(_send(PadAction.confirm)),
                                     ),
                                   ],
                                 ),
-                                SizedBox(height: gap),
-                                _FaceCircleButton(
-                                  glyph: 'A',
-                                  caption: showFaceCaption ? 'Select' : null,
-                                  semanticsLabel: 'Select',
-                                  size: cellSize,
-                                  primary: true,
-                                  enabled: reachable,
-                                  onPressed: () =>
-                                      unawaited(_send(PadAction.confirm)),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

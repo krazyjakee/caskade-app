@@ -8,14 +8,22 @@ import '../state/companion_controller.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/game_card.dart';
+import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/stop_game_dialog.dart';
 import 'game_detail_screen.dart';
 
-/// Library browser with instant search, filter chips, sort order, and one-press
-/// remote Play / Stop on the connected Caskade instance.
+/// Library browser with instant search, filter chips, sort order, one-press
+/// remote Play / Stop, and an inline Quick Look side panel on wide tablet
+/// viewports.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({required this.controller, super.key});
+
+  /// Key attached to the inline tablet Quick Look side panel when displayed.
+  static const Key quickLookPanelKey = ValueKey<String>(
+    'library-quick-look-panel',
+  );
 
   final CompanionController controller;
 
@@ -24,7 +32,13 @@ class LibraryScreen extends StatefulWidget {
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
+  static const _listPaneKey = ValueKey<String>('library-list-pane');
+
   late final TextEditingController _searchController;
+  late final ScrollController _listScrollController;
+  String? _selectedGameId;
+  GameSummary? _selectedGameSnapshot;
+  String? _selectedInstanceId;
 
   @override
   void initState() {
@@ -32,11 +46,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _searchController = TextEditingController(
       text: widget.controller.searchQuery,
     );
+    _listScrollController = ScrollController();
+    _selectedInstanceId = widget.controller.activeInstance?.id;
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -58,191 +75,290 @@ class _LibraryScreenState extends State<LibraryScreen> {
         !controller.isStoppingGame;
     final horizontalPad = palette.isCompact ? 12.0 : 16.0;
 
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: controller.setSearchQuery,
-                  style: TextStyle(color: palette.fg),
-                  decoration: InputDecoration(
-                    hintText: 'Search games, platforms, or genres',
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: palette.fgMuted,
-                    ),
-                    suffixIcon: controller.searchQuery.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchController.clear();
-                              controller.setSearchQuery('');
-                            },
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: palette.fgMuted,
-                            ),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              PopupMenuButton<LibrarySort>(
-                tooltip: 'Sort library',
-                initialValue: controller.sort,
-                onSelected: controller.setSort,
-                color: palette.surfaceOverlay,
-                itemBuilder: (context) => [
-                  for (final sort in LibrarySort.values)
-                    PopupMenuItem(
-                      value: sort,
-                      child: Row(
-                        children: [
-                          Icon(
-                            sort == controller.sort
-                                ? Icons.check_rounded
-                                : Icons.sort_rounded,
-                            size: 16,
-                            color: sort == controller.sort
-                                ? palette.accentAlt
-                                : palette.fgMuted,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(sort.label, style: TextStyle(color: palette.fg)),
-                        ],
+    final currentInstanceId = instance?.id;
+    GameSummary? selectedGame;
+    if (_selectedGameId != null) {
+      final liveGame = controller.gameById(_selectedGameId!);
+      if (liveGame != null) {
+        selectedGame = liveGame;
+        _selectedGameSnapshot = liveGame;
+        _selectedInstanceId = currentInstanceId;
+      } else if (_selectedInstanceId == currentInstanceId) {
+        selectedGame = _selectedGameSnapshot;
+      }
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewportWidth = MediaQuery.sizeOf(context).width;
+        final isSplit =
+            CaskadeBreakpoints.isWideSplitViewport(viewportWidth) &&
+            constraints.maxWidth >= 680;
+        final quickLookWidth = (constraints.maxWidth * 0.42).clamp(
+          340.0,
+          440.0,
+        );
+
+        final listPane = Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: controller.setSearchQuery,
+                      style: TextStyle(color: palette.fg),
+                      decoration: InputDecoration(
+                        hintText: 'Search games, platforms, or genres',
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: palette.fgMuted,
+                        ),
+                        suffixIcon: controller.searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  controller.setSearchQuery('');
+                                },
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: palette.fgMuted,
+                                ),
+                              )
+                            : null,
                       ),
                     ),
-                ],
-                child: Container(
-                  height: 48,
-                  width: 48,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceOverlay,
-                    borderRadius: BorderRadius.circular(palette.radiusInput),
-                    border: Border.all(color: palette.borderStrong),
                   ),
-                  child: Icon(Icons.sort_rounded, color: palette.fg),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-            itemCount: LibraryFilter.values.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final filter = LibraryFilter.values[index];
-              final selected = controller.filter == filter;
-              return ChoiceChip(
-                label: Text(filter.label),
-                selected: selected,
-                showCheckmark: false,
-                onSelected: (_) => controller.setFilter(filter),
-              );
-            },
-          ),
-        ),
-        if (controller.isSyncingLibrary || isOfflineCached)
-          Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 0),
-            child: _LibrarySyncStrip(
-              isSyncing: controller.isSyncingLibrary,
-              syncedCount: controller.syncedLibraryCount,
-              expectedTotal: controller.syncExpectedTotal,
-              cachedCount: controller.totalCachedGames,
-              visibleCount: totalGames,
-            ),
-          ),
-        if (pendingLaunch != null)
-          Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 2),
-            child: LaunchWaitBanner(pendingLaunch: pendingLaunch),
-          ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: totalGames == 0
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      controller.isSyncingLibrary
-                          ? 'Syncing library…'
-                          : 'No games match that filter.',
-                      style: TextStyle(color: palette.fgMuted, fontSize: 14),
+                  const SizedBox(width: 8),
+                  PopupMenuButton<LibrarySort>(
+                    tooltip: 'Sort library',
+                    initialValue: controller.sort,
+                    onSelected: controller.setSort,
+                    color: palette.surfaceOverlay,
+                    itemBuilder: (context) => [
+                      for (final sort in LibrarySort.values)
+                        PopupMenuItem(
+                          value: sort,
+                          child: Row(
+                            children: [
+                              Icon(
+                                sort == controller.sort
+                                    ? Icons.check_rounded
+                                    : Icons.sort_rounded,
+                                size: 16,
+                                color: sort == controller.sort
+                                    ? palette.accentAlt
+                                    : palette.fgMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                sort.label,
+                                style: TextStyle(color: palette.fg),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    child: Container(
+                      height: 48,
+                      width: 48,
+                      decoration: BoxDecoration(
+                        color: palette.surfaceOverlay,
+                        borderRadius: BorderRadius.circular(
+                          palette.radiusInput,
+                        ),
+                        border: Border.all(color: palette.borderStrong),
+                      ),
+                      child: Icon(Icons.sort_rounded, color: palette.fg),
                     ),
                   ),
-                )
-              : ListView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPad,
-                    4,
-                    horizontalPad,
-                    24,
-                  ),
-                  itemCount: totalGames,
-                  prototypeItem: Padding(
-                    padding: EdgeInsets.only(bottom: palette.listItemSpacing),
-                    child: const _GameListCardSkeleton(),
-                  ),
-                  itemBuilder: (context, index) {
-                    final game = controller.gameAtVisibleIndex(index);
-                    if (game == null) {
-                      controller.ensureVisiblePageLoaded(index);
-                      return Padding(
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                itemCount: LibraryFilter.values.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final filter = LibraryFilter.values[index];
+                  final selected = controller.filter == filter;
+                  return ChoiceChip(
+                    label: Text(filter.label),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) => controller.setFilter(filter),
+                  );
+                },
+              ),
+            ),
+            if (controller.isSyncingLibrary || isOfflineCached)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  8,
+                  horizontalPad,
+                  0,
+                ),
+                child: _LibrarySyncStrip(
+                  isSyncing: controller.isSyncingLibrary,
+                  syncedCount: controller.syncedLibraryCount,
+                  expectedTotal: controller.syncExpectedTotal,
+                  cachedCount: controller.totalCachedGames,
+                  visibleCount: totalGames,
+                ),
+              ),
+            if (pendingLaunch != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  10,
+                  horizontalPad,
+                  2,
+                ),
+                child: LaunchWaitBanner(pendingLaunch: pendingLaunch),
+              ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: totalGames == 0
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          controller.isSyncingLibrary
+                              ? 'Syncing library…'
+                              : 'No games match that filter.',
+                          style: TextStyle(
+                            color: palette.fgMuted,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      key: CaskadeScrollKeys.libraryList,
+                      controller: _listScrollController,
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPad,
+                        4,
+                        horizontalPad,
+                        24,
+                      ),
+                      itemCount: totalGames,
+                      prototypeItem: Padding(
                         padding: EdgeInsets.only(
                           bottom: palette.listItemSpacing,
                         ),
                         child: const _GameListCardSkeleton(),
-                      );
-                    }
-                    final isRunning = instance?.runningGameId == game.id;
-                    final isStarting = controller.isLaunchingGame(game.id);
-                    final isStopping = controller.isStoppingGameById(game.id);
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: palette.listItemSpacing),
-                      child: GameListCard(
-                        game: game,
-                        isRunning: isRunning,
-                        isStarting: isStarting,
-                        awaitingHostConfirmation:
-                            isStarting &&
-                            (pendingLaunch?.awaitingHostConfirmation ?? false),
-                        isStopping: isStopping,
-                        canLaunch: canLaunch,
-                        thumbnailCache: controller.thumbnailCache,
-                        onTap: () => _openDetails(context, game),
-                        onPlayOrStop: () {
-                          if (isRunning) {
-                            unawaited(
-                              _confirmStop(
-                                context,
-                                game.title,
-                                instance?.name ?? 'your computer',
-                              ),
-                            );
-                          } else {
-                            unawaited(controller.launchGame(game.id));
-                          }
-                        },
-                        onToggleFavourite: () =>
-                            controller.toggleFavourite(game.id),
                       ),
-                    );
+                      itemBuilder: (context, index) {
+                        final game = controller.gameAtVisibleIndex(index);
+                        if (game == null) {
+                          controller.ensureVisiblePageLoaded(index);
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              bottom: palette.listItemSpacing,
+                            ),
+                            child: const _GameListCardSkeleton(),
+                          );
+                        }
+                        final isRunning = instance?.runningGameId == game.id;
+                        final isStarting = controller.isLaunchingGame(game.id);
+                        final isStopping = controller.isStoppingGameById(
+                          game.id,
+                        );
+                        final isSelected =
+                            isSplit && selectedGame?.id == game.id;
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: palette.listItemSpacing,
+                          ),
+                          child: GameListCard(
+                            game: game,
+                            isRunning: isRunning,
+                            isSelected: isSelected,
+                            isStarting: isStarting,
+                            awaitingHostConfirmation:
+                                isStarting &&
+                                (pendingLaunch?.awaitingHostConfirmation ??
+                                    false),
+                            isStopping: isStopping,
+                            canLaunch: canLaunch,
+                            thumbnailCache: controller.thumbnailCache,
+                            onTap: () =>
+                                _handleGameTap(context, game, isSplit: isSplit),
+                            onPlayOrStop: () {
+                              if (isRunning) {
+                                unawaited(
+                                  _confirmStop(
+                                    context,
+                                    game.title,
+                                    instance?.name ?? 'your computer',
+                                  ),
+                                );
+                              } else {
+                                unawaited(controller.launchGame(game.id));
+                              }
+                            },
+                            onToggleFavourite: () =>
+                                controller.toggleFavourite(game.id),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(key: _listPaneKey, child: listPane),
+            if (isSplit) ...[
+              VerticalDivider(width: 1, thickness: 1, color: palette.border),
+              SizedBox(
+                key: LibraryScreen.quickLookPanelKey,
+                width: quickLookWidth,
+                child: _QuickLookSidePanel(
+                  controller: controller,
+                  selectedGame: selectedGame,
+                  onClearSelection: () {
+                    setState(() {
+                      _selectedGameId = null;
+                      _selectedGameSnapshot = null;
+                    });
                   },
+                  onOpenFullPage: selectedGame == null
+                      ? null
+                      : () => unawaited(_openDetails(context, selectedGame!)),
                 ),
-        ),
-      ],
+              ),
+            ],
+          ],
+        );
+      },
     );
+  }
+
+  void _handleGameTap(
+    BuildContext context,
+    GameSummary game, {
+    required bool isSplit,
+  }) {
+    setState(() {
+      _selectedGameId = game.id;
+      _selectedGameSnapshot = game;
+      _selectedInstanceId = widget.controller.activeInstance?.id;
+    });
+    if (!isSplit) {
+      unawaited(_openDetails(context, game));
+    }
   }
 
   Future<void> _confirmStop(
@@ -268,6 +384,140 @@ class _LibraryScreenState extends State<LibraryScreen> {
           gameId: initialGame.id,
           initialGame: initialGame,
         ),
+      ),
+    );
+  }
+}
+
+/// Inline Quick Look side panel shown alongside the Library list on wide
+/// tablet and iPad viewports.
+class _QuickLookSidePanel extends StatelessWidget {
+  const _QuickLookSidePanel({
+    required this.controller,
+    required this.selectedGame,
+    required this.onClearSelection,
+    this.onOpenFullPage,
+  });
+
+  final CompanionController controller;
+  final GameSummary? selectedGame;
+  final VoidCallback onClearSelection;
+  final VoidCallback? onOpenFullPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final panelPad = palette.isCompact ? 12.0 : 16.0;
+    final game = selectedGame;
+
+    return ColoredBox(
+      color: palette.surfaceRaisedSolid.withValues(
+        alpha: palette.isDark ? 0.55 : 0.7,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(panelPad, 6, 8, 6),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.view_sidebar_outlined,
+                  size: 16,
+                  color: palette.isDark ? palette.accentAlt : palette.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'QUICK LOOK',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CaskadeTheme.hudLabelStyle.copyWith(
+                      color: palette.fgMuted,
+                    ),
+                  ),
+                ),
+                if (game != null && onOpenFullPage != null)
+                  IconButton(
+                    tooltip: 'Open full page',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onOpenFullPage,
+                    icon: Icon(
+                      Icons.open_in_full_rounded,
+                      size: 18,
+                      color: palette.fgMuted,
+                    ),
+                  ),
+                if (game != null)
+                  IconButton(
+                    tooltip: 'Close quick look',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onClearSelection,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: palette.fgMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: palette.border),
+          Expanded(
+            child: game == null
+                ? Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(panelPad),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: HudPanel(
+                          showCorners: true,
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.sports_esports_outlined,
+                                size: 34,
+                                color: palette.isDark
+                                    ? palette.accentAlt
+                                    : palette.accent,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Quick look',
+                                style: TextStyle(
+                                  fontFamily: CaskadeTokens.fontDisplay,
+                                  color: palette.fg,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Select a game to inspect details, releases, and playtime.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: palette.fgMuted,
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : GameDetailView(
+                    key: ValueKey<String>('quick-look-${game.id}'),
+                    controller: controller,
+                    gameId: game.id,
+                    initialGame: game,
+                    padding: EdgeInsets.fromLTRB(panelPad, 12, panelPad, 24),
+                  ),
+          ),
+        ],
       ),
     );
   }

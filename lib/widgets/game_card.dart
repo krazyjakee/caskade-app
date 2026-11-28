@@ -16,6 +16,7 @@ class GameListCard extends StatelessWidget {
     required this.onTap,
     required this.onPlayOrStop,
     required this.onToggleFavourite,
+    this.isSelected = false,
     this.isStarting = false,
     this.awaitingHostConfirmation = false,
     this.isStopping = false,
@@ -29,6 +30,7 @@ class GameListCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onPlayOrStop;
   final VoidCallback onToggleFavourite;
+  final bool isSelected;
   final bool isStarting;
   final bool awaitingHostConfirmation;
   final bool isStopping;
@@ -37,6 +39,7 @@ class GameListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
+    final selectedAccent = palette.isDark ? palette.accentAlt : palette.accent;
     final borderColor = isStarting
         ? (awaitingHostConfirmation ? palette.warning : palette.accentAlt)
               .withValues(alpha: 0.7)
@@ -44,13 +47,21 @@ class GameListCard extends StatelessWidget {
         ? palette.danger.withValues(alpha: 0.7)
         : isRunning
         ? palette.accentAlt.withValues(alpha: 0.7)
+        : isSelected
+        ? selectedAccent.withValues(alpha: 0.85)
         : palette.borderStrong;
+    final cardBackground = isSelected
+        ? Color.alphaBlend(
+            palette.accent.withValues(alpha: palette.isDark ? 0.14 : 0.1),
+            palette.surfaceRaised,
+          )
+        : palette.surfaceRaised;
 
     return Material(
-      color: palette.surfaceRaised,
+      color: cardBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(palette.radiusPanel),
-        side: BorderSide(color: borderColor),
+        side: BorderSide(color: borderColor, width: isSelected ? 1.5 : 1.0),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

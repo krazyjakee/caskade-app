@@ -8,6 +8,7 @@ import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/pairing_sheet.dart';
 import '../widgets/qr_scanner_sheet.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import 'about_screen.dart';
 
@@ -32,217 +33,261 @@ class DevicesScreen extends StatelessWidget {
     final paired = controller.pairedInstances;
     final nearby = controller.nearbyInstances;
 
-    return ListView(
-      padding: palette.screenPadding,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Text(
-              'Paired devices',
-              style: TextStyle(
-                fontFamily: CaskadeTokens.fontDisplay,
-                color: palette.fg,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+    final pairedChildren = <Widget>[
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Text(
+            'Paired devices',
+            style: TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
+              color: palette.fg,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _openQrScanner(context),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
-                  label: const Text('Scan QR code…'),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _openQrScanner(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _openPairingLinkDialog(context),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
+                label: const Text('Scan QR code…'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _openPairingLinkDialog(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                icon: const Icon(Icons.link_rounded, size: 17),
+                label: const Text('Pair with link…'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      SizedBox(height: palette.listItemSpacing),
+      if (paired.isEmpty)
+        HudPanel(
+          child: Text(
+            'No paired devices yet. Pair with a nearby Caskade computer below, scan a QR code, or paste a pairing link.',
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
+          ),
+        )
+      else
+        for (final device in paired) ...[
+          _PairedDeviceCard(
+            device: device,
+            isActive: device.id == activeId,
+            isWaking: controller.isWaking(device.id),
+            wakingElapsed: controller.isWaking(device.id)
+                ? controller.wakingElapsed
+                : null,
+            onSelect: () => controller.selectInstance(device.id),
+            onSync: () => controller.syncNow(device.id),
+            onWake:
+                !controller.isWaking(device.id) &&
+                    device.canWake &&
+                    device.link == LinkQuality.offline
+                ? () => controller.wakeInstance(device.id)
+                : null,
+            onCancelWake: controller.isWaking(device.id)
+                ? () => controller.cancelWake(device.id)
+                : null,
+            onForget: () => _confirmForget(context, device),
+          ),
+          SizedBox(height: palette.listItemSpacing),
+        ],
+    ];
+
+    final nearbyAndAboutChildren = <Widget>[
+      Text(
+        'Nearby on your network',
+        style: TextStyle(
+          fontFamily: CaskadeTokens.fontDisplay,
+          color: palette.fg,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Found automatically over local mDNS. Both devices show a 6-digit code to confirm.',
+        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+      ),
+      SizedBox(height: palette.listItemSpacing),
+      if (nearby.isEmpty)
+        HudPanel(
+          child: Text(
+            'Looking for nearby Caskade instances…',
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
+          ),
+        )
+      else
+        for (final device in nearby) ...[
+          HudPanel(
+            padding: EdgeInsets.symmetric(
+              horizontal: palette.isCompact ? 12 : 14,
+              vertical: palette.isCompact ? 10 : 12,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _iconForKind(device.kind),
+                  color: palette.accentAlt,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        device.name,
+                        style: TextStyle(
+                          color: palette.fg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${device.kind.label} · ${device.os.label}',
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                      ),
+                    ],
                   ),
-                  icon: const Icon(Icons.link_rounded, size: 17),
-                  label: const Text('Pair with link…'),
+                ),
+                FilledButton(
+                  onPressed: () => _startNearbyPairing(context, device),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  child: const Text('Pair…'),
                 ),
               ],
             ),
-          ],
+          ),
+          SizedBox(height: palette.listItemSpacing),
+        ],
+      SizedBox(height: palette.sectionSpacing),
+      Text(
+        'About & legal',
+        style: TextStyle(
+          fontFamily: CaskadeTokens.fontDisplay,
+          color: palette.fg,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
         ),
-        SizedBox(height: palette.listItemSpacing),
-        if (paired.isEmpty)
-          HudPanel(
-            child: Text(
-              'No paired devices yet. Pair with a nearby Caskade computer below, scan a QR code, or paste a pairing link.',
-              style: TextStyle(color: palette.fgMuted, fontSize: 13),
+      ),
+      SizedBox(height: palette.listItemSpacing),
+      HudPanel(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          onTap: () => _openAboutScreen(context),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: palette.isCompact ? 12 : 14,
+              vertical: palette.isCompact ? 11 : 14,
             ),
-          )
-        else
-          for (final device in paired) ...[
-            _PairedDeviceCard(
-              device: device,
-              isActive: device.id == activeId,
-              isWaking: controller.isWaking(device.id),
-              wakingElapsed: controller.isWaking(device.id)
-                  ? controller.wakingElapsed
-                  : null,
-              onSelect: () => controller.selectInstance(device.id),
-              onSync: () => controller.syncNow(device.id),
-              onWake:
-                  !controller.isWaking(device.id) &&
-                      device.canWake &&
-                      device.link == LinkQuality.offline
-                  ? () => controller.wakeInstance(device.id)
-                  : null,
-              onCancelWake: controller.isWaking(device.id)
-                  ? () => controller.cancelWake(device.id)
-                  : null,
-              onForget: () => _confirmForget(context, device),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: palette.accentAlt,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'About Caskade Companion',
+                        style: TextStyle(
+                          color: palette.fg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Version, privacy policy, and open-source licences',
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: palette.fgMuted,
+                  size: 20,
+                ),
+              ],
             ),
-            SizedBox(height: palette.listItemSpacing),
-          ],
-        SizedBox(height: palette.sectionSpacing),
-        Text(
-          'Nearby on your network',
-          style: TextStyle(
-            fontFamily: CaskadeTokens.fontDisplay,
-            color: palette.fg,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Found automatically over local mDNS. Both devices show a 6-digit code to confirm.',
-          style: TextStyle(color: palette.fgMuted, fontSize: 12),
-        ),
-        SizedBox(height: palette.listItemSpacing),
-        if (nearby.isEmpty)
-          HudPanel(
-            child: Text(
-              'Looking for nearby Caskade instances…',
-              style: TextStyle(color: palette.fgMuted, fontSize: 13),
-            ),
-          )
-        else
-          for (final device in nearby) ...[
-            HudPanel(
-              padding: EdgeInsets.symmetric(
-                horizontal: palette.isCompact ? 12 : 14,
-                vertical: palette.isCompact ? 10 : 12,
-              ),
-              child: Row(
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final basePad = palette.screenPadding;
+        final horizontalPad = CaskadeBreakpoints.centeredHorizontalPadding(
+          availableWidth: constraints.maxWidth,
+          maxWidth: CaskadeBreakpoints.maxDevicesContentWidth,
+          minPadding: basePad.left,
+        );
+        final useTwoColumns =
+            constraints.maxWidth >= CaskadeBreakpoints.devicesTwoColumn;
+
+        return ListView(
+          key: CaskadeScrollKeys.devicesList,
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            basePad.top,
+            horizontalPad,
+            basePad.bottom,
+          ),
+          children: [
+            if (useTwoColumns)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    _iconForKind(device.kind),
-                    color: palette.accentAlt,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
+                    flex: 6,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          device.name,
-                          style: TextStyle(
-                            color: palette.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          '${device.kind.label} · ${device.os.label}',
-                          style: TextStyle(
-                            color: palette.fgMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: pairedChildren,
                     ),
                   ),
-                  FilledButton(
-                    onPressed: () => _startNearbyPairing(context, device),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: nearbyAndAboutChildren,
                     ),
-                    child: const Text('Pair…'),
                   ),
                 ],
-              ),
-            ),
-            SizedBox(height: palette.listItemSpacing),
+              )
+            else ...[
+              ...pairedChildren,
+              SizedBox(height: palette.sectionSpacing),
+              ...nearbyAndAboutChildren,
+            ],
           ],
-        SizedBox(height: palette.sectionSpacing),
-        Text(
-          'About & legal',
-          style: TextStyle(
-            fontFamily: CaskadeTokens.fontDisplay,
-            color: palette.fg,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        SizedBox(height: palette.listItemSpacing),
-        HudPanel(
-          padding: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () => _openAboutScreen(context),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: palette.isCompact ? 12 : 14,
-                vertical: palette.isCompact ? 11 : 14,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    color: palette.accentAlt,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'About Caskade Companion',
-                          style: TextStyle(
-                            color: palette.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Version, privacy policy, and open-source licences',
-                          style: TextStyle(
-                            color: palette.fgMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.fgMuted,
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 

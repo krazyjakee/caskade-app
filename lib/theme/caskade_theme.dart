@@ -227,6 +227,37 @@ abstract final class CaskadeTheme {
           );
         }),
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: palette.surfaceRaisedSolid,
+        indicatorColor: palette.accent.withValues(
+          alpha: palette.isDark ? 0.22 : 0.16,
+        ),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            palette.radiusControl.clamp(0.0, 20.0),
+          ),
+        ),
+        useIndicator: true,
+        minWidth: palette.isCompact ? 72 : 80,
+        minExtendedWidth: palette.isCompact ? 188 : 204,
+        selectedIconTheme: IconThemeData(
+          size: 22,
+          color: palette.isDark ? palette.accentAlt : palette.accent,
+        ),
+        unselectedIconTheme: IconThemeData(size: 22, color: palette.fgMuted),
+        selectedLabelTextStyle: TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: palette.fg,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: palette.fgMuted,
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: palette.accent,

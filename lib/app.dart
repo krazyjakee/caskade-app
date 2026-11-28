@@ -24,6 +24,7 @@ import 'transport/companion_transport.dart';
 import 'transport/demo_companion_transport.dart';
 import 'transport/ffi_companion_transport.dart';
 import 'widgets/pairing_sheet.dart';
+import 'widgets/responsive_layout.dart';
 
 /// Compile-time preview switch (`--dart-define=CASKADE_DEMO=true`) opting into
 /// offline demo household fixtures instead of the live Rust FFI transport.
@@ -276,6 +277,51 @@ class _CompanionShellState extends State<_CompanionShell>
 
   static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
   static const _devicesTabIndex = 3;
+  static const _shellContentKey = ValueKey<String>('companion-shell-content');
+  static const _railDestinations = <NavigationRailDestination>[
+    NavigationRailDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home_rounded),
+      label: Text('Home'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.grid_view_outlined),
+      selectedIcon: Icon(Icons.grid_view_rounded),
+      label: Text('Library'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.gamepad_outlined),
+      selectedIcon: Icon(Icons.gamepad_rounded),
+      label: Text('Remote'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.devices_outlined),
+      selectedIcon: Icon(Icons.devices_rounded),
+      label: Text('Devices'),
+    ),
+  ];
+  static const _barDestinations = <NavigationDestination>[
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home_rounded),
+      label: 'Home',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.grid_view_outlined),
+      selectedIcon: Icon(Icons.grid_view_rounded),
+      label: 'Library',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.gamepad_outlined),
+      selectedIcon: Icon(Icons.gamepad_rounded),
+      label: 'Remote',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.devices_outlined),
+      selectedIcon: Icon(Icons.devices_rounded),
+      label: 'Devices',
+    ),
+  ];
 
   void _setTabIndex(int index) {
     if (_tabIndex == index) return;
@@ -396,203 +442,228 @@ class _CompanionShellState extends State<_CompanionShell>
         final controller = widget.controller;
         final error = controller.errorMessage;
         final notice = controller.noticeMessage;
-        return NexusBackdrop(
-          child: Scaffold(
-            backgroundColor: Colors.transparent,
-            appBar: AppBar(
-              title: Text(_titles[_tabIndex]),
-              actions: [
-                if (controller.activeInstance != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: ActionChip(
-                      avatar: Icon(
-                        controller.activeInstance!.link.isReachable
-                            ? Icons.circle
-                            : Icons.circle_outlined,
-                        size: 10,
-                        color: controller.activeInstance!.link.isReachable
-                            ? palette.statusInstalled
-                            : palette.statusMissing,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final isTablet = CaskadeBreakpoints.isTabletViewport(
+              constraints.maxWidth,
+            );
+            final isExtendedRail = CaskadeBreakpoints.isExpandedRailViewport(
+              constraints.maxWidth,
+            );
+
+            return NexusBackdrop(
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                appBar: AppBar(
+                  title: Text(_titles[_tabIndex]),
+                  actions: [
+                    if (controller.activeInstance != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: ActionChip(
+                          avatar: Icon(
+                            controller.activeInstance!.link.isReachable
+                                ? Icons.circle
+                                : Icons.circle_outlined,
+                            size: 10,
+                            color: controller.activeInstance!.link.isReachable
+                                ? palette.statusInstalled
+                                : palette.statusMissing,
+                          ),
+                          label: Text(controller.activeInstance!.name),
+                          onPressed: () => _setTabIndex(_devicesTabIndex),
+                        ),
                       ),
-                      label: Text(controller.activeInstance!.name),
-                      onPressed: () => _setTabIndex(_devicesTabIndex),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: IconButton(
-                    tooltip: 'Appearance…',
-                    onPressed: () => unawaited(
-                      showAppearanceSheet(
-                        context,
-                        controller: widget.appearanceController,
-                        demoModeListenable: widget.demoModeListenable,
-                        onDemoModeChanged: widget.onDemoModeChanged,
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: IconButton(
+                        tooltip: 'Appearance…',
+                        onPressed: () => unawaited(
+                          showAppearanceSheet(
+                            context,
+                            controller: widget.appearanceController,
+                            demoModeListenable: widget.demoModeListenable,
+                            onDemoModeChanged: widget.onDemoModeChanged,
+                          ),
+                        ),
+                        icon: const Icon(Icons.palette_outlined),
                       ),
                     ),
-                    icon: const Icon(Icons.palette_outlined),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            body: Column(
-              children: [
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Material(
-                      color: palette.danger.withValues(
-                        alpha: palette.isDark ? 0.16 : 0.12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          palette.radiusInput,
-                        ),
-                        side: BorderSide(
-                          color: palette.danger.withValues(alpha: 0.5),
+                body: Row(
+                  children: [
+                    if (isTablet) ...[
+                      SafeArea(
+                        top: false,
+                        right: false,
+                        child: NavigationRail(
+                          selectedIndex: _tabIndex,
+                          onDestinationSelected: _setTabIndex,
+                          extended: isExtendedRail,
+                          labelType: isExtendedRail
+                              ? NavigationRailLabelType.none
+                              : NavigationRailLabelType.all,
+                          destinations: _railDestinations,
                         ),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.error_outline_rounded,
-                              size: 18,
-                              color: palette.danger,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                error,
-                                style: TextStyle(
-                                  color: palette.fg,
-                                  fontSize: 12,
+                      VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        color: palette.border,
+                      ),
+                    ],
+                    Expanded(
+                      key: _shellContentKey,
+                      child: Column(
+                        children: [
+                          if (error != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: Material(
+                                color: palette.danger.withValues(
+                                  alpha: palette.isDark ? 0.16 : 0.12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    palette.radiusInput,
+                                  ),
+                                  side: BorderSide(
+                                    color: palette.danger.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 18,
+                                        color: palette.danger,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          error,
+                                          style: TextStyle(
+                                            color: palette.fg,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Dismiss notice',
+                                        onPressed: controller.clearError,
+                                        visualDensity: VisualDensity.compact,
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 16,
+                                          color: palette.fgMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Dismiss notice',
-                              onPressed: controller.clearError,
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: palette.fgMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (notice != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Material(
-                      color: palette.accent.withValues(
-                        alpha: palette.isDark ? 0.16 : 0.12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          palette.radiusInput,
-                        ),
-                        side: BorderSide(
-                          color: palette.accent.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              size: 18,
-                              color: palette.accent,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                notice,
-                                style: TextStyle(
-                                  color: palette.fg,
-                                  fontSize: 12,
+                          if (notice != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: Material(
+                                color: palette.accent.withValues(
+                                  alpha: palette.isDark ? 0.16 : 0.12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    palette.radiusInput,
+                                  ),
+                                  side: BorderSide(
+                                    color: palette.accent.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.info_outline_rounded,
+                                        size: 18,
+                                        color: palette.accent,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          notice,
+                                          style: TextStyle(
+                                            color: palette.fg,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Dismiss notice',
+                                        onPressed: controller.clearNotice,
+                                        visualDensity: VisualDensity.compact,
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 16,
+                                          color: palette.fgMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Dismiss notice',
-                              onPressed: controller.clearNotice,
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: palette.fgMuted,
-                              ),
-                            ),
-                          ],
-                        ),
+                          Expanded(
+                            child: controller.isLoading
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : IndexedStack(
+                                    index: _tabIndex,
+                                    children: [
+                                      NowPlayingScreen(
+                                        controller: controller,
+                                        onOpenRemote: () => _setTabIndex(2),
+                                        onOpenDevices: () =>
+                                            _setTabIndex(_devicesTabIndex),
+                                      ),
+                                      LibraryScreen(controller: controller),
+                                      RemoteScreen(controller: controller),
+                                      DevicesScreen(
+                                        controller: controller,
+                                        qrScannerBridge: widget.qrScannerBridge,
+                                        linkInspector: widget.linkInspector,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                Expanded(
-                  child: controller.isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : IndexedStack(
-                          index: _tabIndex,
-                          children: [
-                            NowPlayingScreen(
-                              controller: controller,
-                              onOpenRemote: () => _setTabIndex(2),
-                              onOpenDevices: () =>
-                                  _setTabIndex(_devicesTabIndex),
-                            ),
-                            LibraryScreen(controller: controller),
-                            RemoteScreen(controller: controller),
-                            DevicesScreen(
-                              controller: controller,
-                              qrScannerBridge: widget.qrScannerBridge,
-                              linkInspector: widget.linkInspector,
-                            ),
-                          ],
-                        ),
+                  ],
                 ),
-              ],
-            ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _tabIndex,
-              onDestinationSelected: _setTabIndex,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(Icons.grid_view_rounded),
-                  label: 'Library',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.gamepad_outlined),
-                  selectedIcon: Icon(Icons.gamepad_rounded),
-                  label: 'Remote',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.devices_outlined),
-                  selectedIcon: Icon(Icons.devices_rounded),
-                  label: 'Devices',
-                ),
-              ],
-            ),
-          ),
+                bottomNavigationBar: isTablet
+                    ? null
+                    : NavigationBar(
+                        selectedIndex: _tabIndex,
+                        onDestinationSelected: _setTabIndex,
+                        destinations: _barDestinations,
+                      ),
+              ),
+            );
+          },
         );
       },
     );

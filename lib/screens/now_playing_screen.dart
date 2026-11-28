@@ -9,6 +9,7 @@ import '../theme/caskade_tokens.dart';
 import '../widgets/game_cover.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stop_game_dialog.dart';
 
@@ -61,33 +62,11 @@ class NowPlayingScreen extends StatelessWidget {
         .toList();
 
     final isWakingInstance = controller.isWaking(instance.id);
+    final shelfCardHeight = palette.isCompact ? 128.0 : 138.0;
 
-    return ListView(
-      padding: palette.screenPadding,
-      children: [
-        _InstanceBanner(
-          instance: instance,
-          isDemoMode: controller.isDemoMode,
-          isWaking: isWakingInstance,
-          wakingElapsed: isWakingInstance ? controller.wakingElapsed : null,
-          onOpenDevices: onOpenDevices,
-          onWake:
-              !isWakingInstance &&
-                  instance.canWake &&
-                  instance.link == LinkQuality.offline
-              ? () => controller.wakeInstance(instance.id)
-              : null,
-          onCancelWake: isWakingInstance
-              ? () => controller.cancelWake(instance.id)
-              : null,
-        ),
-        if (pendingLaunch != null) ...[
-          SizedBox(height: palette.listItemSpacing),
-          LaunchWaitBanner(pendingLaunch: pendingLaunch),
-        ],
-        SizedBox(height: palette.sectionSpacing),
-        if (heroGame != null)
-          _HeroCard(
+    final heroCard = heroGame == null
+        ? null
+        : _HeroCard(
             instance: instance,
             game: heroGame,
             thumbnailCache: controller.thumbnailCache,
@@ -100,135 +79,208 @@ class NowPlayingScreen extends StatelessWidget {
             onPlay: () => controller.launchGame(heroGame.id),
             onStop: () => _confirmStop(context, heroGame.title, instance.name),
             onOpenRemote: onOpenRemote,
+          );
+
+    final controlsPanel = HudPanel(
+      padding: EdgeInsets.symmetric(
+        horizontal: palette.isCompact ? 12 : 14,
+        vertical: palette.isCompact ? 8 : 10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Instance controls',
+            style: TextStyle(
+              fontFamily: CaskadeTokens.fontDisplay,
+              color: palette.fgMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
           ),
-        SizedBox(height: palette.sectionSpacing),
-        HudPanel(
-          padding: EdgeInsets.symmetric(
-            horizontal: palette.isCompact ? 12 : 14,
-            vertical: palette.isCompact ? 8 : 10,
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Console mode',
+              style: TextStyle(
+                color: palette.fg,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            subtitle: Text(
+              instance.consoleMode
+                  ? 'Fullscreen pad layout active on ${instance.name}'
+                  : 'Desktop window layout active on ${instance.name}',
+              style: TextStyle(color: palette.fgMuted, fontSize: 12),
+            ),
+            value: instance.consoleMode,
+            onChanged: instance.link.isReachable
+                ? (enabled) => controller.setConsoleMode(enabled)
+                : null,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const Divider(height: 16),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Active session controls',
+              style: TextStyle(
+                color: palette.fg,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            subtitle: Text(
+              controller.activeSessionControlsEnabled &&
+                      controller.activeSessionPermissionDenied
+                  ? 'Notifications are turned off in system settings'
+                  : 'Show ongoing notification or Live Activity while a game is running',
+              style: TextStyle(
+                color:
+                    controller.activeSessionControlsEnabled &&
+                        controller.activeSessionPermissionDenied
+                    ? palette.warning
+                    : palette.fgMuted,
+                fontSize: 12,
+              ),
+            ),
+            value: controller.activeSessionControlsEnabled,
+            onChanged: (enabled) =>
+                controller.setActiveSessionControlsEnabled(enabled),
+          ),
+          const Divider(height: 16),
+          Row(
             children: [
-              Text(
-                'Instance controls',
-                style: TextStyle(
-                  fontFamily: CaskadeTokens.fontDisplay,
-                  color: palette.fgMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: instance.link.isReachable
+                      ? () => controller.syncNow(instance.id)
+                      : null,
+                  icon: const Icon(Icons.sync_rounded, size: 18),
+                  label: const Text('Sync now'),
                 ),
               ),
-              const SizedBox(height: 8),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  'Console mode',
-                  style: TextStyle(
-                    color: palette.fg,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: instance.link.isReachable ? onOpenRemote : null,
+                  icon: const Icon(Icons.gamepad_outlined, size: 18),
+                  label: const Text('Open remote'),
                 ),
-                subtitle: Text(
-                  instance.consoleMode
-                      ? 'Fullscreen pad layout active on ${instance.name}'
-                      : 'Desktop window layout active on ${instance.name}',
-                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
-                ),
-                value: instance.consoleMode,
-                onChanged: instance.link.isReachable
-                    ? (enabled) => controller.setConsoleMode(enabled)
-                    : null,
-              ),
-              const Divider(height: 16),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  'Active session controls',
-                  style: TextStyle(
-                    color: palette.fg,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                subtitle: Text(
-                  controller.activeSessionControlsEnabled &&
-                          controller.activeSessionPermissionDenied
-                      ? 'Notifications are turned off in system settings'
-                      : 'Show ongoing notification or Live Activity while a game is running',
-                  style: TextStyle(
-                    color:
-                        controller.activeSessionControlsEnabled &&
-                            controller.activeSessionPermissionDenied
-                        ? palette.warning
-                        : palette.fgMuted,
-                    fontSize: 12,
-                  ),
-                ),
-                value: controller.activeSessionControlsEnabled,
-                onChanged: (enabled) =>
-                    controller.setActiveSessionControlsEnabled(enabled),
-              ),
-              const Divider(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: instance.link.isReachable
-                          ? () => controller.syncNow(instance.id)
-                          : null,
-                      icon: const Icon(Icons.sync_rounded, size: 18),
-                      label: const Text('Sync now'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: instance.link.isReachable
-                          ? onOpenRemote
-                          : null,
-                      icon: const Icon(Icons.gamepad_outlined, size: 18),
-                      label: const Text('Open remote'),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        ),
-        if (shelfGames.isNotEmpty) ...[
-          SizedBox(height: palette.isCompact ? 16 : 22),
-          Text(
-            'Recently Played',
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fg,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: palette.listItemSpacing),
-          SizedBox(
-            height: palette.isCompact ? 128 : 138,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shelfGames.length,
-              separatorBuilder: (_, _) =>
-                  SizedBox(width: palette.listItemSpacing),
-              itemBuilder: (context, index) {
-                final game = shelfGames[index];
-                return _ShelfCard(
-                  game: game,
-                  canLaunch: canStartNew && game.status.canPlay,
-                  onPlay: () => controller.launchGame(game.id),
-                );
-              },
-            ),
-          ),
         ],
-      ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final basePad = palette.screenPadding;
+        final horizontalPad = CaskadeBreakpoints.centeredHorizontalPadding(
+          availableWidth: constraints.maxWidth,
+          maxWidth: CaskadeBreakpoints.maxContentWidth,
+          minPadding: basePad.left,
+        );
+        final innerWidth = (constraints.maxWidth - horizontalPad * 2).clamp(
+          0.0,
+          CaskadeBreakpoints.maxContentWidth,
+        );
+        final useTwoColumnHero =
+            heroCard != null && innerWidth >= CaskadeBreakpoints.homeTwoColumn;
+        final useGridShelf = innerWidth >= CaskadeBreakpoints.homeGridShelf;
+
+        return ListView(
+          key: CaskadeScrollKeys.homeList,
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            basePad.top,
+            horizontalPad,
+            basePad.bottom,
+          ),
+          children: [
+            _InstanceBanner(
+              instance: instance,
+              isDemoMode: controller.isDemoMode,
+              isWaking: isWakingInstance,
+              wakingElapsed: isWakingInstance ? controller.wakingElapsed : null,
+              onOpenDevices: onOpenDevices,
+              onWake:
+                  !isWakingInstance &&
+                      instance.canWake &&
+                      instance.link == LinkQuality.offline
+                  ? () => controller.wakeInstance(instance.id)
+                  : null,
+              onCancelWake: isWakingInstance
+                  ? () => controller.cancelWake(instance.id)
+                  : null,
+            ),
+            if (pendingLaunch != null) ...[
+              SizedBox(height: palette.listItemSpacing),
+              LaunchWaitBanner(pendingLaunch: pendingLaunch),
+            ],
+            SizedBox(height: palette.sectionSpacing),
+            if (useTwoColumnHero)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 6, child: heroCard),
+                  SizedBox(width: palette.sectionSpacing),
+                  Expanded(flex: 5, child: controlsPanel),
+                ],
+              )
+            else ...[
+              if (heroCard != null) ...[
+                heroCard,
+                SizedBox(height: palette.sectionSpacing),
+              ],
+              controlsPanel,
+            ],
+            if (shelfGames.isNotEmpty) ...[
+              SizedBox(height: palette.isCompact ? 16 : 22),
+              Text(
+                'Recently Played',
+                style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
+                  color: palette.fg,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(height: palette.listItemSpacing),
+              if (useGridShelf)
+                _ResponsiveShelfGrid(
+                  games: shelfGames,
+                  innerWidth: innerWidth,
+                  spacing: palette.listItemSpacing,
+                  cardHeight: shelfCardHeight,
+                  canLaunchGame: (game) => canStartNew && game.status.canPlay,
+                  onPlay: (game) => controller.launchGame(game.id),
+                )
+              else
+                SizedBox(
+                  height: shelfCardHeight,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: shelfGames.length,
+                    separatorBuilder: (_, _) =>
+                        SizedBox(width: palette.listItemSpacing),
+                    itemBuilder: (context, index) {
+                      final game = shelfGames[index];
+                      return _ShelfCard(
+                        game: game,
+                        canLaunch: canStartNew && game.status.canPlay,
+                        onPlay: () => controller.launchGame(game.id),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -584,22 +636,69 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
+class _ResponsiveShelfGrid extends StatelessWidget {
+  const _ResponsiveShelfGrid({
+    required this.games,
+    required this.innerWidth,
+    required this.spacing,
+    required this.cardHeight,
+    required this.canLaunchGame,
+    required this.onPlay,
+  });
+
+  final List<GameSummary> games;
+  final double innerWidth;
+  final double spacing;
+  final double cardHeight;
+  final bool Function(GameSummary game) canLaunchGame;
+  final void Function(GameSummary game) onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = innerWidth >= 840 ? 3 : 2;
+    final cardWidth = ((innerWidth - spacing * (columns - 1)) / columns).clamp(
+      180.0,
+      double.infinity,
+    );
+
+    return Wrap(
+      spacing: spacing,
+      runSpacing: spacing,
+      children: [
+        for (final game in games)
+          _ShelfCard(
+            game: game,
+            width: cardWidth,
+            height: cardHeight,
+            canLaunch: canLaunchGame(game),
+            onPlay: () => onPlay(game),
+          ),
+      ],
+    );
+  }
+}
+
 class _ShelfCard extends StatelessWidget {
   const _ShelfCard({
     required this.game,
     required this.canLaunch,
     required this.onPlay,
+    this.width = 186,
+    this.height,
   });
 
   final GameSummary game;
   final bool canLaunch;
   final VoidCallback onPlay;
+  final double width;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     return SizedBox(
-      width: 186,
+      width: width,
+      height: height,
       child: HudPanel(
         padding: EdgeInsets.all(palette.cardPadding),
         child: Column(
@@ -653,44 +752,47 @@ class _EmptyNoDevices extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: HudPanel(
-          showCorners: true,
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.devices_other_rounded,
-                size: 40,
-                color: palette.accentAlt,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Pair with your Caskade PC',
-                style: TextStyle(
-                  fontFamily: CaskadeTokens.fontDisplay,
-                  color: palette.fg,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: HudPanel(
+            showCorners: true,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.devices_other_rounded,
+                  size: 40,
+                  color: palette.accentAlt,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Connect directly over your home network to browse your library, launch games, and drive console mode from your phone.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: palette.fgMuted,
-                  fontSize: 13,
-                  height: 1.4,
+                const SizedBox(height: 12),
+                Text(
+                  'Pair with your Caskade PC',
+                  style: TextStyle(
+                    fontFamily: CaskadeTokens.fontDisplay,
+                    color: palette.fg,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: onOpenDevices,
-                icon: const Icon(Icons.link_rounded, size: 18),
-                label: const Text('Pair a device'),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Connect directly over your home network to browse your library, launch games, and drive console mode from your phone.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.fgMuted,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: onOpenDevices,
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: const Text('Pair a device'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

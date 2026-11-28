@@ -12,6 +12,7 @@ import '../theme/nexus_backdrop.dart';
 import '../widgets/game_cover.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/launch_wait_banner.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stop_game_dialog.dart';
 
@@ -36,6 +37,7 @@ class GameDetailScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final palette = CaskadePalette.of(context);
         final game = controller.gameById(gameId) ?? initialGame;
         return NexusBackdrop(
           child: Scaffold(
@@ -47,10 +49,27 @@ class GameDetailScreen extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            body: GameDetailView(
-              controller: controller,
-              gameId: gameId,
-              initialGame: initialGame,
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                final basePad = palette.screenPadding;
+                final horizontalPad =
+                    CaskadeBreakpoints.centeredHorizontalPadding(
+                      availableWidth: constraints.maxWidth,
+                      maxWidth: CaskadeBreakpoints.maxDetailPageWidth,
+                      minPadding: basePad.left,
+                    );
+                return GameDetailView(
+                  controller: controller,
+                  gameId: gameId,
+                  initialGame: initialGame,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    basePad.top,
+                    horizontalPad,
+                    basePad.bottom,
+                  ),
+                );
+              },
             ),
           ),
         );
