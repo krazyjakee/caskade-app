@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/device.dart';
+import '../platform/deep_link_handler.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 
@@ -163,6 +164,225 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: const Text('Pair'),
+        ),
+      ],
+    );
+  }
+}
+
+/// How the pairing link reached the confirmation dialog.
+enum PairingLinkSource { deepLink, qrCode }
+
+/// Displays [PairingLinkConfirmDialog] so incoming `caskade://pair` deep links
+/// and scanned QR codes always require one explicit confirmation tap before
+/// pairing.
+Future<bool> showPairingLinkConfirmDialog(
+  BuildContext context, {
+  required PairingLinkPreview preview,
+  required Future<String?> Function() onConfirm,
+  PairingLinkSource source = PairingLinkSource.deepLink,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PairingLinkConfirmDialog(
+      preview: preview,
+      onConfirm: onConfirm,
+      source: source,
+    ),
+  );
+  return result ?? false;
+}
+
+/// Explicit confirmation dialog shown before acting on an OS `caskade://pair`
+/// deep link or a scanned desktop pairing QR code.
+///
+/// Never receives, logs, or displays the raw pairing URI or ticket token.
+class PairingLinkConfirmDialog extends StatefulWidget {
+  const PairingLinkConfirmDialog({
+    required this.preview,
+    required this.onConfirm,
+    this.source = PairingLinkSource.deepLink,
+    super.key,
+  });
+
+  final PairingLinkPreview preview;
+  final Future<String?> Function() onConfirm;
+  final PairingLinkSource source;
+
+  @override
+  State<PairingLinkConfirmDialog> createState() =>
+      _PairingLinkConfirmDialogState();
+}
+
+class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
+  bool _submitting = false;
+  String? _error;
+
+  Future<void> _confirm() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    final failure = await widget.onConfirm();
+    if (!mounted) return;
+    if (failure == null) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _submitting = false;
+        _error = PairingLinkParser.redact(failure);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final preview = widget.preview;
+
+    if (!preview.isValid) {
+      final safeMessage = PairingLinkParser.redact(
+        preview.errorMessage ?? PairingLinkInspector.invalidLinkMessage,
+      );
+      return AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, color: palette.danger, size: 22),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Invalid pairing link')),
+          ],
+        ),
+        content: Text(
+          safeMessage,
+          style: TextStyle(color: palette.fgMuted, fontSize: 14),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    }
+
+    final target = preview.targetLabel;
+    final shortId = preview.shortEndpointId;
+    final introCopy = switch (widget.source) {
+      PairingLinkSource.deepLink =>
+        'You opened a Caskade pairing link for $target. Confirm to pair this device and allow library sync and remote control.',
+      PairingLinkSource.qrCode =>
+        'You scanned a Caskade pairing QR code for $target. Confirm to pair this device and allow library sync and remote control.',
+    };
+
+    return AlertDialog(
+      title: Text('Pair with $target?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            introCopy,
+            style: TextStyle(color: palette.fgMuted, fontSize: 13),
+          ),
+          if (shortId != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: palette.surfaceBase,
+                borderRadius: BorderRadius.circular(palette.radiusControl),
+                border: Border.all(color: palette.borderStrong),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.verified_user_outlined,
+                    size: 16,
+                    color: palette.accentAlt,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'PEER ID',
+                          style: CaskadeTheme.hudLabelStyle.copyWith(
+                            color: palette.fgSubtle,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          shortId,
+                          style: CaskadeTheme.monoStyle.copyWith(
+                            color: palette.fg,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(
+                  alpha: palette.isDark ? 0.16 : 0.12,
+                ),
+                borderRadius: BorderRadius.circular(palette.radiusInput),
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 16,
+                    color: palette.danger,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: palette.fg, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submitting ? null : _confirm,
+          child: _submitting
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: palette.accentFg,
+                  ),
+                )
+              : const Text('Pair'),
         ),
       ],
     );

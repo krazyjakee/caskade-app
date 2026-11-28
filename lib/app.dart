@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'data/library_cache.dart';
 import 'data/thumbnail_cache.dart';
 import 'platform/active_session_controls.dart';
+import 'platform/deep_link_handler.dart';
 import 'platform/multicast_lock.dart';
+import 'platform/qr_scanner_bridge.dart';
 import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
 import 'screens/library_screen.dart';
@@ -18,6 +20,7 @@ import 'theme/caskade_tokens.dart';
 import 'theme/nexus_backdrop.dart';
 import 'transport/companion_transport.dart';
 import 'transport/demo_companion_transport.dart';
+import 'widgets/pairing_sheet.dart';
 
 /// Root widget for the Caskade iOS and Android companion app.
 class CaskadeApp extends StatefulWidget {
@@ -25,6 +28,9 @@ class CaskadeApp extends StatefulWidget {
     this.transport,
     this.activeSessionBridge,
     this.multicastLockBridge,
+    this.deepLinkBridge,
+    this.qrScannerBridge,
+    this.linkInspector,
     this.appearanceController,
     this.thumbnailCache,
     this.libraryCache,
@@ -42,6 +48,16 @@ class CaskadeApp extends StatefulWidget {
   /// Injectable platform bridge for Android's Wi-Fi multicast lock while the
   /// Devices tab is open. Defaults to [createDefaultMulticastLockBridge].
   final MulticastLockBridge? multicastLockBridge;
+
+  /// Injectable platform bridge for incoming `caskade://pair` OS deep links.
+  final DeepLinkBridge? deepLinkBridge;
+
+  /// Injectable platform bridge for camera QR scanning.
+  final QrScannerBridge? qrScannerBridge;
+
+  /// Optional callback inspecting raw `caskade://pair` links into a redacted
+  /// [PairingLinkPreview] before prompting the user to confirm pairing.
+  final PairingLinkInspectorCallback? linkInspector;
 
   /// Optional external [AppearanceController] for custom theme presets,
   /// accent colour, density, and reduced-effects persistence or testing.
@@ -61,6 +77,10 @@ class _CaskadeAppState extends State<CaskadeApp> {
   late final CompanionController _controller;
   late AppearanceController _appearanceController;
   late bool _ownsAppearanceController;
+  late DeepLinkBridge _deepLinkBridge;
+  late bool _ownsDeepLinkBridge;
+  late QrScannerBridge _qrScannerBridge;
+  late bool _ownsQrScannerBridge;
 
   @override
   void initState() {
@@ -75,6 +95,10 @@ class _CaskadeAppState extends State<CaskadeApp> {
     _ownsAppearanceController = widget.appearanceController == null;
     _appearanceController =
         widget.appearanceController ?? AppearanceController();
+    _ownsDeepLinkBridge = widget.deepLinkBridge == null;
+    _deepLinkBridge = widget.deepLinkBridge ?? createDefaultDeepLinkBridge();
+    _ownsQrScannerBridge = widget.qrScannerBridge == null;
+    _qrScannerBridge = widget.qrScannerBridge ?? createDefaultQrScannerBridge();
     unawaited(_controller.initialize());
   }
 
@@ -89,6 +113,21 @@ class _CaskadeAppState extends State<CaskadeApp> {
       _appearanceController =
           widget.appearanceController ?? AppearanceController();
     }
+    if (oldWidget.deepLinkBridge != widget.deepLinkBridge) {
+      if (_ownsDeepLinkBridge) {
+        _deepLinkBridge.dispose();
+      }
+      _ownsDeepLinkBridge = widget.deepLinkBridge == null;
+      _deepLinkBridge = widget.deepLinkBridge ?? createDefaultDeepLinkBridge();
+    }
+    if (oldWidget.qrScannerBridge != widget.qrScannerBridge) {
+      if (_ownsQrScannerBridge) {
+        _qrScannerBridge.dispose();
+      }
+      _ownsQrScannerBridge = widget.qrScannerBridge == null;
+      _qrScannerBridge =
+          widget.qrScannerBridge ?? createDefaultQrScannerBridge();
+    }
   }
 
   @override
@@ -96,6 +135,12 @@ class _CaskadeAppState extends State<CaskadeApp> {
     _controller.dispose();
     if (_ownsAppearanceController) {
       _appearanceController.dispose();
+    }
+    if (_ownsDeepLinkBridge) {
+      _deepLinkBridge.dispose();
+    }
+    if (_ownsQrScannerBridge) {
+      _qrScannerBridge.dispose();
     }
     super.dispose();
   }
@@ -112,6 +157,9 @@ class _CaskadeAppState extends State<CaskadeApp> {
           home: _CompanionShell(
             controller: _controller,
             appearanceController: _appearanceController,
+            deepLinkBridge: _deepLinkBridge,
+            qrScannerBridge: _qrScannerBridge,
+            linkInspector: widget.linkInspector,
           ),
         );
       },
@@ -123,10 +171,16 @@ class _CompanionShell extends StatefulWidget {
   const _CompanionShell({
     required this.controller,
     required this.appearanceController,
+    required this.deepLinkBridge,
+    required this.qrScannerBridge,
+    this.linkInspector,
   });
 
   final CompanionController controller;
   final AppearanceController appearanceController;
+  final DeepLinkBridge deepLinkBridge;
+  final QrScannerBridge qrScannerBridge;
+  final PairingLinkInspectorCallback? linkInspector;
 
   @override
   State<_CompanionShell> createState() => _CompanionShellState();
@@ -135,6 +189,9 @@ class _CompanionShell extends StatefulWidget {
 class _CompanionShellState extends State<_CompanionShell> {
   int _tabIndex = 0;
   StreamSubscription<void>? _openRemoteSub;
+  StreamSubscription<String>? _deepLinkSub;
+  final List<String> _pendingDeepLinks = <String>[];
+  bool _handlingDeepLink = false;
 
   static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
   static const _devicesTabIndex = 3;
@@ -156,6 +213,12 @@ class _CompanionShellState extends State<_CompanionShell> {
         _setTabIndex(2);
       }
     });
+    _deepLinkSub = widget.deepLinkBridge.links.listen(_enqueueDeepLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_consumeInitialDeepLink());
+      }
+    });
   }
 
   @override
@@ -173,6 +236,11 @@ class _CompanionShellState extends State<_CompanionShell> {
         }
       });
     }
+    if (oldWidget.deepLinkBridge != widget.deepLinkBridge) {
+      unawaited(_deepLinkSub?.cancel());
+      _deepLinkSub = widget.deepLinkBridge.links.listen(_enqueueDeepLink);
+      unawaited(_consumeInitialDeepLink());
+    }
   }
 
   @override
@@ -180,7 +248,55 @@ class _CompanionShellState extends State<_CompanionShell> {
     unawaited(widget.controller.setDevicesTabActive(false));
     unawaited(_openRemoteSub?.cancel());
     _openRemoteSub = null;
+    unawaited(_deepLinkSub?.cancel());
+    _deepLinkSub = null;
+    _pendingDeepLinks.clear();
     super.dispose();
+  }
+
+  Future<void> _consumeInitialDeepLink() async {
+    final initial = await widget.deepLinkBridge.takeInitialLink();
+    if (!mounted || initial == null) return;
+    _enqueueDeepLink(initial);
+  }
+
+  void _enqueueDeepLink(String rawLink) {
+    final trimmed = rawLink.trim();
+    if (trimmed.isEmpty) return;
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed != null &&
+        parsed.scheme.toLowerCase() == 'caskade' &&
+        parsed.host.toLowerCase() == 'session') {
+      return;
+    }
+    if (!_pendingDeepLinks.contains(trimmed)) {
+      _pendingDeepLinks.add(trimmed);
+    }
+    unawaited(_drainDeepLinkQueue());
+  }
+
+  Future<void> _drainDeepLinkQueue() async {
+    if (_handlingDeepLink || !mounted) return;
+    _handlingDeepLink = true;
+    try {
+      while (_pendingDeepLinks.isNotEmpty && mounted) {
+        final rawLink = _pendingDeepLinks.removeAt(0);
+        final inspector = widget.linkInspector ?? PairingLinkInspector.inspect;
+        final preview = await inspector(rawLink);
+        if (!mounted) return;
+        final paired = await showPairingLinkConfirmDialog(
+          context,
+          preview: preview,
+          source: PairingLinkSource.deepLink,
+          onConfirm: () => widget.controller.acceptPairingLink(rawLink),
+        );
+        if (paired && mounted && _tabIndex != _devicesTabIndex) {
+          _setTabIndex(_devicesTabIndex);
+        }
+      }
+    } finally {
+      _handlingDeepLink = false;
+    }
   }
 
   @override
@@ -350,7 +466,11 @@ class _CompanionShellState extends State<_CompanionShell> {
                             ),
                             LibraryScreen(controller: controller),
                             RemoteScreen(controller: controller),
-                            DevicesScreen(controller: controller),
+                            DevicesScreen(
+                              controller: controller,
+                              qrScannerBridge: widget.qrScannerBridge,
+                              linkInspector: widget.linkInspector,
+                            ),
                           ],
                         ),
                 ),

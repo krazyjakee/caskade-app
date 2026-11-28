@@ -822,7 +822,7 @@ class CompanionController extends ChangeNotifier {
       await _syncActiveSession();
       return null;
     } catch (error) {
-      return _formatError(error);
+      return PairingLinkParser.redact(_formatError(error));
     }
   }
 

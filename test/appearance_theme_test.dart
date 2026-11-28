@@ -518,12 +518,15 @@ void main() {
         }
 
         // Open About screen under Engage light theme too.
+        final aboutTile = find.text('About Caskade Companion');
         await tester.scrollUntilVisible(
-          find.text('About Caskade Companion'),
+          aboutTile,
           200,
           scrollable: find.byType(Scrollable).last,
         );
-        await tester.tap(find.text('About Caskade Companion'));
+        await tester.ensureVisible(aboutTile);
+        await tester.pumpAndSettle();
+        await tester.tap(aboutTile);
         await tester.pumpAndSettle();
         expect(find.byType(AboutScreen), findsOneWidget);
         expect(tester.takeException(), isNull);

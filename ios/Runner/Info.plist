@@ -21,6 +21,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Caskade uses the camera only to scan a pairing QR code shown by your Caskade computer. Images are processed on-device and never stored or sent anywhere.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Caskade looks for your paired computers on the local network to sync your library and control your games.</string>
 	<key>NSSupportsLiveActivities</key>

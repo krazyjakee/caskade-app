@@ -315,9 +315,10 @@ class DemoCompanionTransport implements CompanionTransport {
       );
     }
     final id = 'demo-link-${_paired.length + 1}';
+    final hintedName = PairingLinkParser.extractDisplayNameHint(rawLink);
     final paired = PairedInstance(
       id: id,
-      name: 'Studio Laptop',
+      name: hintedName ?? 'Studio Laptop',
       kind: DeviceKind.laptop,
       os: DeviceOs.mac,
       link: LinkQuality.direct,

@@ -14,9 +14,13 @@ class MainActivity : FlutterActivity() {
     private lateinit var activeSessionNotifier: ActiveSessionNotifier
     private lateinit var secureKeystoreChannelHandler: SecureKeystoreChannel
     private lateinit var multicastLockChannelHandler: MulticastLockChannel
+    private lateinit var deepLinkChannelHandler: DeepLinkChannel
+    private lateinit var qrScannerChannelHandler: QrScannerChannel
     private var activeSessionChannel: MethodChannel? = null
     private var secureKeystoreChannel: MethodChannel? = null
     private var multicastLockChannel: MethodChannel? = null
+    private var deepLinkChannel: MethodChannel? = null
+    private var qrScannerChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,6 +28,8 @@ class MainActivity : FlutterActivity() {
         activeSessionNotifier = ActiveSessionNotifier(this)
         secureKeystoreChannelHandler = SecureKeystoreChannel(this)
         multicastLockChannelHandler = MulticastLockChannel(this)
+        deepLinkChannelHandler = DeepLinkChannel()
+        qrScannerChannelHandler = QrScannerChannel(this)
         handleLaunchIntent(intent, isColdLaunch = true)
     }
 
@@ -37,6 +43,12 @@ class MainActivity : FlutterActivity() {
         }
         if (!::multicastLockChannelHandler.isInitialized) {
             multicastLockChannelHandler = MulticastLockChannel(this)
+        }
+        if (!::deepLinkChannelHandler.isInitialized) {
+            deepLinkChannelHandler = DeepLinkChannel()
+        }
+        if (!::qrScannerChannelHandler.isInitialized) {
+            qrScannerChannelHandler = QrScannerChannel(this)
         }
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -61,6 +73,22 @@ class MainActivity : FlutterActivity() {
         )
         multicastChannel.setMethodCallHandler(multicastLockChannelHandler::handle)
         multicastLockChannel = multicastChannel
+
+        val linkChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            DeepLinkChannel.CHANNEL_NAME,
+        )
+        deepLinkChannelHandler.attach(linkChannel)
+        linkChannel.setMethodCallHandler(deepLinkChannelHandler::handle)
+        deepLinkChannel = linkChannel
+
+        val scannerChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            QrScannerChannel.CHANNEL_NAME,
+        )
+        qrScannerChannelHandler.attach(scannerChannel)
+        scannerChannel.setMethodCallHandler(qrScannerChannelHandler::handle)
+        qrScannerChannel = scannerChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -74,6 +102,16 @@ class MainActivity : FlutterActivity() {
         if (::multicastLockChannelHandler.isInitialized) {
             multicastLockChannelHandler.releaseAll()
         }
+        if (::deepLinkChannelHandler.isInitialized) {
+            deepLinkChannelHandler.detach()
+        }
+        deepLinkChannel?.setMethodCallHandler(null)
+        deepLinkChannel = null
+        if (::qrScannerChannelHandler.isInitialized) {
+            qrScannerChannelHandler.detach()
+        }
+        qrScannerChannel?.setMethodCallHandler(null)
+        qrScannerChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -94,6 +132,11 @@ class MainActivity : FlutterActivity() {
             callback?.success(activeSessionNotifier.areNotificationsEnabled())
             return
         }
+        if (::qrScannerChannelHandler.isInitialized &&
+            qrScannerChannelHandler.onRequestPermissionsResult(requestCode, grantResults)
+        ) {
+            return
+        }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -102,18 +145,27 @@ class MainActivity : FlutterActivity() {
         if (::multicastLockChannelHandler.isInitialized) {
             multicastLockChannelHandler.releaseAll()
         }
+        if (::qrScannerChannelHandler.isInitialized) {
+            qrScannerChannelHandler.detach()
+        }
         super.onDestroy()
     }
 
     private fun handleLaunchIntent(intent: Intent?, isColdLaunch: Boolean) {
-        if (intent?.action != ActiveSessionNotifier.ACTION_OPEN_REMOTE) {
+        if (intent == null) {
             return
         }
-        intent.action = null
-        if (isColdLaunch) {
-            ActiveSessionNotifier.recordPendingAction("openRemote")
-        } else {
-            ActiveSessionNotifier.dispatchAction("openRemote")
+        if (intent.action == ActiveSessionNotifier.ACTION_OPEN_REMOTE) {
+            intent.action = null
+            if (isColdLaunch) {
+                ActiveSessionNotifier.recordPendingAction("openRemote")
+            } else {
+                ActiveSessionNotifier.dispatchAction("openRemote")
+            }
+            return
+        }
+        if (::deepLinkChannelHandler.isInitialized) {
+            deepLinkChannelHandler.handleIntent(intent, isColdLaunch = isColdLaunch)
         }
     }
 

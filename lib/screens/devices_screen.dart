@@ -1,19 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/device.dart';
+import '../platform/deep_link_handler.dart';
+import '../platform/qr_scanner_bridge.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/pairing_sheet.dart';
+import '../widgets/qr_scanner_sheet.dart';
 import '../widgets/status_badge.dart';
 import 'about_screen.dart';
 
 /// Manage paired Caskade instances, nearby mDNS discovery, and pairing by
-/// 6-digit code or `caskade://pair` link.
+/// 6-digit code, QR code, or `caskade://pair` link.
 class DevicesScreen extends StatelessWidget {
-  const DevicesScreen({required this.controller, super.key});
+  const DevicesScreen({
+    required this.controller,
+    this.qrScannerBridge,
+    this.linkInspector,
+    super.key,
+  });
 
   final CompanionController controller;
+  final QrScannerBridge? qrScannerBridge;
+  final PairingLinkInspectorCallback? linkInspector;
 
   @override
   Widget build(BuildContext context) {
@@ -25,27 +35,44 @@ class DevicesScreen extends StatelessWidget {
     return ListView(
       padding: palette.screenPadding,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: Text(
-                'Paired devices',
-                style: TextStyle(
-                  fontFamily: CaskadeTokens.fontDisplay,
-                  color: palette.fg,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              'Paired devices',
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            OutlinedButton.icon(
-              onPressed: () => _openPairingLinkDialog(context),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              icon: const Icon(Icons.link_rounded, size: 17),
-              label: const Text('Pair with link…'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _openQrScanner(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
+                  label: const Text('Scan QR code…'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _openPairingLinkDialog(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const Icon(Icons.link_rounded, size: 17),
+                  label: const Text('Pair with link…'),
+                ),
+              ],
             ),
           ],
         ),
@@ -53,7 +80,7 @@ class DevicesScreen extends StatelessWidget {
         if (paired.isEmpty)
           HudPanel(
             child: Text(
-              'No paired devices yet. Pair with a nearby Caskade computer below, or paste a pairing link.',
+              'No paired devices yet. Pair with a nearby Caskade computer below, scan a QR code, or paste a pairing link.',
               style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
           )
@@ -249,6 +276,36 @@ class DevicesScreen extends StatelessWidget {
           }
         },
       ),
+    );
+  }
+
+  Future<void> _openQrScanner(BuildContext context) async {
+    final ownsBridge = qrScannerBridge == null;
+    final bridge = qrScannerBridge ?? createDefaultQrScannerBridge();
+    QrScanSheetResult? result;
+    try {
+      result = await showQrScannerSheet(context, bridge: bridge);
+    } finally {
+      if (ownsBridge) {
+        bridge.dispose();
+      }
+    }
+    if (result == null || !context.mounted) return;
+    if (result.pasteInstead) {
+      await _openPairingLinkDialog(context);
+      return;
+    }
+    final rawLink = result.scannedLink;
+    if (rawLink == null) return;
+
+    final inspector = linkInspector ?? PairingLinkInspector.inspect;
+    final preview = await inspector(rawLink);
+    if (!context.mounted) return;
+    await showPairingLinkConfirmDialog(
+      context,
+      preview: preview,
+      source: PairingLinkSource.qrCode,
+      onConfirm: () => controller.acceptPairingLink(rawLink),
     );
   }
 

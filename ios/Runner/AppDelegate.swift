@@ -18,5 +18,11 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureKeystoreChannel") {
       SecureKeystoreChannel.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeepLinkChannel") {
+      DeepLinkChannel.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "QrScannerChannel") {
+      QrScannerChannel.register(with: registrar)
+    }
   }
 }

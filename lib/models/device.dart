@@ -166,24 +166,105 @@ class CodePairingSession {
   }
 }
 
-/// Lightweight validator for `caskade://pair?t=caskadepair…` pairing links.
+/// Lightweight validator and redactor for `caskade://pair?t=caskadepair…`
+/// pairing links.
 ///
 /// The actual cryptographic decode happens in Rust (`caskade_sync::PairingLink`),
-/// and raw link credentials are never logged.
+/// and raw link credentials are never logged or displayed in errors.
 abstract final class PairingLinkParser {
+  static const String scheme = 'caskade';
+  static const String host = 'pair';
   static const String prefix = 'caskade://pair?t=';
   static const String ticketKind = 'caskadepair';
+  static const String redactedPlaceholder = '<redacted pairing link>';
 
-  static bool looksValid(String raw) {
-    final trimmed = raw.trim().toLowerCase();
-    if (trimmed.isEmpty) return false;
-    final ticket = trimmed.startsWith(prefix)
-        ? trimmed.substring(prefix.length)
-        : trimmed;
-    if (!ticket.startsWith(ticketKind)) return false;
+  static final RegExp _base32Pattern = RegExp(r'^[a-z2-7]+$');
+  static final RegExp _controlChars = RegExp(r'[\x00-\x1F\x7F]+');
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
+  static final RegExp _redactUriPattern = RegExp(
+    r'''caskade://pair[^\s"'<>]*''',
+    caseSensitive: false,
+  );
+  static final RegExp _redactTicketPattern = RegExp(
+    r'caskadepair[a-z0-9]{4,}',
+    caseSensitive: false,
+  );
+
+  /// Returns whether [raw] uses the `caskade://pair` URI scheme and host.
+  static bool isPairingUri(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null) return false;
+    return uri.scheme.toLowerCase() == scheme && uri.host.toLowerCase() == host;
+  }
+
+  /// Returns whether [raw] looks structurally like a valid pairing link or
+  /// bare `caskadepair…` ticket.
+  static bool looksValid(String raw) => _extractTicket(raw) != null;
+
+  /// Extracts an optional, sanitised `&name=` display hint from a
+  /// `caskade://pair` URI, or returns `null` if absent or unsafe.
+  static String? extractDisplayNameHint(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null ||
+        uri.scheme.toLowerCase() != scheme ||
+        uri.host.toLowerCase() != host) {
+      return null;
+    }
+    String? rawName;
+    for (final entry in uri.queryParameters.entries) {
+      if (entry.key.toLowerCase() == 'name') {
+        rawName = entry.value;
+        break;
+      }
+    }
+    if (rawName == null) return null;
+    final cleaned = rawName
+        .replaceAll(_controlChars, ' ')
+        .replaceAll(_whitespaceRun, ' ')
+        .trim();
+    if (cleaned.isEmpty) return null;
+    if (_redactUriPattern.hasMatch(cleaned) ||
+        _redactTicketPattern.hasMatch(cleaned)) {
+      return null;
+    }
+    return cleaned.length > 64 ? cleaned.substring(0, 64).trimRight() : cleaned;
+  }
+
+  /// Replaces any raw `caskade://pair…` URI or `caskadepair…` ticket in [text]
+  /// with [redactedPlaceholder] so credentials never leak into logs or UI.
+  static String redact(String text) {
+    return text
+        .replaceAll(_redactUriPattern, redactedPlaceholder)
+        .replaceAll(_redactTicketPattern, redactedPlaceholder);
+  }
+
+  static String? _extractTicket(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+
+    String? ticket;
+    if (trimmed.toLowerCase().startsWith('$scheme://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri == null ||
+          uri.scheme.toLowerCase() != scheme ||
+          uri.host.toLowerCase() != host) {
+        return null;
+      }
+      for (final entry in uri.queryParameters.entries) {
+        if (entry.key.toLowerCase() == 't') {
+          ticket = entry.value.trim().toLowerCase();
+          break;
+        }
+      }
+    } else {
+      ticket = trimmed.toLowerCase().split(RegExp('[&#]')).first.trim();
+    }
+
+    if (ticket == null || !ticket.startsWith(ticketKind)) return null;
     final payload = ticket.substring(ticketKind.length);
-    if (payload.length < 16) return false;
-    return RegExp(r'^[a-z2-7]+$').hasMatch(payload);
+    if (payload.length < 16) return null;
+    if (!_base32Pattern.hasMatch(payload)) return null;
+    return ticket;
   }
 }
 
