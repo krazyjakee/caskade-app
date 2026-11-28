@@ -1,0 +1,79 @@
+import '../models/device.dart';
+import '../models/game.dart';
+import '../models/remote_command.dart';
+
+/// Snapshot of the companion transport's current state.
+class CompanionSnapshot {
+  const CompanionSnapshot({
+    required this.pairedInstances,
+    required this.nearbyInstances,
+    required this.games,
+    this.activeInstanceId,
+  });
+
+  final List<PairedInstance> pairedInstances;
+  final List<NearbyInstance> nearbyInstances;
+  final List<GameSummary> games;
+  final String? activeInstanceId;
+}
+
+/// Abstract transport connecting the Flutter UI to a paired Caskade instance.
+///
+/// In production this is backed by [FfiCompanionTransport], which bridges via
+/// `flutter_rust_bridge` into `caskade-companion-bridge` (`iroh` QUIC + TLS 1.3
+/// over `caskade/sync/1` with mDNS LAN discovery and OS keychain identity).
+/// During offline UI development and widget tests, [DemoCompanionTransport]
+/// provides an in-memory fixture household with zero network I/O.
+abstract class CompanionTransport {
+  /// Whether this transport is using local demo fixtures rather than live peers.
+  bool get isDemoMode;
+
+  /// Loads initial paired devices, nearby mDNS announcements, and cached games.
+  Future<CompanionSnapshot> loadInitial();
+
+  /// Selects a paired Caskade instance as the active control target.
+  Future<PairedInstance> selectInstance(String instanceId);
+
+  /// Requests an immediate library sync with `instanceId`.
+  Future<PairedInstance> syncNow(String instanceId);
+
+  /// Sends a Wake-on-LAN packet to an offline paired instance.
+  Future<PairedInstance> wakeInstance(String instanceId);
+
+  /// Begins 6-digit code pairing (`caskade_sync::CodePairing`) with a nearby
+  /// device announced over mDNS.
+  Future<CodePairingSession> startCodePairing(String nearbyDeviceId);
+
+  /// Confirms the 6-digit code matches what the desktop Caskade instance shows.
+  Future<PairedInstance> confirmCodePairing(String deviceId);
+
+  /// Cancels an active code pairing session.
+  Future<void> cancelCodePairing(String deviceId);
+
+  /// Pairs using a pasted or deep-linked `caskade://pair?t=…` single-use link.
+  Future<PairedInstance> acceptPairingLink(String rawLink);
+
+  /// Ends the pairing with `instanceId` without deleting anything on either side.
+  Future<void> forgetInstance(String instanceId);
+
+  /// Starts `gameId` on `instanceId` (`Purpose::Play` / `Purpose::Control`).
+  Future<PairedInstance> launchGame(String instanceId, String gameId);
+
+  /// Stops the currently running game on `instanceId`.
+  Future<PairedInstance> stopGame(String instanceId);
+
+  /// Toggles favourite state for `gameId` and queues it for sync.
+  Future<GameSummary> toggleFavourite(String gameId);
+
+  /// Switches the connected instance between desktop mode and console mode.
+  Future<PairedInstance> setConsoleMode(
+    String instanceId, {
+    required bool enabled,
+  });
+
+  /// Sends a normalised gamepad/navigation action to the connected instance.
+  Future<void> sendPadAction(String instanceId, PadAction action);
+
+  /// Navigates the connected Caskade window to a top-level view.
+  Future<void> openView(String instanceId, RemoteView view);
+}

@@ -1,0 +1,207 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'screens/devices_screen.dart';
+import 'screens/library_screen.dart';
+import 'screens/now_playing_screen.dart';
+import 'screens/remote_screen.dart';
+import 'state/companion_controller.dart';
+import 'theme/caskade_theme.dart';
+import 'theme/caskade_tokens.dart';
+import 'theme/nexus_backdrop.dart';
+import 'transport/companion_transport.dart';
+import 'transport/demo_companion_transport.dart';
+
+/// Root widget for the Caskade iOS and Android companion app.
+class CaskadeApp extends StatefulWidget {
+  const CaskadeApp({this.transport, super.key});
+
+  /// Injectable transport for tests or native FFI wiring. Defaults to
+  /// [DemoCompanionTransport] until the native Rust bridge is compiled.
+  final CompanionTransport? transport;
+
+  @override
+  State<CaskadeApp> createState() => _CaskadeAppState();
+}
+
+class _CaskadeAppState extends State<CaskadeApp> {
+  late final CompanionController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = CompanionController(
+      transport: widget.transport ?? DemoCompanionTransport(),
+    );
+    unawaited(_controller.initialize());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Caskade',
+      debugShowCheckedModeBanner: false,
+      theme: CaskadeTheme.nexus(),
+      home: _CompanionShell(controller: _controller),
+    );
+  }
+}
+
+class _CompanionShell extends StatefulWidget {
+  const _CompanionShell({required this.controller});
+
+  final CompanionController controller;
+
+  @override
+  State<_CompanionShell> createState() => _CompanionShellState();
+}
+
+class _CompanionShellState extends State<_CompanionShell> {
+  int _tabIndex = 0;
+
+  static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final controller = widget.controller;
+        final error = controller.errorMessage;
+        return NexusBackdrop(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              title: Text(_titles[_tabIndex]),
+              actions: [
+                if (controller.activeInstance != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: ActionChip(
+                      avatar: Icon(
+                        controller.activeInstance!.link.isReachable
+                            ? Icons.circle
+                            : Icons.circle_outlined,
+                        size: 10,
+                        color: controller.activeInstance!.link.isReachable
+                            ? CaskadeTokens.statusInstalled
+                            : CaskadeTokens.statusMissing,
+                      ),
+                      label: Text(controller.activeInstance!.name),
+                      onPressed: () => setState(() => _tabIndex = 3),
+                    ),
+                  ),
+              ],
+            ),
+            body: Column(
+              children: [
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Material(
+                      color: CaskadeTokens.danger.withValues(alpha: 0.16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          CaskadeTokens.radiusControl,
+                        ),
+                        side: BorderSide(
+                          color: CaskadeTokens.danger.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: CaskadeTokens.danger,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                error,
+                                style: const TextStyle(
+                                  color: CaskadeTokens.fg,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Dismiss notice',
+                              onPressed: controller.clearError,
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: CaskadeTokens.fgMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: controller.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : IndexedStack(
+                          index: _tabIndex,
+                          children: [
+                            NowPlayingScreen(
+                              controller: controller,
+                              onOpenRemote: () => setState(() => _tabIndex = 2),
+                              onOpenDevices: () =>
+                                  setState(() => _tabIndex = 3),
+                            ),
+                            LibraryScreen(controller: controller),
+                            RemoteScreen(controller: controller),
+                            DevicesScreen(controller: controller),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _tabIndex,
+              onDestinationSelected: (index) =>
+                  setState(() => _tabIndex = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.grid_view_outlined),
+                  selectedIcon: Icon(Icons.grid_view_rounded),
+                  label: 'Library',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.gamepad_outlined),
+                  selectedIcon: Icon(Icons.gamepad_rounded),
+                  label: 'Remote',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.devices_outlined),
+                  selectedIcon: Icon(Icons.devices_rounded),
+                  label: 'Devices',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
