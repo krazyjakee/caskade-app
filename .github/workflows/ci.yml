@@ -19,6 +19,7 @@ jobs:
         with:
           channel: stable
           cache: true
+      - run: python3 scripts/check-release-metadata.py
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
