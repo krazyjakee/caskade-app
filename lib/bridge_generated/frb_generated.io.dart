@@ -52,10 +52,16 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   CompanionCommand dco_decode_box_autoadd_companion_command(dynamic raw);
 
   @protected
+  DeviceInfo dco_decode_box_autoadd_device_info(dynamic raw);
+
+  @protected
   CodePairingInfo dco_decode_code_pairing_info(dynamic raw);
 
   @protected
   CompanionCommand dco_decode_companion_command(dynamic raw);
+
+  @protected
+  DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
   DeviceKind dco_decode_device_kind(dynamic raw);
@@ -70,10 +76,19 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  IdentityStatus dco_decode_identity_status(dynamic raw);
+
+  @protected
   InstanceState dco_decode_instance_state(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<PairedPeerSummary> dco_decode_list_paired_peer_summary(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -126,10 +141,16 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  DeviceInfo sse_decode_box_autoadd_device_info(SseDeserializer deserializer);
+
+  @protected
   CodePairingInfo sse_decode_code_pairing_info(SseDeserializer deserializer);
 
   @protected
   CompanionCommand sse_decode_companion_command(SseDeserializer deserializer);
+
+  @protected
+  DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
   DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
@@ -144,10 +165,21 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  IdentityStatus sse_decode_identity_status(SseDeserializer deserializer);
+
+  @protected
   InstanceState sse_decode_instance_state(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<PairedPeerSummary> sse_decode_list_paired_peer_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -206,6 +238,12 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_box_autoadd_device_info(
+    DeviceInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_code_pairing_info(
     CodePairingInfo self,
     SseSerializer serializer,
@@ -216,6 +254,9 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
     CompanionCommand self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
@@ -230,10 +271,25 @@ abstract class CaskadeCompanionBridgeApiImplPlatform
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_identity_status(
+    IdentityStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_instance_state(InstanceState self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_paired_peer_summary(
+    List<PairedPeerSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(

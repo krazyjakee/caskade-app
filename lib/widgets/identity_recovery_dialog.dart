@@ -1,0 +1,115 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/caskade_tokens.dart';
+
+/// Confirmation dialog shown when the companion app's ed25519 device identity
+/// cannot be read from OS secure storage (missing after first run or
+/// corrupted).
+///
+/// Mirrors desktop Caskade's explicit confirmation before `Devices::create_identity`:
+/// the app never silently regenerates a device identity because doing so
+/// creates a new `EndpointId` and invalidates existing desktop pairings.
+class IdentityRecoveryDialog extends StatelessWidget {
+  const IdentityRecoveryDialog({
+    this.reason,
+    this.isMissing = false,
+    super.key,
+  });
+
+  /// Optional non-secret diagnostic message explaining why the identity could
+  /// not be read. Must never contain key material or grant bytes.
+  final String? reason;
+
+  /// Whether the identity entry is missing rather than corrupted.
+  final bool isMissing;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmedReason = reason?.trim();
+    return AlertDialog(
+      title: Text(
+        isMissing ? 'Device identity missing' : 'Device identity unavailable',
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: CaskadeTokens.warning.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+              border: Border.all(
+                color: CaskadeTokens.warning.withValues(alpha: 0.45),
+              ),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 16,
+                  color: CaskadeTokens.warning,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  'Re-pairing required',
+                  style: TextStyle(
+                    color: CaskadeTokens.warning,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Your device identity could not be read. Regenerating it creates a '
+            'new identity and requires re-pairing your Caskade PCs.',
+            style: TextStyle(color: CaskadeTokens.fg, fontSize: 14),
+          ),
+          if (trimmedReason != null && trimmedReason.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              trimmedReason,
+              style: const TextStyle(
+                color: CaskadeTokens.fgMuted,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: CaskadeTokens.danger),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Regenerate identity'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Prompts the user before regenerating a missing or corrupted device identity.
+///
+/// Returns `true` only when the user explicitly confirms regenerating the
+/// identity; returns `false` when cancelled or dismissed.
+Future<bool> showIdentityRecoveryDialog(
+  BuildContext context, {
+  String? reason,
+  bool isMissing = false,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        IdentityRecoveryDialog(reason: reason, isMissing: isMissing),
+  );
+  return confirmed ?? false;
+}

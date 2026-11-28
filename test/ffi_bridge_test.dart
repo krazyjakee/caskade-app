@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:caskade_app/bridge_generated/api.dart';
 import 'package:caskade_app/bridge_generated/frb_generated.dart';
 import 'package:caskade_app/bridge_generated/protocol.dart';
+import 'package:caskade_app/platform/secure_keystore.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -267,5 +268,213 @@ void main() {
         );
       },
     );
+
+    test(
+      'CompanionClientHandle persists identical EndpointId across restart and refuses silent regeneration on corruption',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'caskade_ffi_keystore_',
+        );
+        addTearDown(() {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        final masterKey = Uint8List.fromList(List<int>.filled(32, 0x4b));
+        const deviceInfo = DeviceInfo(
+          name: 'Restart Phone',
+          kind: DeviceKind.handheld,
+          os: DeviceOs.linux,
+        );
+
+        // Clean vault reports Missing.
+        final initialStatus = await inspectKeystoreIdentity(
+          vaultDir: tempDir.path,
+          masterKeyBytes: Uint8List.fromList(masterKey),
+        );
+        expect(initialStatus, const IdentityStatus.missing());
+
+        // First bind creates and persists ed25519 identity.
+        final first = await CompanionClientHandle.bindLoopbackWithKeystore(
+          vaultDir: tempDir.path,
+          masterKeyBytes: Uint8List.fromList(masterKey),
+          me: deviceInfo,
+          createIfMissing: true,
+          allowRegenerateIfCorrupted: false,
+        );
+        final originalId = first.endpointId();
+        expect(originalId, matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(await first.pairedPeerIds(), isEmpty);
+        expect(await first.pairedPeers(), isEmpty);
+        await first.shutdown();
+
+        // Inspect reports Ready with exact same EndpointId.
+        final readyStatus = await inspectKeystoreIdentity(
+          vaultDir: tempDir.path,
+          masterKeyBytes: Uint8List.fromList(masterKey),
+        );
+        expect(readyStatus, IdentityStatus.ready(endpointId: originalId));
+
+        // Second bind (simulated app restart) preserves identical EndpointId.
+        final restarted = await CompanionClientHandle.bindLoopbackWithKeystore(
+          vaultDir: tempDir.path,
+          masterKeyBytes: Uint8List.fromList(masterKey),
+          me: deviceInfo,
+          createIfMissing: false,
+          allowRegenerateIfCorrupted: false,
+        );
+        expect(restarted.endpointId(), equals(originalId));
+        await restarted.shutdown();
+
+        // Corrupt vault.enc on disk and confirm refusal to silently regenerate.
+        final vaultFile = File('${tempDir.path}/vault.enc');
+        expect(vaultFile.existsSync(), isTrue);
+        vaultFile.writeAsBytesSync(const <int>[1, 2, 3, 4, 5]);
+
+        final corruptedStatus = await inspectKeystoreIdentity(
+          vaultDir: tempDir.path,
+          masterKeyBytes: Uint8List.fromList(masterKey),
+        );
+        expect(corruptedStatus, isA<IdentityStatus_Corrupted>());
+
+        await expectLater(
+          () => CompanionClientHandle.bindLoopbackWithKeystore(
+            vaultDir: tempDir.path,
+            masterKeyBytes: Uint8List.fromList(masterKey),
+            me: deviceInfo,
+            createIfMissing: true,
+            allowRegenerateIfCorrupted: false,
+          ),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('could not be read'),
+            ),
+          ),
+        );
+
+        // Explicit regeneration succeeds with a fresh EndpointId.
+        final regenerated =
+            await CompanionClientHandle.bindLoopbackWithKeystore(
+              vaultDir: tempDir.path,
+              masterKeyBytes: Uint8List.fromList(masterKey),
+              me: deviceInfo,
+              createIfMissing: true,
+              allowRegenerateIfCorrupted: true,
+            );
+        expect(regenerated.endpointId(), isNot(equals(originalId)));
+        await regenerated.shutdown();
+      },
+    );
+
+    test(
+      'bootstrapKeystoreClient prompts before regenerating corrupted keystore',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'caskade_ffi_bootstrap_',
+        );
+        addTearDown(() {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        final keystore = _TestFileKeystoreBridge(
+          vaultDir: tempDir.path,
+          masterKey: Uint8List.fromList(List<int>.filled(32, 0x2a)),
+        );
+        const deviceInfo = DeviceInfo(
+          name: 'Bootstrap Phone',
+          kind: DeviceKind.handheld,
+          os: DeviceOs.linux,
+        );
+
+        var promptCalls = 0;
+        final firstResult = await bootstrapKeystoreClient(
+          keystore: keystore,
+          me: deviceInfo,
+          loopback: true,
+          confirmRegenerate: ({required reason, required isMissing}) async {
+            promptCalls += 1;
+            return false;
+          },
+        );
+        expect(promptCalls, equals(0));
+        expect(firstResult, isA<KeystoreBootstrapReady>());
+        final firstClient = (firstResult as KeystoreBootstrapReady).client;
+        final originalId = firstClient.endpointId();
+        await firstClient.shutdown();
+
+        // Corrupt vault.enc on disk.
+        File('${tempDir.path}/vault.enc').writeAsBytesSync(const <int>[9, 9]);
+
+        // Declining recovery must cancel without overwriting vault.
+        final declined = await bootstrapKeystoreClient(
+          keystore: keystore,
+          me: deviceInfo,
+          loopback: true,
+          expectExistingIdentity: true,
+          confirmRegenerate: ({required reason, required isMissing}) async {
+            promptCalls += 1;
+            expect(isMissing, isFalse);
+            expect(reason, isNotEmpty);
+            return false;
+          },
+        );
+        expect(promptCalls, equals(1));
+        expect(declined, isA<KeystoreBootstrapCancelled>());
+
+        // Confirming recovery regenerates a new identity cleanly.
+        final accepted = await bootstrapKeystoreClient(
+          keystore: keystore,
+          me: deviceInfo,
+          loopback: true,
+          expectExistingIdentity: true,
+          confirmRegenerate: ({required reason, required isMissing}) async {
+            promptCalls += 1;
+            return true;
+          },
+        );
+        expect(promptCalls, equals(2));
+        expect(accepted, isA<KeystoreBootstrapReady>());
+        final recovered = accepted as KeystoreBootstrapReady;
+        expect(recovered.regenerated, isTrue);
+        expect(recovered.client.endpointId(), isNot(equals(originalId)));
+        await recovered.client.shutdown();
+      },
+    );
   });
+}
+
+class _TestFileKeystoreBridge extends SecureKeystoreBridge {
+  _TestFileKeystoreBridge({required this.vaultDir, required this.masterKey});
+
+  final String vaultDir;
+  Uint8List masterKey;
+
+  @override
+  Future<SecureVaultAccess> getVaultConfig({
+    bool createIfMissing = true,
+  }) async {
+    return SecureVaultAccess(
+      vaultDir: vaultDir,
+      status: VaultKeyStatus.ready,
+      masterKey: Uint8List.fromList(masterKey),
+    );
+  }
+
+  @override
+  Future<SecureVaultAccess> resetVaultKey() async {
+    masterKey = Uint8List.fromList(List<int>.filled(32, 0x77));
+    return SecureVaultAccess(
+      vaultDir: vaultDir,
+      status: VaultKeyStatus.ready,
+      masterKey: Uint8List.fromList(masterKey),
+    );
+  }
+
+  @override
+  Future<bool> hasMasterKey() async => true;
 }

@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::fmt;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::time::{Duration, SystemTime};
 
@@ -64,13 +65,25 @@ pub(crate) struct AnswerLine {
 /// Completed pairing result stored inside Rust state / secure storage.
 ///
 /// `grant_in` and `grant_out` must never cross the FFI boundary into Dart.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct PairedPeer {
     pub endpoint_id: String,
     pub info: DeviceInfo,
     pub addr: EndpointAddr,
     pub grant_in: Grant,
     pub grant_out: Grant,
+}
+
+impl fmt::Debug for PairedPeer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PairedPeer")
+            .field("endpoint_id", &self.endpoint_id)
+            .field("info", &self.info)
+            .field("addr_count", &self.addr.addrs.len())
+            .field("grant_in", &"<redacted>")
+            .field("grant_out", &"<redacted>")
+            .finish()
+    }
 }
 
 /// Companion `iroh` endpoint managing pairing and live control sessions.

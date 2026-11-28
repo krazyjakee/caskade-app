@@ -32,6 +32,27 @@ sealed class CompanionCommand with _$CompanionCommand {
   const factory CompanionCommand.syncNow() = CompanionCommand_SyncNow;
 }
 
+/// Device announcement payload exchanged during pairing.
+class DeviceInfo {
+  final String name;
+  final DeviceKind kind;
+  final DeviceOs os;
+
+  const DeviceInfo({required this.name, required this.kind, required this.os});
+
+  @override
+  int get hashCode => name.hashCode ^ kind.hashCode ^ os.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceInfo &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          kind == other.kind &&
+          os == other.os;
+}
+
 /// Device kind wire values compatible with desktop Caskade 0.2.x.
 enum DeviceKind { desktop, laptop, handheld, tv }
 

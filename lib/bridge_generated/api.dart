@@ -5,12 +5,26 @@
 
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'protocol.dart';
+part 'api.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `from_client`, `live_client`, `summary_from_peer`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `PendingCodePairing`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
-// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `paired_peer`
+// These functions are ignored because they are not marked as `pub`: `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `summary_from_peer`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoadedVaultState`, `PendingCodePairing`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `open_control`, `paired_peer`
+
+/// Inspects the encrypted keystore at `vault_dir` using the 32-byte
+/// OS-protected `master_key_bytes` without modifying on-disk state.
+///
+/// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+Future<IdentityStatus> inspectKeystoreIdentity({
+  required String vaultDir,
+  required List<int> masterKeyBytes,
+}) => CaskadeCompanionBridge.instance.api.crateApiInspectKeystoreIdentity(
+  vaultDir: vaultDir,
+  masterKeyBytes: masterKeyBytes,
+);
 
 /// Validates a `caskade://pair?t=caskadepair…` link using the real `postcard`
 /// + `iroh-tickets` decoder without exposing the embedded grant to Dart.
@@ -48,6 +62,50 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   }) => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleBindLoopback(deviceName: deviceName);
 
+  /// Starts a loopback-only `iroh` companion client backed by the encrypted
+  /// keystore at `vault_dir`, suitable for offline persistence and restart
+  /// tests.
+  ///
+  /// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+  /// Corrupted keystore data is never silently regenerated unless
+  /// `allow_regenerate_if_corrupted` is explicitly `true`.
+  static Future<CompanionClientHandle> bindLoopbackWithKeystore({
+    required String vaultDir,
+    required List<int> masterKeyBytes,
+    required DeviceInfo me,
+    required bool createIfMissing,
+    required bool allowRegenerateIfCorrupted,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleBindLoopbackWithKeystore(
+        vaultDir: vaultDir,
+        masterKeyBytes: masterKeyBytes,
+        me: me,
+        createIfMissing: createIfMissing,
+        allowRegenerateIfCorrupted: allowRegenerateIfCorrupted,
+      );
+
+  /// Starts a network-capable `iroh` companion client backed by the encrypted
+  /// keystore at `vault_dir`, preserving the ed25519 `EndpointId` and paired
+  /// peer grants across restarts.
+  ///
+  /// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+  /// Corrupted keystore data is never silently regenerated unless
+  /// `allow_regenerate_if_corrupted` is explicitly `true`.
+  static Future<CompanionClientHandle> bindWithKeystore({
+    required String vaultDir,
+    required List<int> masterKeyBytes,
+    required DeviceInfo me,
+    required bool createIfMissing,
+    required bool allowRegenerateIfCorrupted,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleBindWithKeystore(
+        vaultDir: vaultDir,
+        masterKeyBytes: masterKeyBytes,
+        me: me,
+        createIfMissing: createIfMissing,
+        allowRegenerateIfCorrupted: allowRegenerateIfCorrupted,
+      );
+
   /// Cancels an active code pairing session, notifies the peer with `Cancel`,
   /// and cleans up internal state without storing any peer credentials.
   Future<void> cancelCodePairing({required String endpointId});
@@ -63,9 +121,21 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// Returns the public `iroh` endpoint ID for this companion client.
   String endpointId();
 
+  /// Forgets a paired peer, removing its grants from memory and from the
+  /// encrypted keystore if backed by one.
+  Future<bool> forgetPeer({required String endpointId});
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink});
+
+  /// Returns the sorted endpoint IDs of all paired Caskade hosts known to
+  /// this companion handle. Grants are never exposed across FFI.
+  Future<List<String>> pairedPeerIds();
+
+  /// Returns redacted summaries of all paired Caskade hosts known to this
+  /// companion handle. Grants remain strictly inside Rust / encrypted storage.
+  Future<List<PairedPeerSummary>> pairedPeers();
 
   /// Gracefully cancels any in-flight pairings and shuts down the underlying
   /// `iroh` endpoint.
@@ -126,6 +196,23 @@ class CodePairingInfo {
           os == other.os &&
           code == other.code &&
           expiresAtMs == other.expiresAtMs;
+}
+
+@freezed
+sealed class IdentityStatus with _$IdentityStatus {
+  const IdentityStatus._();
+
+  /// A valid ed25519 identity was loaded from secure storage.
+  const factory IdentityStatus.ready({required String endpointId}) =
+      IdentityStatus_Ready;
+
+  /// No device identity has been stored yet (for example on first run).
+  const factory IdentityStatus.missing() = IdentityStatus_Missing;
+
+  /// The encrypted keystore or identity entry could not be read and requires
+  /// explicit user confirmation before regenerating a new identity.
+  const factory IdentityStatus.corrupted({required String message}) =
+      IdentityStatus_Corrupted;
 }
 
 /// Redacted summary of a paired Caskade host safe to cross FFI into Dart.

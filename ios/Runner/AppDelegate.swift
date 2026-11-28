@@ -15,5 +15,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ActiveSessionChannel") {
       ActiveSessionChannel.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureKeystoreChannel") {
+      SecureKeystoreChannel.register(with: registrar)
+    }
   }
 }

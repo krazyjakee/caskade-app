@@ -15,10 +15,24 @@ use flutter_rust_bridge::frb;
 use iroh::{EndpointAddr, EndpointId, SecretKey, TransportAddr};
 use tokio::sync::{Mutex, oneshot};
 
-use crate::client::{ClientError, CompanionClient, PairedPeer};
+use crate::client::{ClientError, CompanionClient, ControlSession, PairedPeer};
+use crate::keystore::{IdentityLoadResult, KeystoreVault, MasterKey};
 use crate::pairing::DECISION_TIMEOUT;
 use crate::protocol::{CompanionCommand, DeviceInfo, DeviceKind, DeviceOs, InstanceState};
 use crate::ticket::{Grant, PairingLink};
+
+/// Result of inspecting the encrypted device keystore before binding an
+/// `iroh` endpoint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IdentityStatus {
+    /// A valid ed25519 identity was loaded from secure storage.
+    Ready { endpoint_id: String },
+    /// No device identity has been stored yet (for example on first run).
+    Missing,
+    /// The encrypted keystore or identity entry could not be read and requires
+    /// explicit user confirmation before regenerating a new identity.
+    Corrupted { message: String },
+}
 
 /// Redacted summary of a paired Caskade host safe to cross FFI into Dart.
 ///
@@ -61,6 +75,7 @@ pub struct CompanionClientHandle {
     inner: Arc<Mutex<Option<Arc<CompanionClient>>>>,
     pending_pairings: Arc<Mutex<HashMap<String, PendingCodePairing>>>,
     paired_peers: Arc<Mutex<HashMap<String, PairedPeer>>>,
+    vault: Option<Arc<KeystoreVault>>,
     endpoint_id: String,
 }
 
@@ -78,7 +93,7 @@ impl CompanionClientHandle {
         )
         .await
         .map_err(|error| error.to_string())?;
-        Ok(Self::from_client(client))
+        Ok(Self::from_client(client, None, HashMap::new()))
     }
 
     /// Starts a loopback-only `iroh` companion client with no relays, DNS
@@ -94,15 +109,80 @@ impl CompanionClientHandle {
         )
         .await
         .map_err(|error| error.to_string())?;
-        Ok(Self::from_client(client))
+        Ok(Self::from_client(client, None, HashMap::new()))
     }
 
-    fn from_client(client: CompanionClient) -> Self {
+    /// Starts a network-capable `iroh` companion client backed by the encrypted
+    /// keystore at `vault_dir`, preserving the ed25519 `EndpointId` and paired
+    /// peer grants across restarts.
+    ///
+    /// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+    /// Corrupted keystore data is never silently regenerated unless
+    /// `allow_regenerate_if_corrupted` is explicitly `true`.
+    pub async fn bind_with_keystore(
+        vault_dir: String,
+        master_key_bytes: Vec<u8>,
+        me: DeviceInfo,
+        create_if_missing: bool,
+        allow_regenerate_if_corrupted: bool,
+    ) -> Result<Self, String> {
+        let loaded = open_vault_and_load(
+            vault_dir,
+            master_key_bytes,
+            create_if_missing,
+            allow_regenerate_if_corrupted,
+        )?;
+        let client = CompanionClient::bind(loaded.secret_key, me)
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(Self::from_client(
+            client,
+            Some(loaded.vault),
+            loaded.paired_peers,
+        ))
+    }
+
+    /// Starts a loopback-only `iroh` companion client backed by the encrypted
+    /// keystore at `vault_dir`, suitable for offline persistence and restart
+    /// tests.
+    ///
+    /// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+    /// Corrupted keystore data is never silently regenerated unless
+    /// `allow_regenerate_if_corrupted` is explicitly `true`.
+    pub async fn bind_loopback_with_keystore(
+        vault_dir: String,
+        master_key_bytes: Vec<u8>,
+        me: DeviceInfo,
+        create_if_missing: bool,
+        allow_regenerate_if_corrupted: bool,
+    ) -> Result<Self, String> {
+        let loaded = open_vault_and_load(
+            vault_dir,
+            master_key_bytes,
+            create_if_missing,
+            allow_regenerate_if_corrupted,
+        )?;
+        let client = CompanionClient::bind_loopback(loaded.secret_key, me)
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(Self::from_client(
+            client,
+            Some(loaded.vault),
+            loaded.paired_peers,
+        ))
+    }
+
+    fn from_client(
+        client: CompanionClient,
+        vault: Option<Arc<KeystoreVault>>,
+        paired_peers: HashMap<String, PairedPeer>,
+    ) -> Self {
         let endpoint_id = client.endpoint_id();
         Self {
             inner: Arc::new(Mutex::new(Some(Arc::new(client)))),
             pending_pairings: Arc::new(Mutex::new(HashMap::new())),
-            paired_peers: Arc::new(Mutex::new(HashMap::new())),
+            paired_peers: Arc::new(Mutex::new(paired_peers)),
+            vault,
             endpoint_id,
         }
     }
@@ -130,6 +210,7 @@ impl CompanionClientHandle {
             .pair_with_link(&raw_link)
             .await
             .map_err(|error| error.to_string())?;
+        self.persist_paired_peer(&paired)?;
         let summary = summary_from_peer(&paired);
         self.paired_peers
             .lock()
@@ -240,6 +321,7 @@ impl CompanionClientHandle {
             .map_err(|error| format!("Code pairing task failed: {error}"))?
             .map_err(|error| error.to_string())?;
 
+        self.persist_paired_peer(&paired)?;
         let summary = summary_from_peer(&paired);
         self.paired_peers
             .lock()
@@ -261,12 +343,66 @@ impl CompanionClientHandle {
         Ok(())
     }
 
+    /// Returns the sorted endpoint IDs of all paired Caskade hosts known to
+    /// this companion handle. Grants are never exposed across FFI.
+    pub async fn paired_peer_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.paired_peers.lock().await.keys().cloned().collect();
+        ids.sort();
+        ids
+    }
+
+    /// Returns redacted summaries of all paired Caskade hosts known to this
+    /// companion handle. Grants remain strictly inside Rust / encrypted storage.
+    pub async fn paired_peers(&self) -> Vec<PairedPeerSummary> {
+        let guard = self.paired_peers.lock().await;
+        let mut summaries: Vec<PairedPeerSummary> = guard.values().map(summary_from_peer).collect();
+        summaries.sort_by(|a, b| a.endpoint_id.cmp(&b.endpoint_id));
+        summaries
+    }
+
+    /// Forgets a paired peer, removing its grants from memory and from the
+    /// encrypted keystore if backed by one.
+    pub async fn forget_peer(&self, endpoint_id: String) -> Result<bool, String> {
+        let key = endpoint_id.trim().to_ascii_lowercase();
+        let removed_mem = self.paired_peers.lock().await.remove(&key).is_some();
+        let removed_disk = if let Some(vault) = &self.vault {
+            vault
+                .delete_peer_grants(&key)
+                .map_err(|error| error.to_string())?
+        } else {
+            false
+        };
+        Ok(removed_mem || removed_disk)
+    }
+
     /// Returns a stored [`PairedPeer`] inside Rust for secure persistence or
     /// subsequent control sessions. Never exposed to Dart via FFI.
     #[frb(ignore)]
     pub async fn paired_peer(&self, endpoint_id: &str) -> Option<PairedPeer> {
         let key = endpoint_id.trim().to_ascii_lowercase();
         self.paired_peers.lock().await.get(&key).cloned()
+    }
+
+    /// Opens a live bidirectional `Purpose::Control` session to a previously
+    /// paired peer using the grant persisted inside Rust / the encrypted
+    /// keystore. Never exposes raw grants across FFI.
+    #[frb(ignore)]
+    pub async fn open_control(&self, endpoint_id: &str) -> Result<ControlSession, ClientError> {
+        let client = self.live_client().await.map_err(ClientError::Transport)?;
+        let peer = self
+            .paired_peer(endpoint_id)
+            .await
+            .ok_or(ClientError::Refused)?;
+        client.open_control(peer.addr, peer.grant_out).await
+    }
+
+    fn persist_paired_peer(&self, peer: &PairedPeer) -> Result<(), String> {
+        if let Some(vault) = &self.vault {
+            vault
+                .save_peer_grants(peer)
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(())
     }
 
     /// Gracefully cancels any in-flight pairings and shuts down the underlying
@@ -292,12 +428,67 @@ impl CompanionClientHandle {
     }
 }
 
+struct LoadedVaultState {
+    vault: Arc<KeystoreVault>,
+    secret_key: SecretKey,
+    paired_peers: HashMap<String, PairedPeer>,
+}
+
+fn open_vault_and_load(
+    vault_dir: String,
+    master_key_bytes: Vec<u8>,
+    create_if_missing: bool,
+    allow_regenerate_if_corrupted: bool,
+) -> Result<LoadedVaultState, String> {
+    let master_key = MasterKey::from_vec(master_key_bytes).map_err(|error| error.to_string())?;
+    let vault = KeystoreVault::open_encrypted_file(vault_dir, master_key)
+        .map_err(|error| error.to_string())?;
+    let secret_key = vault
+        .load_or_create_identity(create_if_missing, allow_regenerate_if_corrupted)
+        .map_err(|error| error.to_string())?;
+    let persisted_list = vault
+        .load_all_paired_peers()
+        .map_err(|error| error.to_string())?;
+    let mut paired_peers = HashMap::with_capacity(persisted_list.len());
+    for peer in persisted_list {
+        paired_peers.insert(peer.endpoint_id.clone(), peer);
+    }
+    Ok(LoadedVaultState {
+        vault: Arc::new(vault),
+        secret_key,
+        paired_peers,
+    })
+}
+
 fn summary_from_peer(peer: &PairedPeer) -> PairedPeerSummary {
     PairedPeerSummary {
         endpoint_id: peer.endpoint_id.clone(),
         device_name: peer.info.name.clone(),
         kind: peer.info.kind,
         os: peer.info.os,
+    }
+}
+
+/// Inspects the encrypted keystore at `vault_dir` using the 32-byte
+/// OS-protected `master_key_bytes` without modifying on-disk state.
+///
+/// `master_key_bytes` is consumed and zeroized immediately inside Rust.
+pub fn inspect_keystore_identity(
+    vault_dir: String,
+    master_key_bytes: Vec<u8>,
+) -> Result<IdentityStatus, String> {
+    let master_key = MasterKey::from_vec(master_key_bytes).map_err(|error| error.to_string())?;
+    let vault = KeystoreVault::open_encrypted_file(vault_dir, master_key)
+        .map_err(|error| error.to_string())?;
+    match vault
+        .inspect_identity()
+        .map_err(|error| error.to_string())?
+    {
+        IdentityLoadResult::Loaded { endpoint_id } => Ok(IdentityStatus::Ready { endpoint_id }),
+        IdentityLoadResult::Missing => Ok(IdentityStatus::Missing),
+        IdentityLoadResult::Corrupted { reason } => {
+            Ok(IdentityStatus::Corrupted { message: reason })
+        }
     }
 }
 
@@ -587,5 +778,335 @@ mod tests {
         assert!(handle.paired_peer(&info.endpoint_id).await.is_none());
 
         handle.shutdown().await.unwrap();
+    }
+
+    struct TempApiVault(std::path::PathBuf);
+
+    impl TempApiVault {
+        fn new(label: &str) -> Self {
+            use rand::Rng as _;
+            let mut suffix = [0u8; 8];
+            rand::rng().fill_bytes(&mut suffix);
+            let dir = std::env::temp_dir().join(format!(
+                "caskade_api_vault_{label}_{:016x}",
+                u64::from_le_bytes(suffix)
+            ));
+            std::fs::create_dir_all(&dir).expect("create temp api vault dir");
+            Self(dir)
+        }
+
+        fn path_string(&self) -> String {
+            self.0.to_string_lossy().into_owned()
+        }
+    }
+
+    impl Drop for TempApiVault {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn keystore_restart_preserves_endpoint_id_grants_and_opens_control_without_repairing() {
+        use crate::pairing::PairMessage;
+        use crate::protocol::CompanionEvent;
+
+        let vault_dir = TempApiVault::new("restart_control");
+        let master_key = vec![0x5au8; 32];
+        let companion_info = DeviceInfo {
+            name: "Companion Phone".to_owned(),
+            kind: DeviceKind::Handheld,
+            os: DeviceOs::Linux,
+        };
+
+        assert_eq!(
+            inspect_keystore_identity(vault_dir.path_string(), master_key.clone()).unwrap(),
+            IdentityStatus::Missing
+        );
+
+        // Spawn a mock desktop Caskade host that accepts ONE link pairing, then
+        // waits for a subsequent Purpose::Control connection from the SAME
+        // companion EndpointId presenting the exact persisted grant_out.
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_address_lookup()
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .alpns(vec![ALPN.to_vec()])
+            .bind_addr(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let host_addr = host.addr();
+        let host_id = host.id().to_string();
+        let link_grant = Grant::generate();
+        let link = PairingLink::new(
+            host_addr,
+            link_grant,
+            SystemTime::now() + Duration::from_secs(600),
+        );
+        let link_url = link.to_url();
+
+        let host_task = tokio::spawn(async move {
+            // 1. Accept initial link pairing.
+            let incoming = host.accept().await.expect("pairing connection");
+            let conn = incoming.await.expect("accept pairing");
+            let first_peer_id = conn.remote_id();
+            let (send, recv) = conn.accept_bi().await.expect("accept pairing bi");
+            let mut writer = FrameWriter::new(send);
+            let mut reader = FrameReader::new(recv);
+            let offer: Offer = reader.read(MAX_OPENING_BYTES).await.unwrap();
+            assert_eq!(offer.purpose, Purpose::Pair);
+            assert_eq!(offer.grant, Some(link_grant));
+            writer
+                .write(&AnswerLine {
+                    answer: Answer::Accepted,
+                })
+                .await
+                .unwrap();
+            let hello: PairMessage = reader
+                .read(crate::pairing::MAX_PAIR_MESSAGE_BYTES)
+                .await
+                .unwrap();
+            let PairMessage::Hello {
+                grant: peer_grant_in,
+                ..
+            } = hello
+            else {
+                panic!("expected PairMessage::Hello");
+            };
+            let host_grant_for_companion = Grant::generate();
+            writer
+                .write(&PairMessage::Welcome {
+                    device: DeviceInfo {
+                        name: "Desktop Rig".to_owned(),
+                        kind: DeviceKind::Desktop,
+                        os: DeviceOs::Linux,
+                    },
+                    grant: host_grant_for_companion,
+                })
+                .await
+                .unwrap();
+            crate::client::end_session(conn, writer, reader).await;
+
+            // 2. Accept Purpose::Control after companion restart WITHOUT re-pairing.
+            let incoming2 = host.accept().await.expect("control connection");
+            let conn2 = incoming2.await.expect("accept control");
+            assert_eq!(
+                conn2.remote_id(),
+                first_peer_id,
+                "restarted companion must present identical ed25519 EndpointId"
+            );
+            let (send2, recv2) = conn2.accept_bi().await.expect("accept control bi");
+            let mut writer2 = FrameWriter::new(send2);
+            let mut reader2 = FrameReader::new(recv2);
+            let offer2: Offer = reader2.read(MAX_OPENING_BYTES).await.unwrap();
+            assert_eq!(offer2.purpose, Purpose::Control);
+            assert_eq!(
+                offer2.grant,
+                Some(host_grant_for_companion),
+                "restarted companion must present persisted grant_out"
+            );
+            writer2
+                .write(&AnswerLine {
+                    answer: Answer::Accepted,
+                })
+                .await
+                .unwrap();
+            writer2
+                .write(&CompanionEvent::State(InstanceState {
+                    device_name: "Desktop Rig".to_owned(),
+                    active_account: Some("Alex".to_owned()),
+                    console_mode: false,
+                    running_game_id: None,
+                    running_game_title: None,
+                    running_session_id: None,
+                }))
+                .await
+                .unwrap();
+            writer2.finish();
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            host.close().await;
+            (
+                first_peer_id.to_string(),
+                peer_grant_in,
+                host_grant_for_companion,
+            )
+        });
+
+        // Session 1: bind with keystore, pair via link, then shut down.
+        let first_handle = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+        let original_endpoint_id = first_handle.endpoint_id();
+
+        let summary = first_handle.pair_with_link(link_url).await.unwrap();
+        assert_eq!(summary.endpoint_id, host_id);
+        assert_eq!(summary.device_name, "Desktop Rig");
+        assert_eq!(first_handle.paired_peer_ids().await, vec![host_id.clone()]);
+        first_handle.shutdown().await.unwrap();
+
+        // Inspect confirms Ready with the exact same endpoint ID.
+        assert_eq!(
+            inspect_keystore_identity(vault_dir.path_string(), master_key.clone()).unwrap(),
+            IdentityStatus::Ready {
+                endpoint_id: original_endpoint_id.clone()
+            }
+        );
+
+        // Session 2 (simulated app restart): bind again from the same keystore.
+        let restarted = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            false,
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(restarted.endpoint_id(), original_endpoint_id);
+        assert_eq!(restarted.paired_peer_ids().await, vec![host_id.clone()]);
+        assert_eq!(restarted.paired_peers().await, vec![summary]);
+
+        // Open a live Purpose::Control session using persisted grants without re-pairing!
+        let mut session = restarted.open_control(&host_id).await.unwrap();
+        let event = session.next_event().await.unwrap();
+        match event {
+            CompanionEvent::State(state) => assert_eq!(state.device_name, "Desktop Rig"),
+            other => panic!("expected State event, got {other:?}"),
+        }
+        session.close();
+
+        let (seen_companion_id, host_expected_in, host_expected_out) = host_task.await.unwrap();
+        assert_eq!(seen_companion_id, original_endpoint_id);
+        let stored = restarted.paired_peer(&host_id).await.unwrap();
+        assert_eq!(stored.grant_in, host_expected_in);
+        assert_eq!(stored.grant_out, host_expected_out);
+
+        // Forgetting the peer removes it across restarts as well.
+        assert!(restarted.forget_peer(host_id.clone()).await.unwrap());
+        assert!(restarted.paired_peer_ids().await.is_empty());
+        restarted.shutdown().await.unwrap();
+
+        let third = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key,
+            companion_info,
+            false,
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(third.endpoint_id(), original_endpoint_id);
+        assert!(third.paired_peer_ids().await.is_empty());
+        third.shutdown().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn keystore_code_pairing_persists_across_restart_and_corruption_refuses_silent_reset() {
+        let vault_dir = TempApiVault::new("code_restart_corrupt");
+        let master_key = vec![0x3cu8; 32];
+        let companion_info = DeviceInfo {
+            name: "Companion Tablet".to_owned(),
+            kind: DeviceKind::Handheld,
+            os: DeviceOs::Linux,
+        };
+
+        let (host_id, direct_addrs, _code_rx, host_task) = spawn_code_pairing_acceptor(
+            DeviceInfo {
+                name: "Living room TV".into(),
+                kind: DeviceKind::Tv,
+                os: DeviceOs::Linux,
+            },
+            true,
+        )
+        .await;
+
+        let handle = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+        let original_id = handle.endpoint_id();
+
+        let _ = handle
+            .start_code_pairing(host_id.to_string(), direct_addrs)
+            .await
+            .unwrap();
+        let _ = handle
+            .confirm_code_pairing(host_id.to_string())
+            .await
+            .unwrap();
+        let host_paired = host_task.await.unwrap().unwrap();
+        handle.shutdown().await.unwrap();
+
+        // Restart and confirm code-paired grants survived.
+        let restarted = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            false,
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(restarted.endpoint_id(), original_id);
+        let persisted = restarted.paired_peer(&host_id.to_string()).await.unwrap();
+        assert_eq!(persisted.grant_out, host_paired.grant_in);
+        assert_eq!(persisted.grant_in, host_paired.grant_out);
+        restarted.shutdown().await.unwrap();
+
+        // Corrupt vault.enc on disk.
+        let vault_file = vault_dir.0.join("vault.enc");
+        std::fs::write(&vault_file, b"corrupted-vault-bytes").unwrap();
+
+        assert!(matches!(
+            inspect_keystore_identity(vault_dir.path_string(), master_key.clone()).unwrap(),
+            IdentityStatus::Corrupted { .. }
+        ));
+
+        // Must refuse silent regeneration.
+        let err = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info.clone(),
+            true,
+            false,
+        )
+        .await
+        .err()
+        .expect("corrupted vault must refuse silent regeneration");
+        assert!(err.contains("could not be read"));
+
+        // Explicit regeneration succeeds with a brand-new EndpointId and cleared peers.
+        let regenerated = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            master_key.clone(),
+            companion_info,
+            true,
+            true,
+        )
+        .await
+        .unwrap();
+        assert_ne!(regenerated.endpoint_id(), original_id);
+        assert!(regenerated.paired_peer_ids().await.is_empty());
+        assert_eq!(
+            inspect_keystore_identity(vault_dir.path_string(), master_key).unwrap(),
+            IdentityStatus::Ready {
+                endpoint_id: regenerated.endpoint_id()
+            }
+        );
+        regenerated.shutdown().await.unwrap();
     }
 }

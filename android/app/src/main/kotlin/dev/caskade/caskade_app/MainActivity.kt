@@ -12,12 +12,15 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private lateinit var activeSessionNotifier: ActiveSessionNotifier
+    private lateinit var secureKeystoreChannelHandler: SecureKeystoreChannel
     private var activeSessionChannel: MethodChannel? = null
+    private var secureKeystoreChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         activeSessionNotifier = ActiveSessionNotifier(this)
+        secureKeystoreChannelHandler = SecureKeystoreChannel(this)
         handleLaunchIntent(intent, isColdLaunch = true)
     }
 
@@ -25,6 +28,9 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         if (!::activeSessionNotifier.isInitialized) {
             activeSessionNotifier = ActiveSessionNotifier(this)
+        }
+        if (!::secureKeystoreChannelHandler.isInitialized) {
+            secureKeystoreChannelHandler = SecureKeystoreChannel(this)
         }
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -35,12 +41,21 @@ class MainActivity : FlutterActivity() {
         ActiveSessionNotifier.setActionSink { action ->
             activeSessionChannel?.invokeMethod("onAction", action)
         }
+
+        val keystoreChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SecureKeystoreChannel.CHANNEL_NAME,
+        )
+        keystoreChannel.setMethodCallHandler(secureKeystoreChannelHandler::handle)
+        secureKeystoreChannel = keystoreChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         ActiveSessionNotifier.setActionSink(null)
         activeSessionChannel?.setMethodCallHandler(null)
         activeSessionChannel = null
+        secureKeystoreChannel?.setMethodCallHandler(null)
+        secureKeystoreChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

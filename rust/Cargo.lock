@@ -316,6 +316,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 name = "caskade-companion-bridge"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "flutter_rust_bridge",
  "iroh",
  "iroh-tickets",
@@ -326,6 +327,7 @@ dependencies = [
  "sha2",
  "thiserror 2.0.21",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
