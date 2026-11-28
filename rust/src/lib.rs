@@ -20,6 +20,7 @@ mod frb_generated;
 pub mod keystore;
 pub mod lan;
 pub mod pairing;
+pub mod peer_store;
 pub mod protocol;
 pub mod thumbnails;
 pub mod ticket;

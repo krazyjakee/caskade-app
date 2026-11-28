@@ -45,6 +45,7 @@ const VAULT_MAGIC: &[u8; 8] = b"CSKVLT01";
 const VAULT_FILE_NAME: &str = "vault.enc";
 const IDENTITY_KEY: &str = "identity/ed25519";
 const PEER_PREFIX: &str = "peer/";
+const PENDING_FORGET_PREFIX: &str = "pending_forget/";
 
 /// Errors returned by the companion keystore engine.
 ///
@@ -705,7 +706,11 @@ impl KeystoreVault {
         let key = format!("{PEER_PREFIX}{normalized_id}");
         let result = self.store.put_secret(&key, &encoded);
         encoded.zeroize();
-        result
+        result?;
+        // Re-pairing supersedes any earlier queued forget notification.
+        let pending_key = format!("{PENDING_FORGET_PREFIX}{normalized_id}");
+        let _ = self.store.delete_secret(&pending_key)?;
+        Ok(())
     }
 
     /// Loads a paired peer's persisted grants and address metadata by peer
@@ -765,6 +770,70 @@ impl KeystoreVault {
             }
         }
         Ok(peers)
+    }
+
+    /// Stores a one-purpose outbound `grant_out` inside the encrypted keystore
+    /// so an offline forgotten peer can still be notified via `Purpose::Forget`
+    /// once it comes back online.
+    ///
+    /// This key is stored under `pending_forget/<endpoint_id>`, completely
+    /// separate from active `peer/<endpoint_id>` grants so incoming
+    /// connections from the forgotten peer remain refused immediately.
+    pub fn save_pending_forget_grant(
+        &self,
+        endpoint_id: &str,
+        grant_out: Grant,
+    ) -> Result<(), KeystoreError> {
+        let normalized_id = normalise_peer_key(endpoint_id);
+        if normalized_id.is_empty() {
+            return Err(KeystoreError::InvalidEntry(
+                "pending forget endpoint ID cannot be empty".to_owned(),
+            ));
+        }
+        let mut bytes = *grant_out.as_bytes();
+        let key = format!("{PENDING_FORGET_PREFIX}{normalized_id}");
+        let result = self.store.put_secret(&key, &bytes);
+        bytes.zeroize();
+        result
+    }
+
+    /// Loads the encrypted one-purpose `grant_out` for a queued pending forget.
+    pub fn load_pending_forget_grant(
+        &self,
+        endpoint_id: &str,
+    ) -> Result<Option<Grant>, KeystoreError> {
+        let key = format!("{PENDING_FORGET_PREFIX}{}", normalise_peer_key(endpoint_id));
+        let Some(mut raw) = self.store.get_secret(&key)? else {
+            return Ok(None);
+        };
+        if raw.len() != GRANT_BYTES {
+            raw.zeroize();
+            return Err(KeystoreError::Corrupted(
+                "stored pending forget grant has unexpected length".to_owned(),
+            ));
+        }
+        let mut bytes = [0u8; GRANT_BYTES];
+        bytes.copy_from_slice(&raw);
+        raw.zeroize();
+        let grant = Grant::from_bytes(bytes);
+        bytes.zeroize();
+        Ok(Some(grant))
+    }
+
+    /// Scrubs the temporary outbound forget grant once `Purpose::Forget` has
+    /// been delivered (or the peer refused, confirming it already forgot us).
+    pub fn delete_pending_forget_grant(&self, endpoint_id: &str) -> Result<bool, KeystoreError> {
+        let key = format!("{PENDING_FORGET_PREFIX}{}", normalise_peer_key(endpoint_id));
+        self.store.delete_secret(&key)
+    }
+
+    /// Lists endpoint IDs with encrypted pending forget grants in sorted order.
+    pub fn list_pending_forget_ids(&self) -> Result<Vec<String>, KeystoreError> {
+        let keys = self.store.list_keys(PENDING_FORGET_PREFIX)?;
+        Ok(keys
+            .into_iter()
+            .filter_map(|key| key.strip_prefix(PENDING_FORGET_PREFIX).map(str::to_owned))
+            .collect())
     }
 }
 

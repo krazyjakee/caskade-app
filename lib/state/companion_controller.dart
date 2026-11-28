@@ -110,6 +110,9 @@ class CompanionController extends ChangeNotifier {
       _handleNearbyChange,
       onError: (Object _) {},
     );
+    _forgottenInstanceSub = _transport.forgottenInstanceIds.listen(
+      _handleRemoteForget,
+    );
   }
 
   final CompanionTransport _transport;
@@ -123,6 +126,7 @@ class CompanionController extends ChangeNotifier {
   late final ThumbnailDiskCache _thumbnailCache;
   StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
   StreamSubscription<NearbyChange>? _nearbyChangesSub;
+  StreamSubscription<String>? _forgottenInstanceSub;
   final StreamController<void> _openRemoteRequests =
       StreamController<void>.broadcast();
   bool _pendingOpenRemote = false;
@@ -142,6 +146,7 @@ class CompanionController extends ChangeNotifier {
   bool _loading = true;
   bool _disposed = false;
   String? _statusMessage;
+  String? _noticeMessage;
   String? _errorMessage;
   List<PairedInstance> _pairedInstances = const [];
   List<NearbyInstance> _nearbyInstances = const [];
@@ -173,6 +178,7 @@ class CompanionController extends ChangeNotifier {
   bool get isDemoMode => _transport.isDemoMode;
   bool get isLoading => _loading;
   String? get statusMessage => _statusMessage;
+  String? get noticeMessage => _noticeMessage;
   String? get errorMessage => _errorMessage;
   List<PairedInstance> get pairedInstances => _pairedInstances;
   List<NearbyInstance> get nearbyInstances => _nearbyInstances;
@@ -265,6 +271,8 @@ class CompanionController extends ChangeNotifier {
     _nearbyChangesSub = null;
     unawaited(_activeSessionActionSub?.cancel());
     _activeSessionActionSub = null;
+    unawaited(_forgottenInstanceSub?.cancel());
+    _forgottenInstanceSub = null;
     unawaited(_openRemoteRequests.close());
     unawaited(
       _syncMulticastLock().whenComplete(() {
@@ -414,6 +422,12 @@ class CompanionController extends ChangeNotifier {
   void clearError() {
     if (_errorMessage == null) return;
     _errorMessage = null;
+    notifyListeners();
+  }
+
+  void clearNotice() {
+    if (_noticeMessage == null) return;
+    _noticeMessage = null;
     notifyListeners();
   }
 
@@ -639,6 +653,12 @@ class CompanionController extends ChangeNotifier {
         _wakingInstance = null;
         unawaited(_safeCancelTransportWake(instanceId));
       }
+      if (_pendingLaunch?.instanceId == instanceId) {
+        ++_launchSequence;
+        _launchWaitTimer?.cancel();
+        _launchWaitTimer = null;
+        _pendingLaunch = null;
+      }
       await _transport.forgetInstance(instanceId);
       if (_disposed) return;
       _pairedInstances = _pairedInstances
@@ -658,6 +678,45 @@ class CompanionController extends ChangeNotifier {
       _errorMessage = _formatError(error);
       notifyListeners();
     }
+  }
+
+  void _handleRemoteForget(String instanceId) {
+    if (_disposed) return;
+    final forgotten = _findInstance(instanceId);
+    if (forgotten == null) return;
+
+    if (isWaking(instanceId)) {
+      ++_wakeSequence;
+      _cancelActiveWakeAttempt();
+      _stopWakeTimers();
+      _wakingInstance = null;
+      unawaited(_safeCancelTransportWake(instanceId));
+    }
+    if (_pendingLaunch?.instanceId == instanceId) {
+      ++_launchSequence;
+      _launchWaitTimer?.cancel();
+      _launchWaitTimer = null;
+      _pendingLaunch = null;
+    }
+    if (_activePairing?.deviceId == instanceId) {
+      _activePairing = null;
+    }
+
+    _pairedInstances = _pairedInstances
+        .where((d) => d.id != instanceId)
+        .toList();
+    if (_activeInstanceId == instanceId) {
+      _activeInstanceId = _pairedInstances.isEmpty
+          ? null
+          : _pairedInstances.first.id;
+    }
+
+    final notice = '${forgotten.name} ended pairing';
+    _errorMessage = null;
+    _statusMessage = notice;
+    _noticeMessage = notice;
+    notifyListeners();
+    unawaited(_syncActiveSession());
   }
 
   Future<bool> launchGame(String gameId) async {

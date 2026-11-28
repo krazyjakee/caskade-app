@@ -17,8 +17,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub const LINK_PREFIX: &str = "caskade://pair?t=";
 pub const GRANT_BYTES: usize = 32;
 
-/// 32-byte capability grant; never shown in `Debug` output.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// 32-byte capability grant; never shown in `Debug` output and compared in
+/// constant time.
+#[derive(Clone, Copy, Eq)]
 pub struct Grant([u8; GRANT_BYTES]);
 
 impl Grant {
@@ -34,6 +35,16 @@ impl Grant {
 
     pub fn as_bytes(&self) -> &[u8; GRANT_BYTES] {
         &self.0
+    }
+
+    /// Constant-time equality comparison so early-returning compares cannot
+    /// leak grant bytes.
+    pub fn ct_eq(&self, other: &Self) -> bool {
+        let mut diff = 0u8;
+        for (&a, &b) in self.0.iter().zip(other.0.iter()) {
+            diff |= a ^ b;
+        }
+        std::hint::black_box(diff) == 0
     }
 
     pub fn to_hex(&self) -> String {
@@ -68,6 +79,12 @@ fn nibble(byte: u8) -> Option<u8> {
         b'a'..=b'f' => Some(byte - b'a' + 10),
         b'A'..=b'F' => Some(byte - b'A' + 10),
         _ => None,
+    }
+}
+
+impl PartialEq for Grant {
+    fn eq(&self, other: &Self) -> bool {
+        self.ct_eq(other)
     }
 }
 

@@ -67,6 +67,10 @@ abstract class CompanionTransport {
   /// Whether this transport is using local demo fixtures rather than live peers.
   bool get isDemoMode;
 
+  /// Emits endpoint IDs of paired instances that ended pairing remotely via
+  /// an incoming `Purpose::Forget` session.
+  Stream<String> get forgottenInstanceIds => const Stream<String>.empty();
+
   /// Loads initial paired devices, nearby mDNS announcements, and cached games.
   Future<CompanionSnapshot> loadInitial();
 

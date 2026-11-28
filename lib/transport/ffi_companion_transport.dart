@@ -67,6 +67,9 @@ class FfiCompanionTransport implements CompanionTransport {
     return client.subscribeNearbyInstances().map(mapNearbyEventDto);
   }
 
+  @override
+  Stream<String> get forgottenInstanceIds => const Stream<String>.empty();
+
   Never _unlinked(String method) {
     throw StateError(
       'Native Rust companion bridge is not linked for "$method". '

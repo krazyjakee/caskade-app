@@ -185,6 +185,7 @@ class _CompanionShellState extends State<_CompanionShell> {
         final palette = CaskadePalette.of(context);
         final controller = widget.controller;
         final error = controller.errorMessage;
+        final notice = controller.noticeMessage;
         return NexusBackdrop(
           child: Scaffold(
             backgroundColor: Colors.transparent,
@@ -265,6 +266,58 @@ class _CompanionShellState extends State<_CompanionShell> {
                             IconButton(
                               tooltip: 'Dismiss notice',
                               onPressed: controller.clearError,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: palette.fgMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (notice != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Material(
+                      color: palette.accent.withValues(
+                        alpha: palette.isDark ? 0.16 : 0.12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          palette.radiusInput,
+                        ),
+                        side: BorderSide(
+                          color: palette.accent.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: palette.accent,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                notice,
+                                style: TextStyle(
+                                  color: palette.fg,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Dismiss notice',
+                              onPressed: controller.clearNotice,
                               visualDensity: VisualDensity.compact,
                               icon: Icon(
                                 Icons.close_rounded,

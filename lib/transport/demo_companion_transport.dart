@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import '../data/thumbnail_cache.dart';
@@ -159,6 +160,8 @@ class DemoCompanionTransport implements CompanionTransport {
   final List<PairedInstance> _paired;
   final List<NearbyInstance> _nearby;
   final List<GameSummary> _games;
+  final StreamController<String> _forgottenInstances =
+      StreamController<String>.broadcast();
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
 
@@ -167,6 +170,21 @@ class DemoCompanionTransport implements CompanionTransport {
 
   @override
   Stream<NearbyChange> get nearbyChanges => const Stream<NearbyChange>.empty();
+
+  @override
+  Stream<String> get forgottenInstanceIds => _forgottenInstances.stream;
+
+  /// Simulates an incoming `Purpose::Forget` session from a paired desktop
+  /// instance, removing the pairing cleanly without deleting library data.
+  void simulateRemoteForget(String instanceId) {
+    final existed = _paired.any((d) => d.id == instanceId);
+    if (!existed) return;
+    _paired.removeWhere((d) => d.id == instanceId);
+    if (_activeId == instanceId) {
+      _activeId = _paired.isEmpty ? null : _paired.first.id;
+    }
+    _forgottenInstances.add(instanceId);
+  }
 
   @override
   Future<CompanionSnapshot> loadInitial() async {
