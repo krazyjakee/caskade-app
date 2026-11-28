@@ -5,7 +5,9 @@ import '../models/game.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
+import '../widgets/launch_wait_banner.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/stop_game_dialog.dart';
 
 /// Home / Now Playing tab showing the connected Caskade instance, its active
 /// game or Continue Playing hero, quick controls, and Recently Played shelf.
@@ -28,11 +30,29 @@ class NowPlayingScreen extends StatelessWidget {
       return _EmptyNoDevices(onOpenDevices: onOpenDevices);
     }
 
+    final pendingLaunch = controller.activePendingLaunch;
+    final launchingGame = controller.launchingGame;
     final running = controller.runningGame;
     final recent = controller.recentlyPlayed;
-    final continueGame = running ?? (recent.isNotEmpty ? recent.first : null);
+    final heroGame =
+        launchingGame ?? running ?? (recent.isNotEmpty ? recent.first : null);
+    final isHeroStarting =
+        pendingLaunch != null &&
+        heroGame != null &&
+        pendingLaunch.gameId == heroGame.id;
+    final isHeroRunning =
+        !isHeroStarting &&
+        running != null &&
+        heroGame != null &&
+        running.id == heroGame.id;
+    final isHeroStopping =
+        isHeroRunning && controller.isStoppingOnActiveInstance;
+    final canStartNew =
+        instance.link.isReachable &&
+        !controller.isLaunching &&
+        !controller.isStoppingGame;
     final shelfGames = recent
-        .where((g) => g.id != continueGame?.id)
+        .where((g) => g.id != heroGame?.id)
         .take(6)
         .toList();
 
@@ -47,14 +67,23 @@ class NowPlayingScreen extends StatelessWidget {
               ? () => controller.wakeInstance(instance.id)
               : null,
         ),
+        if (pendingLaunch != null) ...[
+          const SizedBox(height: 12),
+          LaunchWaitBanner(pendingLaunch: pendingLaunch),
+        ],
         const SizedBox(height: 16),
-        if (continueGame != null)
+        if (heroGame != null)
           _HeroCard(
             instance: instance,
-            game: continueGame,
-            isRunning: running != null && running.id == continueGame.id,
-            onPlay: () => controller.launchGame(continueGame.id),
-            onStop: () => _confirmStop(context, continueGame.title),
+            game: heroGame,
+            isRunning: isHeroRunning,
+            isStarting: isHeroStarting,
+            awaitingHostConfirmation:
+                pendingLaunch?.awaitingHostConfirmation ?? false,
+            isStopping: isHeroStopping,
+            canLaunch: canStartNew && heroGame.status.canPlay,
+            onPlay: () => controller.launchGame(heroGame.id),
+            onStop: () => _confirmStop(context, heroGame.title, instance.name),
             onOpenRemote: onOpenRemote,
           ),
         const SizedBox(height: 16),
@@ -145,7 +174,7 @@ class NowPlayingScreen extends StatelessWidget {
                 final game = shelfGames[index];
                 return _ShelfCard(
                   game: game,
-                  canLaunch: instance.link.isReachable && game.status.canPlay,
+                  canLaunch: canStartNew && game.status.canPlay,
                   onPlay: () => controller.launchGame(game.id),
                 );
               },
@@ -156,30 +185,17 @@ class NowPlayingScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmStop(BuildContext context, String gameTitle) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Stop $gameTitle?'),
-        content: Text(
-          'This ends $gameTitle on ${controller.activeInstance?.name ?? 'your computer'}. Unsaved progress may be lost.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep playing'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: CaskadeTokens.danger,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Stop'),
-          ),
-        ],
-      ),
+  Future<void> _confirmStop(
+    BuildContext context,
+    String gameTitle,
+    String instanceName,
+  ) async {
+    final confirmed = await confirmStopGameDialog(
+      context,
+      gameTitle: gameTitle,
+      instanceName: instanceName,
     );
-    if (confirmed ?? false) {
+    if (confirmed) {
       await controller.stopRunningGame();
     }
   }
@@ -298,6 +314,10 @@ class _HeroCard extends StatelessWidget {
     required this.instance,
     required this.game,
     required this.isRunning,
+    required this.isStarting,
+    required this.awaitingHostConfirmation,
+    required this.isStopping,
+    required this.canLaunch,
     required this.onPlay,
     required this.onStop,
     required this.onOpenRemote,
@@ -306,14 +326,35 @@ class _HeroCard extends StatelessWidget {
   final PairedInstance instance;
   final GameSummary game;
   final bool isRunning;
+  final bool isStarting;
+  final bool awaitingHostConfirmation;
+  final bool isStopping;
+  final bool canLaunch;
   final VoidCallback onPlay;
   final VoidCallback onStop;
   final VoidCallback onOpenRemote;
 
   @override
   Widget build(BuildContext context) {
+    final eyebrow = isStarting
+        ? 'STARTING'
+        : isStopping
+        ? 'STOPPING'
+        : isRunning
+        ? 'NOW PLAYING'
+        : 'CONTINUE PLAYING';
+    final eyebrowColor = isStarting
+        ? (awaitingHostConfirmation
+              ? CaskadeTokens.warning
+              : CaskadeTokens.accentAlt)
+        : isStopping
+        ? CaskadeTokens.danger
+        : isRunning
+        ? CaskadeTokens.accentAlt
+        : CaskadeTokens.fgMuted;
+
     return HudPanel(
-      highlighted: isRunning,
+      highlighted: isRunning || isStarting,
       showCorners: true,
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -322,18 +363,23 @@ class _HeroCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                isRunning ? 'NOW PLAYING' : 'CONTINUE PLAYING',
+                eyebrow,
                 style: TextStyle(
-                  color: isRunning
-                      ? CaskadeTokens.accentAlt
-                      : CaskadeTokens.fgMuted,
+                  color: eyebrowColor,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
                 ),
               ),
               const Spacer(),
-              GameStatusBadge(status: game.status),
+              if (isStarting)
+                StartingStatusBadge(
+                  awaitingConfirmation: awaitingHostConfirmation,
+                )
+              else if (isStopping)
+                const StoppingStatusBadge()
+              else
+                GameStatusBadge(status: game.status),
             ],
           ),
           const SizedBox(height: 10),
@@ -366,32 +412,56 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              if (isRunning) ...[
+              if (isStarting)
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: onOpenRemote,
+                    onPressed: null,
+                    icon: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: awaitingHostConfirmation
+                            ? CaskadeTokens.warning
+                            : CaskadeTokens.accentAlt,
+                      ),
+                    ),
+                    label: const Text('Starting…'),
+                  ),
+                )
+              else if (isRunning) ...[
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: isStopping ? null : onOpenRemote,
                     icon: const Icon(Icons.gamepad_outlined, size: 18),
                     label: const Text('Control on TV'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 OutlinedButton.icon(
-                  onPressed: onStop,
+                  onPressed: isStopping ? null : onStop,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: CaskadeTokens.danger,
                     side: BorderSide(
                       color: CaskadeTokens.danger.withValues(alpha: 0.55),
                     ),
                   ),
-                  icon: const Icon(Icons.stop_rounded, size: 18),
-                  label: const Text('Stop…'),
+                  icon: isStopping
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: CaskadeTokens.danger,
+                          ),
+                        )
+                      : const Icon(Icons.stop_rounded, size: 18),
+                  label: Text(isStopping ? 'Stopping…' : 'Stop…'),
                 ),
               ] else
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: instance.link.isReachable && game.status.canPlay
-                        ? onPlay
-                        : null,
+                    onPressed: canLaunch ? onPlay : null,
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
                     label: Text('Play on ${instance.name}'),
                   ),

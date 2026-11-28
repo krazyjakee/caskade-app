@@ -55,6 +55,38 @@ class GameStatusBadge extends StatelessWidget {
   }
 }
 
+/// Displays an in-flight remote launch state (icon + label, never colour alone).
+class StartingStatusBadge extends StatelessWidget {
+  const StartingStatusBadge({this.awaitingConfirmation = false, super.key});
+
+  final bool awaitingConfirmation;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = awaitingConfirmation
+        ? CaskadeTokens.warning
+        : CaskadeTokens.accentAlt;
+    final icon = awaitingConfirmation
+        ? Icons.desktop_windows_rounded
+        : Icons.hourglass_top_rounded;
+    return _PillBadge(color: color, icon: icon, label: 'Starting…');
+  }
+}
+
+/// Displays an in-flight remote stop state (icon + label, never colour alone).
+class StoppingStatusBadge extends StatelessWidget {
+  const StoppingStatusBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const _PillBadge(
+      color: CaskadeTokens.danger,
+      icon: Icons.stop_circle_outlined,
+      label: 'Stopping…',
+    );
+  }
+}
+
 class _PillBadge extends StatelessWidget {
   const _PillBadge({
     required this.color,

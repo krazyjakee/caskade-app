@@ -4,7 +4,7 @@ import '../models/game.dart';
 import '../theme/caskade_tokens.dart';
 import 'status_badge.dart';
 
-/// Compact art-forward game tile with one-press Play / Stop action.
+/// Compact art-forward game tile with remote Play / Stop and wait-state badges.
 class GameListCard extends StatelessWidget {
   const GameListCard({
     required this.game,
@@ -13,6 +13,9 @@ class GameListCard extends StatelessWidget {
     required this.onTap,
     required this.onPlayOrStop,
     required this.onToggleFavourite,
+    this.isStarting = false,
+    this.awaitingHostConfirmation = false,
+    this.isStopping = false,
     super.key,
   });
 
@@ -22,19 +25,29 @@ class GameListCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onPlayOrStop;
   final VoidCallback onToggleFavourite;
+  final bool isStarting;
+  final bool awaitingHostConfirmation;
+  final bool isStopping;
 
   @override
   Widget build(BuildContext context) {
     final artGradient = _artGradientForSeed(game.accentSeed);
+    final borderColor = isStarting
+        ? (awaitingHostConfirmation
+                  ? CaskadeTokens.warning
+                  : CaskadeTokens.accentAlt)
+              .withValues(alpha: 0.7)
+        : isStopping
+        ? CaskadeTokens.danger.withValues(alpha: 0.7)
+        : isRunning
+        ? CaskadeTokens.accentAlt.withValues(alpha: 0.7)
+        : CaskadeTokens.borderStrong;
+
     return Material(
       color: CaskadeTokens.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(CaskadeTokens.radiusPanel),
-        side: BorderSide(
-          color: isRunning
-              ? CaskadeTokens.accentAlt.withValues(alpha: 0.7)
-              : CaskadeTokens.borderStrong,
-        ),
+        side: BorderSide(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -120,12 +133,66 @@ class GameListCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        if (isRunning)
+                        if (isStarting)
+                          StartingStatusBadge(
+                            awaitingConfirmation: awaitingHostConfirmation,
+                          )
+                        else if (isStopping)
+                          const StoppingStatusBadge()
+                        else if (isRunning)
                           const _RunningPill()
                         else
                           GameStatusBadge(status: game.status),
                         const Spacer(),
-                        if (isRunning)
+                        if (isStarting)
+                          FilledButton.icon(
+                            onPressed: null,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                            ),
+                            icon: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: awaitingHostConfirmation
+                                    ? CaskadeTokens.warning
+                                    : CaskadeTokens.accentAlt,
+                              ),
+                            ),
+                            label: const Text('Starting…'),
+                          )
+                        else if (isStopping)
+                          OutlinedButton.icon(
+                            onPressed: null,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: CaskadeTokens.danger,
+                              side: BorderSide(
+                                color: CaskadeTokens.danger.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ),
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                            ),
+                            icon: const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: CaskadeTokens.danger,
+                              ),
+                            ),
+                            label: const Text('Stopping…'),
+                          )
+                        else if (isRunning)
                           OutlinedButton.icon(
                             onPressed: onPlayOrStop,
                             style: OutlinedButton.styleFrom(
@@ -142,7 +209,7 @@ class GameListCard extends StatelessWidget {
                               ),
                             ),
                             icon: const Icon(Icons.stop_rounded, size: 16),
-                            label: const Text('Stop'),
+                            label: const Text('Stop…'),
                           )
                         else if (game.status.canPlay)
                           FilledButton.icon(

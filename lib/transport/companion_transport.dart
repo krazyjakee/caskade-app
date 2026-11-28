@@ -2,6 +2,22 @@ import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
 
+/// Exception thrown when a paired Caskade host explicitly refuses a remote
+/// command via `CommandResult { ok: false, message: ... }` (for example an
+/// age-limit admin PIN denial, cancelled launch choice, or save conflict).
+///
+/// [toString] returns [message] verbatim so the UI can display the host's exact
+/// refusal reason without noisy Dart exception prefixes.
+class CommandRefusedException implements Exception {
+  const CommandRefusedException(this.message);
+
+  /// Verbatim refusal reason from `CommandResult.message`.
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Snapshot of the companion transport's current state.
 class CompanionSnapshot {
   const CompanionSnapshot({
