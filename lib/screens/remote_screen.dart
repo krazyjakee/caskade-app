@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/remote_command.dart';
 import '../state/companion_controller.dart';
@@ -11,15 +13,48 @@ import '../widgets/hud_panel.dart';
 /// Couch remote for driving a connected Caskade instance's UI and console mode.
 ///
 /// Button meanings follow Caskade's Design Guidelines §5 verbatim:
-/// A selects, B goes back, X opens quick look, Y searches, Start opens the
-/// context menu, LB/RB switch tabs, and Guide raises Caskade over a game.
+/// A selects, B goes back, X opens quick look, Y searches, Menu (Start) opens
+/// the context menu, View (Select) switches view chrome, LB/RB switch tabs,
+/// LT/RT page lists, and Guide raises Caskade over a game.
+///
+/// Directional D-pad buttons support hold-to-repeat matching `caskade-input`'s
+/// `Timing` cadence, and the deck adapts between portrait and an ergonomic
+/// two-thumb landscape controller layout.
 class RemoteScreen extends StatelessWidget {
   const RemoteScreen({required this.controller, super.key});
+
+  /// Delay before a held D-pad direction begins repeating.
+  static const Duration dpadRepeatInitialDelay = Duration(milliseconds: 350);
+
+  /// Interval between repeated D-pad actions while held.
+  static const Duration dpadRepeatInterval = Duration(milliseconds: 110);
+
+  /// Minimum width required to activate the two-thumb landscape controller
+  /// deck when the viewport is wider than tall.
+  static const double landscapeMinWidth = 560;
 
   final CompanionController controller;
 
   Future<void> _send(PadAction action) async {
-    unawaited(HapticFeedback.selectionClick());
+    switch (action) {
+      case PadAction.confirm:
+      case PadAction.guide:
+        unawaited(HapticFeedback.lightImpact());
+      case PadAction.navUp:
+      case PadAction.navDown:
+      case PadAction.navLeft:
+      case PadAction.navRight:
+      case PadAction.back:
+      case PadAction.quickLook:
+      case PadAction.search:
+      case PadAction.menu:
+      case PadAction.view:
+      case PadAction.tabPrev:
+      case PadAction.tabNext:
+      case PadAction.pagePrev:
+      case PadAction.pageNext:
+        unawaited(HapticFeedback.selectionClick());
+    }
     await controller.sendPadAction(action);
   }
 
@@ -27,114 +62,112 @@ class RemoteScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final instance = controller.activeInstance;
     final reachable = instance != null && instance.link.isReachable;
+    final statusText = instance == null
+        ? 'No connected instance'
+        : reachable
+        ? (controller.lastRemoteAction ?? 'Controlling ${instance.name}')
+        : '${instance.name} is offline';
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape =
+            constraints.maxWidth > constraints.maxHeight &&
+            constraints.maxWidth >= landscapeMinWidth;
+        if (isLandscape) {
+          return _buildLandscapeLayout(
+            constraints: constraints,
+            reachable: reachable,
+            statusText: statusText,
+          );
+        }
+        return _buildPortraitLayout(
+          reachable: reachable,
+          statusText: statusText,
+        );
+      },
+    );
+  }
+
+  Widget _buildPortraitLayout({
+    required bool reachable,
+    required String statusText,
+  }) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
-        HudPanel(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                reachable
-                    ? Icons.wifi_tethering_rounded
-                    : Icons.link_off_rounded,
-                size: 18,
-                color: reachable
-                    ? CaskadeTokens.accentAlt
-                    : CaskadeTokens.statusMissing,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  instance == null
-                      ? 'No connected instance'
-                      : reachable
-                      ? (controller.lastRemoteAction ??
-                            'Controlling ${instance.name}')
-                      : '${instance.name} is offline',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: CaskadeTokens.fg,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        _StatusBanner(reachable: reachable, text: statusText),
+        const SizedBox(height: 12),
+        _QuickViewBar(controller: controller, reachable: reachable, height: 38),
         const SizedBox(height: 14),
-        // Quick view navigation bar
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: RemoteView.values.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final view = RemoteView.values[index];
-              final active = controller.lastRemoteView == view;
-              return ChoiceChip(
-                label: Text(view.label),
-                selected: active,
-                showCheckmark: false,
-                onSelected: reachable ? (_) => controller.openView(view) : null,
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        // Bumpers + Guide row
+        // Triggers row (LT / RT)
         Row(
           children: [
             Expanded(
-              child: _BumperButton(
-                label: 'LB',
-                semanticsLabel: 'Previous tab',
+              child: _ShoulderButton(
+                label: 'LT',
+                caption: 'Page up',
+                semanticsLabel: 'Page up',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.tabPrev),
+                onPressed: () => unawaited(_send(PadAction.pagePrev)),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: FilledButton.icon(
-                onPressed: reachable ? () => _send(PadAction.guide) : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: CaskadeTokens.surfaceOverlay,
-                  foregroundColor: CaskadeTokens.accentAlt,
-                  side: BorderSide(
-                    color: CaskadeTokens.accentAlt.withValues(alpha: 0.5),
-                  ),
-                ),
-                icon: const Icon(Icons.layers_rounded, size: 18),
-                label: const Text('Guide'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _BumperButton(
-                label: 'RB',
-                semanticsLabel: 'Next tab',
+              child: _ShoulderButton(
+                label: 'RT',
+                caption: 'Page down',
+                semanticsLabel: 'Page down',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.tabNext),
+                onPressed: () => unawaited(_send(PadAction.pageNext)),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        // D-Pad panel
+        const SizedBox(height: 10),
+        // Bumpers + Guide row
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: _ShoulderButton(
+                label: 'LB',
+                semanticsLabel: 'Previous tab',
+                enabled: reachable,
+                onPressed: () => unawaited(_send(PadAction.tabPrev)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 3,
+              child: _GuideButton(
+                enabled: reachable,
+                onPressed: () => unawaited(_send(PadAction.guide)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: _ShoulderButton(
+                label: 'RB',
+                semanticsLabel: 'Next tab',
+                enabled: reachable,
+                onPressed: () => unawaited(_send(PadAction.tabNext)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // D-Pad + primary A panel
         HudPanel(
           showCorners: true,
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
           child: Column(
             children: [
               _DpadButton(
                 icon: Icons.keyboard_arrow_up_rounded,
                 semanticsLabel: 'Navigate up',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.navUp),
+                onTrigger: () => unawaited(_send(PadAction.navUp)),
               ),
               const SizedBox(height: 10),
               Row(
@@ -144,41 +177,24 @@ class RemoteScreen extends StatelessWidget {
                     icon: Icons.keyboard_arrow_left_rounded,
                     semanticsLabel: 'Navigate left',
                     enabled: reachable,
-                    onPressed: () => _send(PadAction.navLeft),
+                    onTrigger: () => unawaited(_send(PadAction.navLeft)),
                   ),
                   const SizedBox(width: 12),
-                  SizedBox(
-                    width: 78,
-                    height: 78,
-                    child: FilledButton(
-                      onPressed: reachable
-                          ? () => _send(PadAction.confirm)
-                          : null,
-                      style: FilledButton.styleFrom(
-                        shape: const CircleBorder(),
-                        padding: EdgeInsets.zero,
-                      ),
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'A',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text('Select', style: TextStyle(fontSize: 10)),
-                        ],
-                      ),
-                    ),
+                  _FaceCircleButton(
+                    glyph: 'A',
+                    caption: 'Select',
+                    semanticsLabel: 'Select',
+                    size: 78,
+                    primary: true,
+                    enabled: reachable,
+                    onPressed: () => unawaited(_send(PadAction.confirm)),
                   ),
                   const SizedBox(width: 12),
                   _DpadButton(
                     icon: Icons.keyboard_arrow_right_rounded,
                     semanticsLabel: 'Navigate right',
                     enabled: reachable,
-                    onPressed: () => _send(PadAction.navRight),
+                    onTrigger: () => unawaited(_send(PadAction.navRight)),
                   ),
                 ],
               ),
@@ -187,52 +203,67 @@ class RemoteScreen extends StatelessWidget {
                 icon: Icons.keyboard_arrow_down_rounded,
                 semanticsLabel: 'Navigate down',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.navDown),
+                onTrigger: () => unawaited(_send(PadAction.navDown)),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        // Secondary pad actions (B, X, Y, Start)
+        const SizedBox(height: 14),
+        // Face actions (B, X, Y)
         Row(
           children: [
             Expanded(
-              child: _ActionTile(
+              child: _CompactActionTile(
                 glyph: 'B',
                 label: 'Back',
+                semanticsLabel: 'Back',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.back),
+                onPressed: () => unawaited(_send(PadAction.back)),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
-              child: _ActionTile(
+              child: _CompactActionTile(
                 glyph: 'X',
                 label: 'Quick look',
+                semanticsLabel: 'Quick look',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.quickLook),
+                onPressed: () => unawaited(_send(PadAction.quickLook)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _CompactActionTile(
+                glyph: 'Y',
+                label: 'Search',
+                semanticsLabel: 'Search',
+                enabled: reachable,
+                onPressed: () => unawaited(_send(PadAction.search)),
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
+        // System actions (View, Menu)
         Row(
           children: [
             Expanded(
-              child: _ActionTile(
-                glyph: 'Y',
-                label: 'Search',
+              child: _SystemActionButton(
+                icon: Icons.filter_none_rounded,
+                label: 'View',
+                semanticsLabel: 'View',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.search),
+                onPressed: () => unawaited(_send(PadAction.view)),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _ActionTile(
-                glyph: '≡',
+              child: _SystemActionButton(
+                icon: Icons.menu_rounded,
                 label: 'Menu',
+                semanticsLabel: 'Menu',
                 enabled: reachable,
-                onPressed: () => _send(PadAction.menu),
+                onPressed: () => unawaited(_send(PadAction.menu)),
               ),
             ),
           ],
@@ -240,113 +271,928 @@ class RemoteScreen extends StatelessWidget {
       ],
     );
   }
-}
 
-class _BumperButton extends StatelessWidget {
-  const _BumperButton({
-    required this.label,
-    required this.semanticsLabel,
-    required this.enabled,
-    required this.onPressed,
-  });
+  Widget _buildLandscapeLayout({
+    required BoxConstraints constraints,
+    required bool reachable,
+    required String statusText,
+  }) {
+    final compact = constraints.maxHeight < 300;
+    final outerPadding = compact
+        ? const EdgeInsets.fromLTRB(12, 6, 12, 8)
+        : const EdgeInsets.fromLTRB(16, 8, 16, 12);
+    final rowGap = compact ? 6.0 : 8.0;
 
-  final String label;
-  final String semanticsLabel;
-  final bool enabled;
-  final VoidCallback onPressed;
+    return Padding(
+      padding: outerPadding,
+      child: Column(
+        children: [
+          // Top row: compact connection status + quick view chips
+          Row(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.min(240, constraints.maxWidth * 0.36),
+                ),
+                child: _StatusBanner(
+                  reachable: reachable,
+                  text: statusText,
+                  compact: true,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickViewBar(
+                  controller: controller,
+                  reachable: reachable,
+                  height: compact ? 32 : 36,
+                  compact: compact,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: rowGap),
+          // Shoulder & trigger bar: LT, LB, Guide, RB, RT
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _ShoulderButton(
+                  label: 'LT',
+                  semanticsLabel: 'Page up',
+                  enabled: reachable,
+                  compact: true,
+                  onPressed: () => unawaited(_send(PadAction.pagePrev)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _ShoulderButton(
+                  label: 'LB',
+                  semanticsLabel: 'Previous tab',
+                  enabled: reachable,
+                  compact: true,
+                  onPressed: () => unawaited(_send(PadAction.tabPrev)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 3,
+                child: _GuideButton(
+                  enabled: reachable,
+                  compact: true,
+                  onPressed: () => unawaited(_send(PadAction.guide)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _ShoulderButton(
+                  label: 'RB',
+                  semanticsLabel: 'Next tab',
+                  enabled: reachable,
+                  compact: true,
+                  onPressed: () => unawaited(_send(PadAction.tabNext)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _ShoulderButton(
+                  label: 'RT',
+                  semanticsLabel: 'Page down',
+                  enabled: reachable,
+                  compact: true,
+                  onPressed: () => unawaited(_send(PadAction.pageNext)),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: rowGap),
+          // Main two-thumb controller deck
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, deckConstraints) {
+                final panelPadding = compact ? 6.0 : 12.0;
+                final innerHeight = math.max(
+                  0.0,
+                  deckConstraints.maxHeight - panelPadding * 2,
+                );
+                final sidePanelWidth = math.max(
+                  0.0,
+                  (deckConstraints.maxWidth - 20) * 0.4 - panelPadding * 2,
+                );
+                final gap = compact ? 4.0 : 6.0;
+                final cellSize = math
+                    .min(
+                      (innerHeight - gap * 2) / 3,
+                      (sidePanelWidth - gap * 2) / 3,
+                    )
+                    .clamp(34.0, 62.0);
+                final showFaceCaption = cellSize >= 52;
 
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: semanticsLabel,
-      button: true,
-      child: OutlinedButton(
-        onPressed: enabled ? onPressed : null,
-        child: Text(label),
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Left thumb: hold-to-repeat D-pad
+                    Expanded(
+                      flex: 4,
+                      child: HudPanel(
+                        showCorners: true,
+                        padding: EdgeInsets.all(panelPadding),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _DpadButton(
+                                  icon: Icons.keyboard_arrow_up_rounded,
+                                  semanticsLabel: 'Navigate up',
+                                  enabled: reachable,
+                                  width: cellSize,
+                                  height: cellSize,
+                                  iconSize: cellSize * 0.54,
+                                  onTrigger: () =>
+                                      unawaited(_send(PadAction.navUp)),
+                                ),
+                                SizedBox(height: gap),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _DpadButton(
+                                      icon: Icons.keyboard_arrow_left_rounded,
+                                      semanticsLabel: 'Navigate left',
+                                      enabled: reachable,
+                                      width: cellSize,
+                                      height: cellSize,
+                                      iconSize: cellSize * 0.54,
+                                      onTrigger: () =>
+                                          unawaited(_send(PadAction.navLeft)),
+                                    ),
+                                    SizedBox(width: gap),
+                                    _DpadPivot(size: cellSize),
+                                    SizedBox(width: gap),
+                                    _DpadButton(
+                                      icon: Icons.keyboard_arrow_right_rounded,
+                                      semanticsLabel: 'Navigate right',
+                                      enabled: reachable,
+                                      width: cellSize,
+                                      height: cellSize,
+                                      iconSize: cellSize * 0.54,
+                                      onTrigger: () =>
+                                          unawaited(_send(PadAction.navRight)),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: gap),
+                                _DpadButton(
+                                  icon: Icons.keyboard_arrow_down_rounded,
+                                  semanticsLabel: 'Navigate down',
+                                  enabled: reachable,
+                                  width: cellSize,
+                                  height: cellSize,
+                                  iconSize: cellSize * 0.54,
+                                  onTrigger: () =>
+                                      unawaited(_send(PadAction.navDown)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    // Center column: View and Menu
+                    Expanded(
+                      flex: 2,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: math.max(
+                              100,
+                              (deckConstraints.maxWidth - 20) * 0.2,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _SystemActionButton(
+                                  icon: Icons.filter_none_rounded,
+                                  label: 'View',
+                                  semanticsLabel: 'View',
+                                  enabled: reachable,
+                                  compact: true,
+                                  onPressed: () =>
+                                      unawaited(_send(PadAction.view)),
+                                ),
+                                SizedBox(height: compact ? 8 : 12),
+                                _SystemActionButton(
+                                  icon: Icons.menu_rounded,
+                                  label: 'Menu',
+                                  semanticsLabel: 'Menu',
+                                  enabled: reachable,
+                                  compact: true,
+                                  onPressed: () =>
+                                      unawaited(_send(PadAction.menu)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    // Right thumb: face button diamond (Y top, X left, B right, A bottom)
+                    Expanded(
+                      flex: 4,
+                      child: HudPanel(
+                        showCorners: true,
+                        padding: EdgeInsets.all(panelPadding),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _FaceCircleButton(
+                                  glyph: 'Y',
+                                  caption: showFaceCaption ? 'Search' : null,
+                                  semanticsLabel: 'Search',
+                                  size: cellSize,
+                                  enabled: reachable,
+                                  onPressed: () =>
+                                      unawaited(_send(PadAction.search)),
+                                ),
+                                SizedBox(height: gap),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _FaceCircleButton(
+                                      glyph: 'X',
+                                      caption: showFaceCaption
+                                          ? 'Quick look'
+                                          : null,
+                                      semanticsLabel: 'Quick look',
+                                      size: cellSize,
+                                      enabled: reachable,
+                                      onPressed: () =>
+                                          unawaited(_send(PadAction.quickLook)),
+                                    ),
+                                    SizedBox(width: cellSize * 0.72),
+                                    _FaceCircleButton(
+                                      glyph: 'B',
+                                      caption: showFaceCaption ? 'Back' : null,
+                                      semanticsLabel: 'Back',
+                                      size: cellSize,
+                                      enabled: reachable,
+                                      onPressed: () =>
+                                          unawaited(_send(PadAction.back)),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: gap),
+                                _FaceCircleButton(
+                                  glyph: 'A',
+                                  caption: showFaceCaption ? 'Select' : null,
+                                  semanticsLabel: 'Select',
+                                  size: cellSize,
+                                  primary: true,
+                                  enabled: reachable,
+                                  onPressed: () =>
+                                      unawaited(_send(PadAction.confirm)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _DpadButton extends StatelessWidget {
-  const _DpadButton({
-    required this.icon,
+class _StatusBanner extends StatelessWidget {
+  const _StatusBanner({
+    required this.reachable,
+    required this.text,
+    this.compact = false,
+  });
+
+  final bool reachable;
+  final String text;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return HudPanel(
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          Icon(
+            reachable ? Icons.wifi_tethering_rounded : Icons.link_off_rounded,
+            size: compact ? 16 : 18,
+            color: reachable
+                ? CaskadeTokens.accentAlt
+                : CaskadeTokens.statusMissing,
+          ),
+          SizedBox(width: compact ? 6 : 10),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: CaskadeTokens.fg,
+                fontSize: compact ? 12 : 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickViewBar extends StatelessWidget {
+  const _QuickViewBar({
+    required this.controller,
+    required this.reachable,
+    required this.height,
+    this.compact = false,
+  });
+
+  final CompanionController controller;
+  final bool reachable;
+  final double height;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: RemoteView.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final view = RemoteView.values[index];
+          final active = controller.lastRemoteView == view;
+          return ChoiceChip(
+            label: Text(view.label),
+            selected: active,
+            showCheckmark: false,
+            visualDensity: compact
+                ? VisualDensity.compact
+                : VisualDensity.standard,
+            materialTapTargetSize: compact
+                ? MaterialTapTargetSize.shrinkWrap
+                : MaterialTapTargetSize.padded,
+            onSelected: reachable ? (_) => controller.openView(view) : null,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GuideButton extends StatelessWidget {
+  const _GuideButton({
+    required this.enabled,
+    required this.onPressed,
+    this.compact = false,
+  });
+
+  final bool enabled;
+  final VoidCallback onPressed;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: enabled ? onPressed : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: CaskadeTokens.surfaceOverlay,
+        foregroundColor: CaskadeTokens.accentAlt,
+        minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+            : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        side: BorderSide(
+          color: enabled
+              ? CaskadeTokens.accentAlt.withValues(alpha: 0.5)
+              : CaskadeTokens.border,
+        ),
+      ),
+      icon: Icon(Icons.layers_rounded, size: compact ? 16 : 18),
+      label: const Text('Guide', maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
+}
+
+class _ShoulderButton extends StatelessWidget {
+  const _ShoulderButton({
+    required this.label,
     required this.semanticsLabel,
     required this.enabled,
     required this.onPressed,
+    this.caption,
+    this.compact = false,
   });
 
-  final IconData icon;
+  final String label;
+  final String? caption;
   final String semanticsLabel;
   final bool enabled;
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: semanticsLabel,
       button: true,
-      child: SizedBox(
-        width: 66,
-        height: 58,
-        child: OutlinedButton(
-          onPressed: enabled ? onPressed : null,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: CaskadeTokens.surfaceOverlay,
-            padding: EdgeInsets.zero,
+      enabled: enabled,
+      onTap: enabled ? onPressed : null,
+      excludeSemantics: true,
+      child: OutlinedButton(
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: CaskadeTokens.surfaceOverlay,
+          minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
+              : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
+        child: caption == null
+            ? Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: enabled
+                            ? CaskadeTokens.fgMuted
+                            : CaskadeTokens.fgSubtle,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _DpadPivot extends StatelessWidget {
+  const _DpadPivot({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final dotSize = (size * 0.28).clamp(8.0, 14.0);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Container(
+          width: dotSize,
+          height: dotSize,
+          decoration: BoxDecoration(
+            color: CaskadeTokens.surfaceOverlay,
+            shape: BoxShape.circle,
+            border: Border.all(color: CaskadeTokens.borderStrong),
           ),
-          child: Icon(icon, size: 30),
         ),
       ),
     );
   }
 }
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
+/// Directional D-pad control with immediate press firing and hold-to-repeat.
+class _DpadButton extends StatefulWidget {
+  const _DpadButton({
+    required this.icon,
+    required this.semanticsLabel,
+    required this.enabled,
+    required this.onTrigger,
+    this.width = 66,
+    this.height = 58,
+    this.iconSize = 30,
+  });
+
+  final IconData icon;
+  final String semanticsLabel;
+  final bool enabled;
+  final VoidCallback onTrigger;
+  final double width;
+  final double height;
+  final double iconSize;
+
+  @override
+  State<_DpadButton> createState() => _DpadButtonState();
+}
+
+class _DpadButtonState extends State<_DpadButton> {
+  Timer? _initialDelayTimer;
+  Timer? _repeatTimer;
+  int? _activePointer;
+  Offset? _pointerDownPosition;
+  bool _pressed = false;
+
+  bool get _isHolding =>
+      _pressed || _initialDelayTimer != null || _repeatTimer != null;
+
+  @override
+  void didUpdateWidget(covariant _DpadButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled && _isHolding) {
+      _stopHold();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelTimers();
+    super.dispose();
+  }
+
+  void _cancelTimers() {
+    _initialDelayTimer?.cancel();
+    _initialDelayTimer = null;
+    _repeatTimer?.cancel();
+    _repeatTimer = null;
+  }
+
+  void _stopHold({bool updateState = true}) {
+    _cancelTimers();
+    _activePointer = null;
+    _pointerDownPosition = null;
+    if (updateState && _pressed && mounted) {
+      setState(() => _pressed = false);
+    } else {
+      _pressed = false;
+    }
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (!widget.enabled || _activePointer != null) return;
+    _cancelTimers();
+    _activePointer = event.pointer;
+    _pointerDownPosition = event.position;
+    setState(() => _pressed = true);
+
+    widget.onTrigger();
+
+    _initialDelayTimer = Timer(RemoteScreen.dpadRepeatInitialDelay, () {
+      _initialDelayTimer = null;
+      if (!mounted || !widget.enabled || _activePointer == null) {
+        _stopHold();
+        return;
+      }
+      widget.onTrigger();
+      _repeatTimer = Timer.periodic(RemoteScreen.dpadRepeatInterval, (_) {
+        if (!mounted || !widget.enabled || _activePointer == null) {
+          _stopHold();
+          return;
+        }
+        widget.onTrigger();
+      });
+    });
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (event.pointer != _activePointer) return;
+    final downPosition = _pointerDownPosition;
+    if (downPosition != null &&
+        (event.position - downPosition).distance > kTouchSlop) {
+      _stopHold();
+      return;
+    }
+    final local = event.localPosition;
+    const margin = 8.0;
+    if (local.dx < -margin ||
+        local.dy < -margin ||
+        local.dx > widget.width + margin ||
+        local.dy > widget.height + margin) {
+      _stopHold();
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    if (event.pointer != _activePointer) return;
+    _stopHold();
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    if (event.pointer != _activePointer) return;
+    _stopHold();
+  }
+
+  void _handleSemanticTap() {
+    if (!widget.enabled) return;
+    widget.onTrigger();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor = !widget.enabled
+        ? CaskadeTokens.surfaceRaised
+        : _pressed
+        ? CaskadeTokens.accent.withValues(alpha: 0.24)
+        : CaskadeTokens.surfaceOverlay;
+    final borderColor = !widget.enabled
+        ? CaskadeTokens.border
+        : _pressed
+        ? CaskadeTokens.accentAlt
+        : CaskadeTokens.borderStrong;
+    final iconColor = !widget.enabled
+        ? CaskadeTokens.fgSubtle
+        : _pressed
+        ? CaskadeTokens.accentAlt
+        : CaskadeTokens.fg;
+
+    return Semantics(
+      label: widget.semanticsLabel,
+      button: true,
+      enabled: widget.enabled,
+      onTap: widget.enabled ? _handleSemanticTap : null,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _handlePointerDown,
+          onPointerMove: _handlePointerMove,
+          onPointerUp: _handlePointerUp,
+          onPointerCancel: _handlePointerCancel,
+          child: AnimatedContainer(
+            duration: CaskadeTokens.motionFast,
+            curve: CaskadeTokens.easeOut,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+              border: Border.all(color: borderColor, width: _pressed ? 1.5 : 1),
+            ),
+            child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FaceCircleButton extends StatelessWidget {
+  const _FaceCircleButton({
+    required this.glyph,
+    required this.semanticsLabel,
+    required this.size,
+    required this.enabled,
+    required this.onPressed,
+    this.caption,
+    this.primary = false,
+  });
+
+  final String glyph;
+  final String? caption;
+  final String semanticsLabel;
+  final double size;
+  final bool primary;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyphFontSize = (size * 0.28).clamp(13.0, 20.0);
+    final child = caption == null
+        ? Text(
+            glyph,
+            style: TextStyle(
+              fontSize: glyphFontSize,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+        : Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                glyph,
+                style: TextStyle(
+                  fontSize: glyphFontSize,
+                  fontWeight: FontWeight.w700,
+                  height: 1.05,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  caption!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: size >= 68 ? 10 : 8.5,
+                    height: 1.1,
+                    color: primary
+                        ? CaskadeTokens.accentFg
+                        : CaskadeTokens.fgMuted,
+                  ),
+                ),
+              ),
+            ],
+          );
+
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      enabled: enabled,
+      onTap: enabled ? onPressed : null,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: primary
+            ? FilledButton(
+                onPressed: enabled ? onPressed : null,
+                style: FilledButton.styleFrom(
+                  shape: const CircleBorder(),
+                  minimumSize: Size.zero,
+                  padding: const EdgeInsets.all(2),
+                ),
+                child: child,
+              )
+            : OutlinedButton(
+                onPressed: enabled ? onPressed : null,
+                style: OutlinedButton.styleFrom(
+                  shape: const CircleBorder(),
+                  backgroundColor: CaskadeTokens.surfaceOverlay,
+                  foregroundColor: CaskadeTokens.accentAlt,
+                  minimumSize: Size.zero,
+                  padding: const EdgeInsets.all(2),
+                ),
+                child: child,
+              ),
+      ),
+    );
+  }
+}
+
+class _CompactActionTile extends StatelessWidget {
+  const _CompactActionTile({
     required this.glyph,
     required this.label,
+    required this.semanticsLabel,
     required this.enabled,
     required this.onPressed,
   });
 
   final String glyph;
   final String label;
+  final String semanticsLabel;
   final bool enabled;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: enabled ? onPressed : null,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: CaskadeTokens.surfaceRaised,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: CaskadeTokens.surfaceOverlay,
-              shape: BoxShape.circle,
-              border: Border.all(color: CaskadeTokens.borderStrong),
-            ),
-            child: Text(
-              glyph,
-              style: const TextStyle(
-                color: CaskadeTokens.accentAlt,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      enabled: enabled,
+      onTap: enabled ? onPressed : null,
+      excludeSemantics: true,
+      child: OutlinedButton(
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: CaskadeTokens.surfaceRaised,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: CaskadeTokens.surfaceOverlay,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: enabled
+                      ? CaskadeTokens.borderStrong
+                      : CaskadeTokens.border,
+                ),
+              ),
+              child: Text(
+                glyph,
+                style: TextStyle(
+                  color: enabled
+                      ? CaskadeTokens.accentAlt
+                      : CaskadeTokens.fgSubtle,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(label),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SystemActionButton extends StatelessWidget {
+  const _SystemActionButton({
+    required this.icon,
+    required this.label,
+    required this.semanticsLabel,
+    required this.enabled,
+    required this.onPressed,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticsLabel;
+  final bool enabled;
+  final VoidCallback onPressed;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      enabled: enabled,
+      onTap: enabled ? onPressed : null,
+      excludeSemantics: true,
+      child: OutlinedButton(
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: CaskadeTokens.surfaceRaised,
+          minimumSize: compact ? const Size(0, 36) : const Size(48, 44),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: compact ? 15 : 17,
+              color: enabled ? CaskadeTokens.accentAlt : CaskadeTokens.fgSubtle,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: compact ? 12 : 13),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
