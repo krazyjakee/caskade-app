@@ -117,50 +117,56 @@ class _GameCoverArtState extends State<GameCoverArt> {
         palette.reduceEffects || MediaQuery.disableAnimationsOf(context);
     final bytes = _bytes;
 
-    return SizedBox(
-      width: widget.width,
-      height: widget.height,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _MonogramArtPlaceholder(
-              game: widget.game,
-              padding: const EdgeInsets.all(6),
-              fontSize: 15,
-            ),
-            if (bytes != null)
-              Image.memory(
-                bytes,
-                fit: BoxFit.cover,
-                width: widget.width,
-                height: widget.height,
-                cacheWidth: ThumbnailKind.cover.maxDimensionPx,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (wasSynchronouslyLoaded || disableAnimations) {
-                    return child;
-                  }
-                  return AnimatedOpacity(
-                    opacity: frame == null ? 0 : 1,
-                    duration: CaskadeTokens.motionFast,
-                    curve: CaskadeTokens.easeOut,
-                    child: child,
-                  );
-                },
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _MonogramArtPlaceholder(
+                game: widget.game,
+                padding: const EdgeInsets.all(6),
+                fontSize: 15,
               ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: Border.all(color: palette.borderStrong),
+              if (bytes != null)
+                Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  width: widget.width,
+                  height: widget.height,
+                  cacheWidth: ThumbnailKind.cover.maxDimensionPx,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || disableAnimations) {
+                          return child;
+                        }
+                        return AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: CaskadeTokens.motionFast,
+                          curve: CaskadeTokens.easeOut,
+                          child: child,
+                        );
+                      },
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: palette.borderStrong,
+                      width: palette.isHighContrast ? 1.5 : 1.0,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -242,66 +248,76 @@ class _GameHeroBannerState extends State<GameHeroBanner> {
         palette.reduceEffects || MediaQuery.disableAnimationsOf(context);
     final bytes = _bytes;
 
-    return SizedBox(
-      width: double.infinity,
-      height: widget.height,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _MonogramArtPlaceholder(
-              game: widget.game,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              fontSize: 22,
-            ),
-            if (bytes != null)
-              Image.memory(
-                bytes,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: widget.height,
-                cacheWidth: ThumbnailKind.hero.maxDimensionPx,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (wasSynchronouslyLoaded || disableAnimations) {
-                    return child;
-                  }
-                  return AnimatedOpacity(
-                    opacity: frame == null ? 0 : 1,
-                    duration: CaskadeTokens.motionFast,
-                    curve: CaskadeTokens.easeOut,
-                    child: child,
-                  );
-                },
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        height: widget.height,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _MonogramArtPlaceholder(
+                game: widget.game,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                fontSize: 22,
               ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      palette.surfaceBase.withValues(
-                        alpha: palette.isDark ? 0.58 : 0.32,
+              if (bytes != null)
+                Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: widget.height,
+                  cacheWidth: ThumbnailKind.hero.maxDimensionPx,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || disableAnimations) {
+                          return child;
+                        }
+                        return AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: CaskadeTokens.motionFast,
+                          curve: CaskadeTokens.easeOut,
+                          child: child,
+                        );
+                      },
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              if (!palette.isHighContrast)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          palette.surfaceBase.withValues(
+                            alpha: palette.isDark ? 0.58 : 0.32,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                ),
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: palette.borderStrong,
+                      width: palette.isHighContrast ? 1.5 : 1.0,
+                    ),
                   ),
                 ),
               ),
-            ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: Border.all(color: palette.borderStrong),
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -343,19 +359,24 @@ class _MonogramArtPlaceholder extends StatelessWidget {
       ],
     );
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: gradient),
+      decoration: palette.isHighContrast
+          ? BoxDecoration(color: palette.surfaceOverlay)
+          : BoxDecoration(gradient: gradient),
       child: Align(
         alignment: Alignment.bottomLeft,
         child: Padding(
           padding: padding,
-          child: Text(
-            gameMonogram(game.title),
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: monogramColor,
-              fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              gameMonogram(game.title),
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.isHighContrast ? palette.fg : monogramColor,
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+              ),
             ),
           ),
         ),

@@ -20,7 +20,9 @@ Future<bool> confirmStopGameDialog(
       final l10n = l10nOf(dialogContext);
       return AlertDialog(
         title: Text(l10n.stopGameDialogTitle(gameTitle)),
-        content: Text(l10n.stopGameDialogBody(gameTitle, instanceName)),
+        content: SingleChildScrollView(
+          child: Text(l10n.stopGameDialogBody(gameTitle, instanceName)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

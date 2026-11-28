@@ -23,20 +23,28 @@ class CodePairingSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
+    final stackActions = MediaQuery.textScalerOf(context).scale(14) >= 19;
+    final spacedDigits = session.formattedCode
+        .replaceAll(RegExp(r'\s+'), '')
+        .split('')
+        .join(' ');
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.pairingCodeTitle(session.deviceName),
-              style: TextStyle(
-                fontFamily: CaskadeTokens.fontDisplay,
-                color: palette.fg,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.pairingCodeTitle(session.deviceName),
+                style: TextStyle(
+                  fontFamily: CaskadeTokens.fontDisplay,
+                  color: palette.fg,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(height: 6),
@@ -48,41 +56,72 @@ class CodePairingSheet extends StatelessWidget {
               style: TextStyle(color: palette.fgMuted, fontSize: 14),
             ),
             const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              decoration: BoxDecoration(
-                color: palette.surfaceBase,
-                borderRadius: BorderRadius.circular(palette.radiusPanel),
-                border: Border.all(
-                  color: palette.accentAlt.withValues(alpha: 0.45),
+            Semantics(
+              liveRegion: true,
+              container: true,
+              label: l10n.pairingCodeValueSemantics(spacedDigits),
+              excludeSemantics: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 20,
+                  horizontal: 12,
                 ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                session.formattedCode,
-                style: CaskadeTheme.pairingCodeStyle.copyWith(
-                  color: palette.accentAlt,
+                decoration: BoxDecoration(
+                  color: palette.surfaceBase,
+                  borderRadius: BorderRadius.circular(palette.radiusPanel),
+                  border: Border.all(
+                    color: palette.isHighContrast
+                        ? palette.accentAlt
+                        : palette.accentAlt.withValues(alpha: 0.45),
+                    width: palette.isHighContrast ? 1.5 : 1.0,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    session.formattedCode,
+                    style: CaskadeTheme.pairingCodeStyle.copyWith(
+                      color: palette.accentAlt,
+                    ),
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onCancel,
-                    child: Text(l10n.actionCancel),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
+            if (stackActions)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
                     onPressed: onConfirm,
                     child: Text(l10n.pairingCodesMatch),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: onCancel,
+                    child: Text(l10n.actionCancel),
+                  ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onCancel,
+                      child: Text(l10n.actionCancel),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: onConfirm,
+                      child: Text(l10n.pairingCodesMatch),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -134,31 +173,33 @@ class _PairingLinkDialogState extends State<PairingLinkDialog> {
     final l10n = l10nOf(context);
     return AlertDialog(
       title: Text(l10n.pairingLinkDialogTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.pairingLinkDialogDescription,
-            style: TextStyle(color: palette.fgMuted, fontSize: 13),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            maxLines: 3,
-            minLines: 1,
-            style: CaskadeTheme.monoStyle.copyWith(color: palette.fg),
-            decoration: InputDecoration(
-              hintText: l10n.pairingLinkFieldHint,
-              hintStyle: CaskadeTheme.monoStyle.copyWith(
-                color: palette.fgSubtle,
-              ),
-              errorText: _error,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.pairingLinkDialogDescription,
+              style: TextStyle(color: palette.fgMuted, fontSize: 13),
             ),
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
+            const SizedBox(height: 14),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: 3,
+              minLines: 1,
+              style: CaskadeTheme.monoStyle.copyWith(color: palette.fg),
+              decoration: InputDecoration(
+                hintText: l10n.pairingLinkFieldHint,
+                hintStyle: CaskadeTheme.monoStyle.copyWith(
+                  color: palette.fgSubtle,
+                ),
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -258,14 +299,22 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
       return AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.error_outline_rounded, color: palette.danger, size: 22),
+            ExcludeSemantics(
+              child: Icon(
+                Icons.error_outline_rounded,
+                color: palette.danger,
+                size: 22,
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(child: Text(l10n.pairingInvalidLinkTitle)),
           ],
         ),
-        content: Text(
-          safeMessage,
-          style: TextStyle(color: palette.fgMuted, fontSize: 14),
+        content: SingleChildScrollView(
+          child: Text(
+            safeMessage,
+            style: TextStyle(color: palette.fgMuted, fontSize: 14),
+          ),
         ),
         actions: [
           FilledButton(
@@ -288,92 +337,118 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
 
     return AlertDialog(
       title: Text(l10n.pairingConfirmTitle(target)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            introCopy,
-            style: TextStyle(color: palette.fgMuted, fontSize: 13),
-          ),
-          if (shortId != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: palette.surfaceBase,
-                borderRadius: BorderRadius.circular(palette.radiusControl),
-                border: Border.all(color: palette.borderStrong),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.verified_user_outlined,
-                    size: 16,
-                    color: palette.accentAlt,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              introCopy,
+              style: TextStyle(color: palette.fgMuted, fontSize: 13),
+            ),
+            if (shortId != null) ...[
+              const SizedBox(height: 12),
+              MergeSemantics(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.pairingPeerIdLabel,
-                          style: CaskadeTheme.hudLabelStyle.copyWith(
-                            color: palette.fgSubtle,
-                            fontSize: 10,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          shortId,
-                          style: CaskadeTheme.monoStyle.copyWith(
-                            color: palette.fg,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                  decoration: BoxDecoration(
+                    color: palette.surfaceBase,
+                    borderRadius: BorderRadius.circular(palette.radiusControl),
+                    border: Border.all(
+                      color: palette.borderStrong,
+                      width: palette.isHighContrast ? 1.5 : 1.0,
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: palette.danger.withValues(
-                  alpha: palette.isDark ? 0.16 : 0.12,
-                ),
-                borderRadius: BorderRadius.circular(palette.radiusInput),
-                border: Border.all(
-                  color: palette.danger.withValues(alpha: 0.5),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.error_outline_rounded,
-                    size: 16,
-                    color: palette.danger,
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.verified_user_outlined,
+                          size: 16,
+                          color: palette.accentAlt,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.pairingPeerIdLabel,
+                              style: CaskadeTheme.hudLabelStyle.copyWith(
+                                color: palette.fgSubtle,
+                                fontSize: 10,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              shortId,
+                              style: CaskadeTheme.monoStyle.copyWith(
+                                color: palette.fg,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _error!,
-                      style: TextStyle(color: palette.fg, fontSize: 12),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.isHighContrast
+                        ? palette.surfaceOverlay
+                        : palette.danger.withValues(
+                            alpha: palette.isDark ? 0.16 : 0.12,
+                          ),
+                    borderRadius: BorderRadius.circular(palette.radiusInput),
+                    border: Border.all(
+                      color: palette.isHighContrast
+                          ? palette.danger
+                          : palette.danger.withValues(alpha: 0.5),
+                      width: palette.isHighContrast ? 1.5 : 1.0,
                     ),
                   ),
-                ],
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.error_outline_rounded,
+                          size: 16,
+                          color: palette.danger,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: TextStyle(color: palette.fg, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -391,6 +466,7 @@ class _PairingLinkConfirmDialogState extends State<PairingLinkConfirmDialog> {
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: palette.accentFg,
+                    semanticsLabel: l10n.semanticsPairingInProgress,
                   ),
                 )
               : Text(l10n.actionPair),

@@ -124,6 +124,7 @@ class AppearanceController extends ChangeNotifier {
   AppearanceSettings _settings;
   final AppearancePersistCallback? _onPersist;
   late CaskadePalette _palette;
+  late CaskadePalette _highContrastPalette;
   CaskadeAccentResult? _accentResult;
 
   AppearanceSettings get settings => _settings;
@@ -137,17 +138,25 @@ class AppearanceController extends ChangeNotifier {
   /// Active theme palette resolved with contrast-checked accent and toggles.
   CaskadePalette get palette => _palette;
 
+  /// High-contrast counterpart of [palette] activated automatically when OS
+  /// high contrast (`MediaQuery.highContrastOf`) is enabled.
+  CaskadePalette get highContrastPalette => _highContrastPalette;
+
   /// Contrast validation details for [customAccent], or `null` when using the
   /// theme preset's default accent.
   CaskadeAccentResult? get accentResult => _accentResult;
 
   /// Minimum WCAG 2.1 contrast ratio of the active accent against both
   /// `surfaceBase` and `surfaceRaisedSolid`.
-  double get activeAccentMinContrast {
-    final base = _palette.surfaceBase.withValues(alpha: 1.0);
-    final raised = _palette.surfaceRaisedSolid.withValues(alpha: 1.0);
-    final onBase = contrastRatio(_palette.accent, base);
-    final onRaised = contrastRatio(_palette.accent, raised);
+  double get activeAccentMinContrast => activeAccentMinContrastFor(_palette);
+
+  /// Minimum WCAG 2.1 contrast ratio of [targetPalette]'s accent against both
+  /// `surfaceBase` and `surfaceRaisedSolid`.
+  double activeAccentMinContrastFor(CaskadePalette targetPalette) {
+    final base = targetPalette.surfaceBase.withValues(alpha: 1.0);
+    final raised = targetPalette.surfaceRaisedSolid.withValues(alpha: 1.0);
+    final onBase = contrastRatio(targetPalette.accent, base);
+    final onRaised = contrastRatio(targetPalette.accent, raised);
     return onBase < onRaised ? onBase : onRaised;
   }
 
@@ -217,6 +226,13 @@ class AppearanceController extends ChangeNotifier {
   void _recomputePalette() {
     final base = CaskadePalette.forPreset(_settings.preset);
     final custom = _settings.customAccent;
+    _highContrastPalette = CaskadePalette.resolve(
+      preset: _settings.preset,
+      customAccent: custom,
+      density: _settings.density,
+      reduceEffects: _settings.reduceEffects,
+      highContrast: true,
+    );
     if (custom == null) {
       _accentResult = null;
       _palette = base.copyWith(

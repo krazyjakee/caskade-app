@@ -26,6 +26,7 @@ class IdentityRecoveryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
     final trimmedReason = reason?.trim();
     return AlertDialog(
@@ -34,55 +35,72 @@ class IdentityRecoveryDialog extends StatelessWidget {
             ? l10n.identityRecoveryMissingTitle
             : l10n.identityRecoveryUnavailableTitle,
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: CaskadeTokens.warning.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
-              border: Border.all(
-                color: CaskadeTokens.warning.withValues(alpha: 0.45),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  size: 16,
-                  color: CaskadeTokens.warning,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.identityRecoveryRepairingBadge,
-                  style: const TextStyle(
-                    color: CaskadeTokens.warning,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                decoration: BoxDecoration(
+                  color: palette.isHighContrast
+                      ? palette.surfaceOverlay
+                      : palette.warning.withValues(
+                          alpha: palette.isDark ? 0.14 : 0.12,
+                        ),
+                  borderRadius: BorderRadius.circular(palette.radiusControl),
+                  border: Border.all(
+                    color: palette.isHighContrast
+                        ? palette.warning
+                        : palette.warning.withValues(alpha: 0.45),
+                    width: palette.isHighContrast ? 1.5 : 1.0,
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.identityRecoveryBody,
-            style: const TextStyle(color: CaskadeTokens.fg, fontSize: 14),
-          ),
-          if (trimmedReason != null && trimmedReason.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              trimmedReason,
-              style: const TextStyle(
-                color: CaskadeTokens.fgMuted,
-                fontSize: 12,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: palette.warning,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        l10n.identityRecoveryRepairingBadge,
+                        style: TextStyle(
+                          color: palette.warning,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.identityRecoveryBody,
+              style: TextStyle(color: palette.fg, fontSize: 14),
+            ),
+            if (trimmedReason != null && trimmedReason.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                trimmedReason,
+                style: TextStyle(color: palette.fgMuted, fontSize: 12),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -90,7 +108,10 @@ class IdentityRecoveryDialog extends StatelessWidget {
           child: Text(l10n.actionCancel),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: CaskadeTokens.danger),
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.danger,
+            foregroundColor: accessibleForegroundFor(palette.danger),
+          ),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(l10n.identityRecoveryConfirmButton),
         ),

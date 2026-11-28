@@ -1159,4 +1159,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get privacySectionRemovingDataBody =>
       'You can revoke a pairing at any time with Forget on the Devices screen. Uninstalling Caskade Companion removes all locally stored data and pairing credentials from your device.';
+
+  @override
+  String appBarActiveInstanceSemantics(String instanceName, String status) {
+    return '$instanceName, $status. Open Devices';
+  }
+
+  @override
+  String get semanticsLoading => 'Loading';
+
+  @override
+  String get semanticsPairingInProgress => 'Pairing';
+
+  @override
+  String homeConnectionStatusButtonSemantics(String status) {
+    return 'Connection status: $status. Open Devices';
+  }
+
+  @override
+  String semanticsPlayGame(String gameTitle) {
+    return 'Play $gameTitle';
+  }
+
+  @override
+  String semanticsStopGame(String gameTitle) {
+    return 'Stop $gameTitle';
+  }
+
+  @override
+  String get devicesScanQrSemantics => 'Scan QR code';
+
+  @override
+  String get devicesPairWithLinkSemantics => 'Pair with link';
+
+  @override
+  String devicesPairDeviceSemantics(String deviceName) {
+    return 'Pair with $deviceName';
+  }
+
+  @override
+  String devicesForgetDeviceSemantics(String deviceName) {
+    return 'Forget $deviceName';
+  }
+
+  @override
+  String devicesControlDeviceSemantics(String deviceName) {
+    return 'Control $deviceName';
+  }
+
+  @override
+  String devicesWakeDeviceSemantics(String deviceName) {
+    return 'Wake $deviceName';
+  }
+
+  @override
+  String devicesSyncDeviceSemantics(String deviceName) {
+    return 'Sync $deviceName';
+  }
+
+  @override
+  String pairingCodeValueSemantics(String spacedDigits) {
+    return 'Verification code: $spacedDigits';
+  }
+
+  @override
+  String get qrScannerPasteInsteadSemantics => 'Paste link instead';
+
+  @override
+  String get aboutReadFullPrivacyPolicySemantics => 'Read full privacy policy';
+
+  @override
+  String aboutViewSpdxLicenceSemantics(String licence) {
+    return 'View $licence licence';
+  }
 }

@@ -1747,5 +1747,143 @@
   "privacySectionRemovingDataBody": "You can revoke a pairing at any time with Forget on the Devices screen. Uninstalling Caskade Companion removes all locally stored data and pairing credentials from your device.",
   "@privacySectionRemovingDataBody": {
     "description": "Body for section 5 of the offline privacy policy."
+  },
+  "appBarActiveInstanceSemantics": "{instanceName}, {status}. Open Devices",
+  "@appBarActiveInstanceSemantics": {
+    "description": "Accessible label for the active device chip in the main app bar combining device name, connection status, and action.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      },
+      "status": {
+        "type": "String",
+        "example": "LAN"
+      }
+    }
+  },
+  "semanticsLoading": "Loading",
+  "@semanticsLoading": {
+    "description": "Accessible label announced by screen readers for loading progress indicators."
+  },
+  "semanticsPairingInProgress": "Pairing",
+  "@semanticsPairingInProgress": {
+    "description": "Accessible label announced by screen readers while confirming a pairing request."
+  },
+  "homeConnectionStatusButtonSemantics": "Connection status: {status}. Open Devices",
+  "@homeConnectionStatusButtonSemantics": {
+    "description": "Accessible label for the clickable connection status badge on the Home instance banner.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "LAN"
+      }
+    }
+  },
+  "semanticsPlayGame": "Play {gameTitle}",
+  "@semanticsPlayGame": {
+    "description": "Accessible label for a game's Play button so screen readers identify which game will launch.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "semanticsStopGame": "Stop {gameTitle}",
+  "@semanticsStopGame": {
+    "description": "Accessible label without ellipsis for a game's Stop button so screen readers identify which game will stop.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "devicesScanQrSemantics": "Scan QR code",
+  "@devicesScanQrSemantics": {
+    "description": "Accessible label without ellipsis for the Scan QR code button on Devices."
+  },
+  "devicesPairWithLinkSemantics": "Pair with link",
+  "@devicesPairWithLinkSemantics": {
+    "description": "Accessible label without ellipsis for the Pair with link button on Devices."
+  },
+  "devicesPairDeviceSemantics": "Pair with {deviceName}",
+  "@devicesPairDeviceSemantics": {
+    "description": "Accessible label without ellipsis for a nearby device's Pair button.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Handheld Deck"
+      }
+    }
+  },
+  "devicesForgetDeviceSemantics": "Forget {deviceName}",
+  "@devicesForgetDeviceSemantics": {
+    "description": "Accessible label without ellipsis for a paired device's Forget button.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "devicesControlDeviceSemantics": "Control {deviceName}",
+  "@devicesControlDeviceSemantics": {
+    "description": "Accessible label for the Control button on an inactive paired device card.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "devicesWakeDeviceSemantics": "Wake {deviceName}",
+  "@devicesWakeDeviceSemantics": {
+    "description": "Accessible label for the Wake-on-LAN button on an offline paired device card.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "devicesSyncDeviceSemantics": "Sync {deviceName}",
+  "@devicesSyncDeviceSemantics": {
+    "description": "Accessible label for the Sync now button on a paired device card.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "pairingCodeValueSemantics": "Verification code: {spacedDigits}",
+  "@pairingCodeValueSemantics": {
+    "description": "Accessible label spelling out the 6-digit verification code digit by digit for screen readers.",
+    "placeholders": {
+      "spacedDigits": {
+        "type": "String",
+        "example": "4 8 2 9 1 7"
+      }
+    }
+  },
+  "qrScannerPasteInsteadSemantics": "Paste link instead",
+  "@qrScannerPasteInsteadSemantics": {
+    "description": "Accessible label without ellipsis for the Paste link instead fallback button in the QR scanner sheet."
+  },
+  "aboutReadFullPrivacyPolicySemantics": "Read full privacy policy",
+  "@aboutReadFullPrivacyPolicySemantics": {
+    "description": "Accessible label without ellipsis for the button opening the full privacy policy sheet."
+  },
+  "aboutViewSpdxLicenceSemantics": "View {licence} licence",
+  "@aboutViewSpdxLicenceSemantics": {
+    "description": "Accessible label without ellipsis for the button opening the verbatim app licence sheet.",
+    "placeholders": {
+      "licence": {
+        "type": "String",
+        "example": "MIT"
+      }
+    }
   }
 }

@@ -362,14 +362,17 @@ class _HeroHeaderPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      game.title,
-                      style: TextStyle(
-                        fontFamily: CaskadeTokens.fontDisplay,
-                        color: palette.fg,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        height: 1.15,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        game.title,
+                        style: TextStyle(
+                          fontFamily: CaskadeTokens.fontDisplay,
+                          color: palette.fg,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -419,54 +422,90 @@ class _HeroHeaderPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: isStarting
-                    ? FilledButton.icon(
-                        onPressed: null,
-                        icon: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: awaitingConfirmation
-                                ? palette.warning
-                                : palette.accentAlt,
+                    ? Semantics(
+                        container: true,
+                        label: l10n.statusStarting.replaceAll('…', '').trim(),
+                        button: true,
+                        enabled: false,
+                        excludeSemantics: true,
+                        child: FilledButton.icon(
+                          onPressed: null,
+                          icon: ExcludeSemantics(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: awaitingConfirmation
+                                    ? palette.warning
+                                    : palette.accentAlt,
+                              ),
+                            ),
                           ),
+                          label: Text(l10n.statusStarting),
                         ),
-                        label: Text(l10n.statusStarting),
                       )
                     : isStopping
-                    ? OutlinedButton.icon(
-                        onPressed: null,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: palette.danger,
-                          side: BorderSide(
-                            color: palette.danger.withValues(alpha: 0.55),
+                    ? Semantics(
+                        container: true,
+                        label: l10n.statusStopping.replaceAll('…', '').trim(),
+                        button: true,
+                        enabled: false,
+                        excludeSemantics: true,
+                        child: OutlinedButton.icon(
+                          onPressed: null,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: palette.danger,
+                            side: BorderSide(
+                              color: palette.isHighContrast
+                                  ? palette.danger
+                                  : palette.danger.withValues(alpha: 0.55),
+                              width: palette.isHighContrast ? 1.5 : 1.0,
+                            ),
                           ),
-                        ),
-                        icon: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: palette.danger,
+                          icon: ExcludeSemantics(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.danger,
+                              ),
+                            ),
                           ),
+                          label: Text(l10n.statusStopping),
                         ),
-                        label: Text(l10n.statusStopping),
                       )
                     : isRunning
-                    ? OutlinedButton.icon(
-                        onPressed: onStop,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: palette.danger,
-                          side: BorderSide(
-                            color: palette.danger.withValues(alpha: 0.55),
+                    ? Semantics(
+                        container: true,
+                        label: l10n.semanticsStopGame(game.title),
+                        button: true,
+                        enabled: true,
+                        excludeSemantics: true,
+                        onTap: onStop,
+                        child: OutlinedButton.icon(
+                          onPressed: onStop,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: palette.danger,
+                            side: BorderSide(
+                              color: palette.isHighContrast
+                                  ? palette.danger
+                                  : palette.danger.withValues(alpha: 0.55),
+                              width: palette.isHighContrast ? 1.5 : 1.0,
+                            ),
                           ),
+                          icon: const ExcludeSemantics(
+                            child: Icon(Icons.stop_rounded, size: 18),
+                          ),
+                          label: Text(l10n.actionStopConfirm),
                         ),
-                        icon: const Icon(Icons.stop_rounded, size: 18),
-                        label: Text(l10n.actionStopConfirm),
                       )
                     : FilledButton.icon(
                         onPressed: canLaunch ? onPlay : null,
-                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                        icon: const ExcludeSemantics(
+                          child: Icon(Icons.play_arrow_rounded, size: 20),
+                        ),
                         label: Text(
                           instance != null
                               ? l10n.homePlayOnInstance(instance!.name)
@@ -475,16 +514,23 @@ class _HeroHeaderPanel extends StatelessWidget {
                       ),
               ),
               const SizedBox(width: 10),
-              IconButton.outlined(
-                tooltip: game.favourite
-                    ? l10n.tooltipRemoveFromFavourites
-                    : l10n.tooltipAddToFavourites,
-                onPressed: onToggleFavourite,
-                icon: Icon(
-                  game.favourite
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  color: game.favourite ? palette.warning : palette.fgMuted,
+              Semantics(
+                toggled: game.favourite,
+                child: IconButton.outlined(
+                  tooltip: game.favourite
+                      ? l10n.tooltipRemoveFromFavourites
+                      : l10n.tooltipAddToFavourites,
+                  constraints: const BoxConstraints(
+                    minWidth: kMinInteractiveDimension,
+                    minHeight: kMinInteractiveDimension,
+                  ),
+                  onPressed: onToggleFavourite,
+                  icon: Icon(
+                    game.favourite
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: game.favourite ? palette.warning : palette.fgMuted,
+                  ),
                 ),
               ),
             ],
@@ -497,16 +543,18 @@ class _HeroHeaderPanel extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(
-                  Icons.rocket_launch_outlined,
-                  size: 14,
-                  color: palette.fgSubtle,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.rocket_launch_outlined,
+                    size: 14,
+                    color: palette.fgSubtle,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     l10n.gameDetailLaunchTarget(selectedRelease!.label),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
@@ -516,30 +564,44 @@ class _HeroHeaderPanel extends StatelessWidget {
           ],
           if (!isLoadingDetails && details.isFallback) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: palette.surfaceOverlay,
-                borderRadius: BorderRadius.circular(palette.radiusControl),
-                border: Border.all(color: palette.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.cloud_off_rounded,
-                    size: 14,
-                    color: palette.fgMuted,
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.surfaceOverlay,
+                  borderRadius: BorderRadius.circular(palette.radiusControl),
+                  border: Border.all(
+                    color: palette.isHighContrast
+                        ? palette.borderStrong
+                        : palette.border,
+                    width: palette.isHighContrast ? 1.5 : 1.0,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      instance != null && !instance!.link.isReachable
-                          ? l10n.gameDetailOfflineFallback(instance!.name)
-                          : l10n.gameDetailCachedFallback,
-                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                ),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.cloud_off_rounded,
+                        size: 14,
+                        color: palette.fgMuted,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        instance != null && !instance!.link.isReachable
+                            ? l10n.gameDetailOfflineFallback(instance!.name)
+                            : l10n.gameDetailCachedFallback,
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -572,28 +634,34 @@ class _ReleasesPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  hasMultiple
-                      ? l10n.gameDetailReleasesHeading
-                      : l10n.gameDetailInstallLaunchHeading,
-                  style: CaskadeTheme.hudLabelStyle.copyWith(
-                    color: palette.fgMuted,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    hasMultiple
+                        ? l10n.gameDetailReleasesHeading
+                        : l10n.gameDetailInstallLaunchHeading,
+                    style: CaskadeTheme.hudLabelStyle.copyWith(
+                      color: palette.fgMuted,
+                    ),
                   ),
                 ),
-              ),
-              if (hasMultiple) ...[
-                const SizedBox(width: 8),
-                Text(
-                  l10n.gameDetailReleasesCount(releases.length),
-                  style: CaskadeTheme.monoBadgeStyle.copyWith(
-                    color: palette.fgSubtle,
+                if (hasMultiple)
+                  Text(
+                    l10n.gameDetailReleasesCount(releases.length),
+                    style: CaskadeTheme.monoBadgeStyle.copyWith(
+                      color: palette.fgSubtle,
+                    ),
                   ),
-                ),
               ],
-            ],
+            ),
           ),
           if (hasMultiple) ...[
             const SizedBox(height: 4),
@@ -641,15 +709,23 @@ class _SingleReleaseSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surfaceOverlay,
         borderRadius: BorderRadius.circular(palette.radiusCard),
-        border: Border.all(color: palette.border),
+        border: Border.all(
+          color: palette.isHighContrast ? palette.borderStrong : palette.border,
+          width: palette.isHighContrast ? 1.5 : 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
                   release.label,
                   style: TextStyle(
                     color: palette.fg,
@@ -657,9 +733,9 @@ class _SingleReleaseSummary extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              GameStatusBadge(status: release.status),
-            ],
+                GameStatusBadge(status: release.status),
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -694,22 +770,33 @@ class _SelectableReleaseTile extends StatelessWidget {
     final l10n = l10nOf(context);
     final sizeLabel = release.formattedInstallSize;
     final radius = BorderRadius.circular(palette.radiusCard);
+    final selectedBorderColor = palette.isHighContrast
+        ? (palette.isDark ? palette.accentAlt : palette.accent)
+        : palette.accentAlt.withValues(alpha: 0.7);
 
     return Semantics(
       selected: selected,
+      inMutuallyExclusiveGroup: true,
       button: true,
       label: '${release.label}, ${release.status.localizedLabel(l10n)}',
       child: Material(
         key: ValueKey<String>('release-option-${release.id}'),
         color: selected
-            ? palette.accent.withValues(alpha: palette.isDark ? 0.14 : 0.10)
+            ? (palette.isHighContrast
+                  ? palette.surfaceHover
+                  : palette.accent.withValues(
+                      alpha: palette.isDark ? 0.14 : 0.10,
+                    ))
             : palette.surfaceOverlay,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
             color: selected
-                ? palette.accentAlt.withValues(alpha: 0.7)
-                : palette.border,
+                ? selectedBorderColor
+                : (palette.isHighContrast
+                      ? palette.borderStrong
+                      : palette.border),
+            width: palette.isHighContrast ? (selected ? 2.0 : 1.5) : 1.0,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -721,14 +808,16 @@ class _SelectableReleaseTile extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Icon(
-                    selected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 20,
-                    color: selected ? palette.accentAlt : palette.fgSubtle,
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      selected
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 20,
+                      color: selected ? palette.accentAlt : palette.fgSubtle,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -736,26 +825,25 @@ class _SelectableReleaseTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              release.label,
-                              style: TextStyle(
-                                color: palette.fg,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          Text(
+                            release.label,
+                            style: TextStyle(
+                              color: palette.fg,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (release.isPreferred) ...[
-                            const SizedBox(width: 6),
+                          if (release.isPreferred)
                             _MetaPill(
                               color: palette.accentAlt,
                               icon: Icons.bookmark_outline_rounded,
                               label: l10n.gameDetailPreferredBadge,
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -808,9 +896,14 @@ class _AboutAndTagsPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.gameDetailAboutHeading,
-            style: CaskadeTheme.hudLabelStyle.copyWith(color: palette.fgMuted),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.gameDetailAboutHeading,
+              style: CaskadeTheme.hudLabelStyle.copyWith(
+                color: palette.fgMuted,
+              ),
+            ),
           ),
           if (summary.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -880,25 +973,32 @@ class _PlaytimePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.gameDetailPlaytimeHeading,
-                  style: CaskadeTheme.hudLabelStyle.copyWith(
-                    color: palette.fgMuted,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.gameDetailPlaytimeHeading,
+                    style: CaskadeTheme.hudLabelStyle.copyWith(
+                      color: palette.fgMuted,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formattedTotal,
-                style: CaskadeTheme.monoBadgeStyle.copyWith(
-                  color: palette.fg,
-                  fontSize: 12,
+                Text(
+                  formattedTotal,
+                  style: CaskadeTheme.monoBadgeStyle.copyWith(
+                    color: palette.fg,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           if (sources.isEmpty)
@@ -963,44 +1063,49 @@ class _PlaytimeSourceBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                source.source,
-                style: TextStyle(
-                  color: palette.fg,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  source.source,
+                  style: TextStyle(
+                    color: palette.fg,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              formatLocalizedGameDuration(
-                source.playtime,
-                l10n,
-                zeroLabel: l10n.playtimeZeroShort,
+              const SizedBox(width: 8),
+              Text(
+                formatLocalizedGameDuration(
+                  source.playtime,
+                  l10n,
+                  zeroLabel: l10n.playtimeZeroShort,
+                ),
+                style: CaskadeTheme.monoBadgeStyle.copyWith(
+                  color: palette.fgMuted,
+                ),
               ),
-              style: CaskadeTheme.monoBadgeStyle.copyWith(
-                color: palette.fgMuted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(palette.radiusControl),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 6,
-            backgroundColor: palette.surfaceOverlay,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 5),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(palette.radiusControl),
+              child: LinearProgressIndicator(
+                value: fraction,
+                minHeight: 6,
+                backgroundColor: palette.surfaceOverlay,
+                valueColor: AlwaysStoppedAnimation<Color>(color),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1014,28 +1119,36 @@ class _RecentSessionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
-    return Row(
-      children: [
-        Icon(Icons.history_rounded, size: 16, color: palette.fgSubtle),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            '${formatLocalizedRelativeDate(session.startedAt, l10n)} · ${session.deviceName}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: palette.fgMuted, fontSize: 12),
+    return MergeSemantics(
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.history_rounded,
+              size: 16,
+              color: palette.fgSubtle,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          formatLocalizedGameDuration(
-            session.duration,
-            l10n,
-            zeroLabel: l10n.playtimeUnderOneMinute,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${formatLocalizedRelativeDate(session.startedAt, l10n)} · ${session.deviceName}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.fgMuted, fontSize: 12),
+            ),
           ),
-          style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Text(
+            formatLocalizedGameDuration(
+              session.duration,
+              l10n,
+              zeroLabel: l10n.playtimeUnderOneMinute,
+            ),
+            style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1060,23 +1173,30 @@ class _SavesAndAchievementsPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.gameDetailSavesAchievementsHeading,
-                  style: CaskadeTheme.hudLabelStyle.copyWith(
-                    color: palette.fgMuted,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.gameDetailSavesAchievementsHeading,
+                    style: CaskadeTheme.hudLabelStyle.copyWith(
+                      color: palette.fgMuted,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              _MetaPill(
-                color: palette.fgMuted,
-                icon: Icons.visibility_outlined,
-                label: l10n.gameDetailReadOnlyBadge,
-              ),
-            ],
+                _MetaPill(
+                  color: palette.fgMuted,
+                  icon: Icons.visibility_outlined,
+                  label: l10n.gameDetailReadOnlyBadge,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           _SavesSubSection(saves: saves, isFallback: isFallback),
@@ -1105,7 +1225,9 @@ class _SavesSubSection extends StatelessWidget {
     if (summary == null) {
       return Row(
         children: [
-          Icon(Icons.save_outlined, size: 18, color: palette.fgSubtle),
+          ExcludeSemantics(
+            child: Icon(Icons.save_outlined, size: 18, color: palette.fgSubtle),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1132,25 +1254,43 @@ class _SavesSubSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.save_outlined, size: 18, color: palette.accentAlt),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.gameDetailSavesHeading,
-                style: TextStyle(
-                  color: palette.fg,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.save_outlined,
+                      size: 18,
+                      color: palette.accentAlt,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.gameDetailSavesHeading,
+                      style: TextStyle(
+                        color: palette.fg,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Text(
-              slotLabel,
-              style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
-            ),
-          ],
+              Text(
+                slotLabel,
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -1183,7 +1323,13 @@ class _AchievementsSubSection extends StatelessWidget {
     if (summary == null) {
       return Row(
         children: [
-          Icon(Icons.emoji_events_outlined, size: 18, color: palette.fgSubtle),
+          ExcludeSemantics(
+            child: Icon(
+              Icons.emoji_events_outlined,
+              size: 18,
+              color: palette.fgSubtle,
+            ),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1200,38 +1346,58 @@ class _AchievementsSubSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.emoji_events_outlined, size: 18, color: palette.warning),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.gameDetailAchievementsHeading,
-                style: TextStyle(
-                  color: palette.fg,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.emoji_events_outlined,
+                      size: 18,
+                      color: palette.warning,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.gameDetailAchievementsHeading,
+                      style: TextStyle(
+                        color: palette.fg,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                l10n.gameDetailAchievementsUnlocked(
+                  summary.unlocked,
+                  summary.total,
+                  summary.percentage,
                 ),
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
               ),
-            ),
-            Text(
-              l10n.gameDetailAchievementsUnlocked(
-                summary.unlocked,
-                summary.total,
-                summary.percentage,
-              ),
-              style: CaskadeTheme.monoBadgeStyle.copyWith(color: palette.fg),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(palette.radiusControl),
-          child: LinearProgressIndicator(
-            value: summary.progress,
-            minHeight: 7,
-            backgroundColor: palette.surfaceOverlay,
-            valueColor: AlwaysStoppedAnimation<Color>(palette.warning),
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(palette.radiusControl),
+            child: LinearProgressIndicator(
+              value: summary.progress,
+              minHeight: 7,
+              backgroundColor: palette.surfaceOverlay,
+              valueColor: AlwaysStoppedAnimation<Color>(palette.warning),
+            ),
           ),
         ),
         if (summary.recentUnlocked.isNotEmpty) ...[
@@ -1258,15 +1424,22 @@ class _AchievementsSubSection extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: palette.surfaceOverlay,
                     borderRadius: BorderRadius.circular(palette.radiusControl),
-                    border: Border.all(color: palette.border),
+                    border: Border.all(
+                      color: palette.isHighContrast
+                          ? palette.borderStrong
+                          : palette.border,
+                      width: palette.isHighContrast ? 1.5 : 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.workspace_premium_outlined,
-                        size: 13,
-                        color: palette.warning,
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.workspace_premium_outlined,
+                          size: 13,
+                          color: palette.warning,
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -1302,25 +1475,39 @@ class _MetaPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(
-          color: color.withValues(alpha: palette.isDark ? 0.35 : 0.42),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+          borderRadius: BorderRadius.circular(palette.radiusControl),
+          border: Border.all(
+            color: palette.isHighContrast
+                ? color
+                : color.withValues(alpha: palette.isDark ? 0.35 : 0.42),
+            width: palette.isHighContrast ? 1.5 : 1.0,
           ),
-        ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 13, color: color)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

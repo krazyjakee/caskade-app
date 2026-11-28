@@ -171,8 +171,11 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
             reachable &&
             (_textController.text.isNotEmpty || _lastSentText.isNotEmpty);
 
+        final disableAnimations =
+            palette.reduceEffects || MediaQuery.disableAnimationsOf(context);
+
         return AnimatedPadding(
-          duration: palette.reduceEffects
+          duration: disableAnimations
               ? Duration.zero
               : CaskadeTokens.motionFast,
           curve: CaskadeTokens.easeOut,
@@ -187,24 +190,29 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        widget.fromSearchAction
-                            ? Icons.search_rounded
-                            : Icons.keyboard_rounded,
-                        size: 20,
-                        color: palette.accentAlt,
+                      ExcludeSemantics(
+                        child: Icon(
+                          widget.fromSearchAction
+                              ? Icons.search_rounded
+                              : Icons.keyboard_rounded,
+                          size: 20,
+                          color: palette.accentAlt,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: CaskadeTokens.fontDisplay,
-                            color: palette.fg,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -217,29 +225,35 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                   ),
                   const SizedBox(height: 4),
                   if (!reachable)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.link_off_rounded,
-                            size: 16,
-                            color: palette.statusMissing,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              instance == null
-                                  ? l10n.remoteNoConnectedInstance
-                                  : l10n.remoteInstanceOffline(instance.name),
-                              style: TextStyle(
+                    Semantics(
+                      liveRegion: true,
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          children: [
+                            ExcludeSemantics(
+                              child: Icon(
+                                Icons.link_off_rounded,
+                                size: 16,
                                 color: palette.statusMissing,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                instance == null
+                                    ? l10n.remoteNoConnectedInstance
+                                    : l10n.remoteInstanceOffline(instance.name),
+                                style: TextStyle(
+                                  color: palette.statusMissing,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   else
@@ -280,11 +294,15 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                         fontFamily: CaskadeTokens.fontSans,
                         color: palette.fgSubtle,
                       ),
-                      prefixIcon: Icon(
-                        widget.fromSearchAction
-                            ? Icons.search_rounded
-                            : Icons.keyboard_alt_outlined,
-                        color: reachable ? palette.accentAlt : palette.fgSubtle,
+                      prefixIcon: ExcludeSemantics(
+                        child: Icon(
+                          widget.fromSearchAction
+                              ? Icons.search_rounded
+                              : Icons.keyboard_alt_outlined,
+                          color: reachable
+                              ? palette.accentAlt
+                              : palette.fgSubtle,
+                        ),
                       ),
                     ),
                     buildCounter:
@@ -303,13 +321,16 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                               : remainingBytes <= 48
                               ? palette.warning
                               : palette.fgMuted;
-                          return Text(
-                            l10n.keyboardBytesRemaining(remainingBytes),
-                            style: TextStyle(
-                              fontFamily: CaskadeTokens.fontSans,
-                              color: counterColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          return Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              l10n.keyboardBytesRemaining(remainingBytes),
+                              style: TextStyle(
+                                fontFamily: CaskadeTokens.fontSans,
+                                color: counterColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           );
                         },
@@ -324,21 +345,25 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                     runSpacing: 8,
                     children: [
                       FilterChip(
-                        avatar: Icon(
-                          Icons.bolt_rounded,
-                          size: 16,
-                          color: _instantSearch && reachable
-                              ? palette.accentAlt
-                              : palette.fgMuted,
+                        avatar: ExcludeSemantics(
+                          child: Icon(
+                            Icons.bolt_rounded,
+                            size: 16,
+                            color: _instantSearch && reachable
+                                ? (palette.isHighContrast
+                                      ? palette.accentFg
+                                      : palette.accentAlt)
+                                : palette.fgMuted,
+                          ),
                         ),
                         label: Text(l10n.keyboardInstantSearchLabel),
                         selected: _instantSearch,
                         showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
                         onSelected: reachable ? _toggleInstantSearch : null,
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           OutlinedButton(
                             onPressed: canClear
@@ -346,12 +371,13 @@ class _KeyboardEntrySheetState extends State<KeyboardEntrySheet> {
                                 : null,
                             child: Text(l10n.actionClear),
                           ),
-                          const SizedBox(width: 8),
                           FilledButton.icon(
                             onPressed: reachable
                                 ? () => unawaited(_submit())
                                 : null,
-                            icon: const Icon(Icons.send_rounded, size: 17),
+                            icon: const ExcludeSemantics(
+                              child: Icon(Icons.send_rounded, size: 17),
+                            ),
                             label: Text(l10n.actionSend),
                           ),
                         ],

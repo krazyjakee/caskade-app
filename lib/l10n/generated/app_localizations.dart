@@ -2009,6 +2009,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can revoke a pairing at any time with Forget on the Devices screen. Uninstalling Caskade Companion removes all locally stored data and pairing credentials from your device.'**
   String get privacySectionRemovingDataBody;
+
+  /// Accessible label for the active device chip in the main app bar combining device name, connection status, and action.
+  ///
+  /// In en, this message translates to:
+  /// **'{instanceName}, {status}. Open Devices'**
+  String appBarActiveInstanceSemantics(String instanceName, String status);
+
+  /// Accessible label announced by screen readers for loading progress indicators.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get semanticsLoading;
+
+  /// Accessible label announced by screen readers while confirming a pairing request.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing'**
+  String get semanticsPairingInProgress;
+
+  /// Accessible label for the clickable connection status badge on the Home instance banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection status: {status}. Open Devices'**
+  String homeConnectionStatusButtonSemantics(String status);
+
+  /// Accessible label for a game's Play button so screen readers identify which game will launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {gameTitle}'**
+  String semanticsPlayGame(String gameTitle);
+
+  /// Accessible label without ellipsis for a game's Stop button so screen readers identify which game will stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {gameTitle}'**
+  String semanticsStopGame(String gameTitle);
+
+  /// Accessible label without ellipsis for the Scan QR code button on Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get devicesScanQrSemantics;
+
+  /// Accessible label without ellipsis for the Pair with link button on Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with link'**
+  String get devicesPairWithLinkSemantics;
+
+  /// Accessible label without ellipsis for a nearby device's Pair button.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with {deviceName}'**
+  String devicesPairDeviceSemantics(String deviceName);
+
+  /// Accessible label without ellipsis for a paired device's Forget button.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {deviceName}'**
+  String devicesForgetDeviceSemantics(String deviceName);
+
+  /// Accessible label for the Control button on an inactive paired device card.
+  ///
+  /// In en, this message translates to:
+  /// **'Control {deviceName}'**
+  String devicesControlDeviceSemantics(String deviceName);
+
+  /// Accessible label for the Wake-on-LAN button on an offline paired device card.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake {deviceName}'**
+  String devicesWakeDeviceSemantics(String deviceName);
+
+  /// Accessible label for the Sync now button on a paired device card.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync {deviceName}'**
+  String devicesSyncDeviceSemantics(String deviceName);
+
+  /// Accessible label spelling out the 6-digit verification code digit by digit for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code: {spacedDigits}'**
+  String pairingCodeValueSemantics(String spacedDigits);
+
+  /// Accessible label without ellipsis for the Paste link instead fallback button in the QR scanner sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link instead'**
+  String get qrScannerPasteInsteadSemantics;
+
+  /// Accessible label without ellipsis for the button opening the full privacy policy sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Read full privacy policy'**
+  String get aboutReadFullPrivacyPolicySemantics;
+
+  /// Accessible label without ellipsis for the button opening the verbatim app licence sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'View {licence} licence'**
+  String aboutViewSpdxLicenceSemantics(String licence);
 }
 
 class _AppLocalizationsDelegate

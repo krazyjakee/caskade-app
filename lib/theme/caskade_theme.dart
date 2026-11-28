@@ -38,18 +38,21 @@ abstract final class CaskadeTheme {
   );
 
   /// Builds a theme for the given [preset], optional [customAccent] (checked
-  /// for >= 3:1 contrast against surfaces), [density], and [reduceEffects].
+  /// for >= 3:1 contrast against surfaces, or >= 4.5:1 when [highContrast] is
+  /// enabled), [density], [reduceEffects], and [highContrast].
   static ThemeData build({
     CaskadeThemePreset preset = CaskadeThemePreset.nexus,
     Color? customAccent,
     CaskadeDensity density = CaskadeDensity.comfortable,
     bool reduceEffects = false,
+    bool highContrast = false,
   }) {
     final palette = CaskadePalette.resolve(
       preset: preset,
       customAccent: customAccent,
       density: density,
       reduceEffects: reduceEffects,
+      highContrast: highContrast,
     );
     return fromPalette(palette);
   }
@@ -148,8 +151,15 @@ abstract final class CaskadeTheme {
       );
     }
 
+    final isHighContrast = palette.isHighContrast;
+    final focusOutlineColor = palette.isDark
+        ? palette.accentAlt
+        : palette.accent;
+    final controlBorderWidth = isHighContrast ? 1.5 : 1.0;
+    final focusBorderWidth = isHighContrast ? 2.5 : 1.5;
+
     final buttonMinSize = palette.isCompact
-        ? const Size(44, 38)
+        ? const Size(48, 40)
         : const Size(48, 44);
     final filledPadding = palette.isCompact
         ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
@@ -177,6 +187,9 @@ abstract final class CaskadeTheme {
       textTheme: applyCaskadeTypography(base.textTheme),
       primaryTextTheme: applyCaskadeTypography(base.primaryTextTheme),
       iconTheme: IconThemeData(color: palette.fg),
+      focusColor: focusOutlineColor.withValues(
+        alpha: isHighContrast ? 0.35 : 0.16,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: palette.fg,
@@ -198,14 +211,25 @@ abstract final class CaskadeTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(palette.radiusPanel),
-          side: BorderSide(color: palette.border),
+          side: BorderSide(
+            color: isHighContrast ? palette.borderStrong : palette.border,
+            width: controlBorderWidth,
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: palette.surfaceRaisedSolid,
-        indicatorColor: palette.accent.withValues(
-          alpha: palette.isDark ? 0.22 : 0.16,
-        ),
+        indicatorColor: isHighContrast
+            ? palette.accent
+            : palette.accent.withValues(alpha: palette.isDark ? 0.22 : 0.16),
+        indicatorShape: isHighContrast
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  palette.radiusControl.clamp(0.0, 20.0),
+                ),
+                side: BorderSide(color: palette.fg, width: 1.5),
+              )
+            : null,
         surfaceTintColor: Colors.transparent,
         height: palette.isCompact ? 68 : 76,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -222,27 +246,34 @@ abstract final class CaskadeTheme {
           return IconThemeData(
             size: 22,
             color: selected
-                ? (palette.isDark ? palette.accentAlt : palette.accent)
+                ? (isHighContrast
+                      ? palette.accentFg
+                      : (palette.isDark ? palette.accentAlt : palette.accent))
                 : palette.fgMuted,
           );
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: palette.surfaceRaisedSolid,
-        indicatorColor: palette.accent.withValues(
-          alpha: palette.isDark ? 0.22 : 0.16,
-        ),
+        indicatorColor: isHighContrast
+            ? palette.accent
+            : palette.accent.withValues(alpha: palette.isDark ? 0.22 : 0.16),
         indicatorShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(
             palette.radiusControl.clamp(0.0, 20.0),
           ),
+          side: isHighContrast
+              ? BorderSide(color: palette.fg, width: 1.5)
+              : BorderSide.none,
         ),
         useIndicator: true,
         minWidth: palette.isCompact ? 72 : 80,
         minExtendedWidth: palette.isCompact ? 188 : 204,
         selectedIconTheme: IconThemeData(
           size: 22,
-          color: palette.isDark ? palette.accentAlt : palette.accent,
+          color: isHighContrast
+              ? palette.accentFg
+              : (palette.isDark ? palette.accentAlt : palette.accent),
         ),
         unselectedIconTheme: IconThemeData(size: 22, color: palette.fgMuted),
         selectedLabelTextStyle: TextStyle(
@@ -259,44 +290,94 @@ abstract final class CaskadeTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: palette.accent,
-          foregroundColor: palette.accentFg,
-          minimumSize: buttonMinSize,
-          padding: filledPadding,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(palette.radiusControl),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: CaskadeTokens.fontSans,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: palette.accent,
+              foregroundColor: palette.accentFg,
+              minimumSize: buttonMinSize,
+              padding: filledPadding,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(palette.radiusControl),
+              ),
+              textStyle: const TextStyle(
+                fontFamily: CaskadeTokens.fontSans,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return BorderSide(color: palette.fg, width: focusBorderWidth);
+                }
+                if (isHighContrast) {
+                  return BorderSide(color: palette.borderStrong, width: 1.5);
+                }
+                return BorderSide.none;
+              }),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: palette.fg,
-          side: BorderSide(color: palette.borderStrong),
-          minimumSize: buttonMinSize,
-          padding: outlinedPadding,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(palette.radiusControl),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: CaskadeTokens.fontSans,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: palette.fg,
+              side: BorderSide(
+                color: palette.borderStrong,
+                width: controlBorderWidth,
+              ),
+              minimumSize: buttonMinSize,
+              padding: outlinedPadding,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(palette.radiusControl),
+              ),
+              textStyle: const TextStyle(
+                fontFamily: CaskadeTokens.fontSans,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return BorderSide(
+                    color: focusOutlineColor,
+                    width: focusBorderWidth,
+                  );
+                }
+                return BorderSide(
+                  color: palette.borderStrong,
+                  width: controlBorderWidth,
+                );
+              }),
+            ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: palette.isDark ? palette.accentAlt : palette.accent,
-          textStyle: const TextStyle(
-            fontFamily: CaskadeTokens.fontSans,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+        style:
+            TextButton.styleFrom(
+              foregroundColor: palette.isDark
+                  ? palette.accentAlt
+                  : palette.accent,
+              minimumSize: buttonMinSize,
+              textStyle: const TextStyle(
+                fontFamily: CaskadeTokens.fontSans,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return BorderSide(
+                    color: focusOutlineColor,
+                    width: focusBorderWidth,
+                  );
+                }
+                return BorderSide.none;
+              }),
+            ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            kMinInteractiveDimension,
+            kMinInteractiveDimension,
           ),
         ),
       ),
@@ -314,8 +395,11 @@ abstract final class CaskadeTheme {
           return palette.surfaceOverlay;
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return focusOutlineColor;
+          }
           if (states.contains(WidgetState.selected)) {
-            return palette.accent;
+            return isHighContrast ? palette.fg : palette.accent;
           }
           return palette.borderStrong;
         }),
@@ -330,28 +414,46 @@ abstract final class CaskadeTheme {
         contentPadding: inputPadding,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(palette.radiusInput),
-          borderSide: BorderSide(color: palette.borderStrong),
+          borderSide: BorderSide(
+            color: palette.borderStrong,
+            width: controlBorderWidth,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(palette.radiusInput),
-          borderSide: BorderSide(color: palette.borderStrong),
+          borderSide: BorderSide(
+            color: palette.borderStrong,
+            width: controlBorderWidth,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(palette.radiusInput),
-          borderSide: BorderSide(color: palette.accentAlt, width: 1.5),
+          borderSide: BorderSide(
+            color: focusOutlineColor,
+            width: focusBorderWidth,
+          ),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: palette.surfaceOverlay,
-        selectedColor: palette.accent.withValues(
-          alpha: palette.isDark ? 0.25 : 0.16,
+        selectedColor: isHighContrast
+            ? palette.accent
+            : palette.accent.withValues(alpha: palette.isDark ? 0.25 : 0.16),
+        side: BorderSide(
+          color: palette.borderStrong,
+          width: controlBorderWidth,
         ),
-        side: BorderSide(color: palette.borderStrong),
         labelStyle: TextStyle(
           fontFamily: CaskadeTokens.fontSans,
           color: palette.fg,
           fontSize: 13,
           fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: CaskadeTokens.fontSans,
+          color: isHighContrast ? palette.accentFg : palette.fg,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(palette.radiusControl),
@@ -367,7 +469,10 @@ abstract final class CaskadeTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(palette.radiusPanel),
-          side: BorderSide(color: palette.borderStrong),
+          side: BorderSide(
+            color: palette.borderStrong,
+            width: controlBorderWidth,
+          ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -378,7 +483,10 @@ abstract final class CaskadeTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(palette.radiusInput),
-          side: BorderSide(color: palette.borderStrong),
+          side: BorderSide(
+            color: palette.borderStrong,
+            width: controlBorderWidth,
+          ),
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -398,18 +506,24 @@ abstract final class CaskadeTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(palette.radiusPanel),
-          side: BorderSide(color: palette.borderStrong),
+          side: BorderSide(
+            color: palette.borderStrong,
+            width: controlBorderWidth,
+          ),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surfaceOverlay,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: palette.fgSubtle,
+        dragHandleColor: isHighContrast ? palette.fgMuted : palette.fgSubtle,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(palette.radiusPanel),
           ),
+          side: isHighContrast
+              ? BorderSide(color: palette.borderStrong, width: 1.5)
+              : BorderSide.none,
         ),
       ),
     );

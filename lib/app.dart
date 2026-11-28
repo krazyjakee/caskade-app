@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -223,9 +224,19 @@ class _CaskadeAppState extends State<CaskadeApp> {
 
   @override
   Widget build(BuildContext context) {
+    final osDisableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return ListenableBuilder(
       listenable: _appearanceController,
       builder: (context, _) {
+        final disableAnimations =
+            osDisableAnimations || _appearanceController.reduceEffects;
+        final normalTheme = CaskadeTheme.fromPalette(
+          _appearanceController.palette,
+        );
+        final highContrastTheme = CaskadeTheme.fromPalette(
+          _appearanceController.highContrastPalette,
+        );
         return MaterialApp(
           title: 'Caskade',
           onGenerateTitle: (context) => l10nOf(context).appTitle,
@@ -233,7 +244,12 @@ class _CaskadeAppState extends State<CaskadeApp> {
           locale: _appearanceController.locale,
           localizationsDelegates: caskadeLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: CaskadeTheme.fromPalette(_appearanceController.palette),
+          theme: normalTheme,
+          highContrastTheme: highContrastTheme,
+          highContrastDarkTheme: highContrastTheme,
+          themeAnimationDuration: disableAnimations
+              ? Duration.zero
+              : CaskadeTokens.motionFast,
           home: _CompanionShell(
             controller: _controller,
             appearanceController: _appearanceController,
@@ -290,53 +306,67 @@ class _CompanionShellState extends State<_CompanionShell>
     l10n.navDevices,
   ];
 
-  List<NavigationRailDestination> _railDestinationsFor(AppLocalizations l10n) =>
-      <NavigationRailDestination>[
-        NavigationRailDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home_rounded),
-          label: Text(l10n.navHome),
-        ),
-        NavigationRailDestination(
-          icon: const Icon(Icons.grid_view_outlined),
-          selectedIcon: const Icon(Icons.grid_view_rounded),
-          label: Text(l10n.navLibrary),
-        ),
-        NavigationRailDestination(
-          icon: const Icon(Icons.gamepad_outlined),
-          selectedIcon: const Icon(Icons.gamepad_rounded),
-          label: Text(l10n.navRemote),
-        ),
-        NavigationRailDestination(
-          icon: const Icon(Icons.devices_outlined),
-          selectedIcon: const Icon(Icons.devices_rounded),
-          label: Text(l10n.navDevices),
-        ),
-      ];
+  List<NavigationRailDestination> _railDestinationsFor(
+    AppLocalizations l10n,
+  ) => <NavigationRailDestination>[
+    NavigationRailDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.home_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.home_rounded)),
+      label: Text(l10n.navHome, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    NavigationRailDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.grid_view_outlined)),
+      selectedIcon: const ExcludeSemantics(
+        child: Icon(Icons.grid_view_rounded),
+      ),
+      label: Text(
+        l10n.navLibrary,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+    NavigationRailDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.gamepad_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.gamepad_rounded)),
+      label: Text(l10n.navRemote, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    NavigationRailDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.devices_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.devices_rounded)),
+      label: Text(
+        l10n.navDevices,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+  ];
 
-  List<NavigationDestination> _barDestinationsFor(AppLocalizations l10n) =>
-      <NavigationDestination>[
-        NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home_rounded),
-          label: l10n.navHome,
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.grid_view_outlined),
-          selectedIcon: const Icon(Icons.grid_view_rounded),
-          label: l10n.navLibrary,
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.gamepad_outlined),
-          selectedIcon: const Icon(Icons.gamepad_rounded),
-          label: l10n.navRemote,
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.devices_outlined),
-          selectedIcon: const Icon(Icons.devices_rounded),
-          label: l10n.navDevices,
-        ),
-      ];
+  List<NavigationDestination> _barDestinationsFor(
+    AppLocalizations l10n,
+  ) => <NavigationDestination>[
+    NavigationDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.home_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.home_rounded)),
+      label: l10n.navHome,
+    ),
+    NavigationDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.grid_view_outlined)),
+      selectedIcon: const ExcludeSemantics(
+        child: Icon(Icons.grid_view_rounded),
+      ),
+      label: l10n.navLibrary,
+    ),
+    NavigationDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.gamepad_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.gamepad_rounded)),
+      label: l10n.navRemote,
+    ),
+    NavigationDestination(
+      icon: const ExcludeSemantics(child: Icon(Icons.devices_outlined)),
+      selectedIcon: const ExcludeSemantics(child: Icon(Icons.devices_rounded)),
+      label: l10n.navDevices,
+    ),
+  ];
 
   void _setTabIndex(int index) {
     if (_tabIndex == index) return;
@@ -455,10 +485,24 @@ class _CompanionShellState extends State<_CompanionShell>
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
         final l10n = l10nOf(context);
+        final textScaler = MediaQuery.textScalerOf(context);
         final titles = _titlesFor(l10n);
         final controller = widget.controller;
         final error = controller.errorMessage;
         final notice = controller.noticeMessage;
+        final activeInstance = controller.activeInstance;
+
+        void openAppearance() {
+          unawaited(
+            showAppearanceSheet(
+              context,
+              controller: widget.appearanceController,
+              demoModeListenable: widget.demoModeListenable,
+              onDemoModeChanged: widget.onDemoModeChanged,
+            ),
+          );
+        }
+
         return LayoutBuilder(
           builder: (context, constraints) {
             final isTablet = CaskadeBreakpoints.isTabletViewport(
@@ -467,43 +511,81 @@ class _CompanionShellState extends State<_CompanionShell>
             final isExtendedRail = CaskadeBreakpoints.isExpandedRailViewport(
               constraints.maxWidth,
             );
+            final chipMaxLabelWidth = (constraints.maxWidth * 0.34).clamp(
+              72.0,
+              220.0,
+            );
+            final appBarHeight = math.max(
+              kToolbarHeight,
+              textScaler.scale(20.0) + 28.0,
+            );
+            final navBarHeight = math.max(
+              palette.isCompact ? 68.0 : 76.0,
+              48.0 + textScaler.scale(16.0),
+            );
 
             return NexusBackdrop(
               child: Scaffold(
                 backgroundColor: Colors.transparent,
                 appBar: AppBar(
-                  title: Text(titles[_tabIndex]),
+                  toolbarHeight: appBarHeight,
+                  title: Text(
+                    titles[_tabIndex],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   actions: [
-                    if (controller.activeInstance != null)
+                    if (activeInstance != null)
                       Padding(
                         padding: const EdgeInsets.only(right: 4),
-                        child: ActionChip(
-                          avatar: Icon(
-                            controller.activeInstance!.link.isReachable
-                                ? Icons.circle
-                                : Icons.circle_outlined,
-                            size: 10,
-                            color: controller.activeInstance!.link.isReachable
-                                ? palette.statusInstalled
-                                : palette.statusMissing,
+                        child: Semantics(
+                          container: true,
+                          button: true,
+                          label: l10n.appBarActiveInstanceSemantics(
+                            activeInstance.name,
+                            activeInstance.link.localizedLabel(l10n),
                           ),
-                          label: Text(controller.activeInstance!.name),
-                          onPressed: () => _setTabIndex(_devicesTabIndex),
+                          excludeSemantics: true,
+                          onTap: () => _setTabIndex(_devicesTabIndex),
+                          child: ActionChip(
+                            avatar: ExcludeSemantics(
+                              child: Icon(
+                                activeInstance.link.isReachable
+                                    ? Icons.circle
+                                    : Icons.circle_outlined,
+                                size: 10,
+                                color: activeInstance.link.isReachable
+                                    ? palette.statusInstalled
+                                    : palette.statusMissing,
+                              ),
+                            ),
+                            label: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: chipMaxLabelWidth,
+                              ),
+                              child: Text(
+                                activeInstance.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            onPressed: () => _setTabIndex(_devicesTabIndex),
+                          ),
                         ),
                       ),
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: IconButton(
-                        tooltip: l10n.actionAppearance,
-                        onPressed: () => unawaited(
-                          showAppearanceSheet(
-                            context,
-                            controller: widget.appearanceController,
-                            demoModeListenable: widget.demoModeListenable,
-                            onDemoModeChanged: widget.onDemoModeChanged,
-                          ),
+                      child: Semantics(
+                        container: true,
+                        label: l10n.appearanceTitle,
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: openAppearance,
+                        child: IconButton(
+                          tooltip: l10n.actionAppearance,
+                          onPressed: openAppearance,
+                          icon: const Icon(Icons.palette_outlined),
                         ),
-                        icon: const Icon(Icons.palette_outlined),
                       ),
                     ),
                   ],
@@ -514,20 +596,38 @@ class _CompanionShellState extends State<_CompanionShell>
                       SafeArea(
                         top: false,
                         right: false,
-                        child: NavigationRail(
-                          selectedIndex: _tabIndex,
-                          onDestinationSelected: _setTabIndex,
-                          extended: isExtendedRail,
-                          labelType: isExtendedRail
-                              ? NavigationRailLabelType.none
-                              : NavigationRailLabelType.all,
-                          destinations: _railDestinationsFor(l10n),
+                        child: LayoutBuilder(
+                          builder: (context, railConstraints) {
+                            final rail = NavigationRail(
+                              selectedIndex: _tabIndex,
+                              onDestinationSelected: _setTabIndex,
+                              extended: isExtendedRail,
+                              labelType: isExtendedRail
+                                  ? NavigationRailLabelType.none
+                                  : NavigationRailLabelType.all,
+                              destinations: _railDestinationsFor(l10n),
+                            );
+                            final needsScroll =
+                                railConstraints.maxHeight < 380 ||
+                                textScaler.scale(14) > 16.0;
+                            if (!needsScroll) return rail;
+                            return SingleChildScrollView(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: railConstraints.maxHeight,
+                                ),
+                                child: IntrinsicHeight(child: rail),
+                              ),
+                            );
+                          },
                         ),
                       ),
                       VerticalDivider(
                         width: 1,
                         thickness: 1,
-                        color: palette.border,
+                        color: palette.isHighContrast
+                            ? palette.borderStrong
+                            : palette.border,
                       ),
                     ],
                     Expanded(
@@ -535,117 +635,149 @@ class _CompanionShellState extends State<_CompanionShell>
                       child: Column(
                         children: [
                           if (error != null)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                              child: Material(
-                                color: palette.danger.withValues(
-                                  alpha: palette.isDark ? 0.16 : 0.12,
+                            Semantics(
+                              liveRegion: true,
+                              container: true,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    palette.radiusInput,
-                                  ),
-                                  side: BorderSide(
-                                    color: palette.danger.withValues(
-                                      alpha: 0.5,
+                                child: Material(
+                                  color: palette.isHighContrast
+                                      ? palette.surfaceOverlay
+                                      : palette.danger.withValues(
+                                          alpha: palette.isDark ? 0.16 : 0.12,
+                                        ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      palette.radiusInput,
+                                    ),
+                                    side: BorderSide(
+                                      color: palette.isHighContrast
+                                          ? palette.danger
+                                          : palette.danger.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                      width: palette.isHighContrast ? 1.5 : 1.0,
                                     ),
                                   ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.error_outline_rounded,
-                                        size: 18,
-                                        color: palette.danger,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          error,
-                                          style: TextStyle(
-                                            color: palette.fg,
-                                            fontSize: 12,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.error_outline_rounded,
+                                            size: 18,
+                                            color: palette.danger,
                                           ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: l10n.tooltipDismissNotice,
-                                        onPressed: controller.clearError,
-                                        visualDensity: VisualDensity.compact,
-                                        icon: Icon(
-                                          Icons.close_rounded,
-                                          size: 16,
-                                          color: palette.fgMuted,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            error,
+                                            style: TextStyle(
+                                              color: palette.fg,
+                                              fontSize: 12,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                        IconButton(
+                                          tooltip: l10n.tooltipDismissNotice,
+                                          onPressed: controller.clearError,
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                            color: palette.fgMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           if (notice != null)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                              child: Material(
-                                color: palette.accent.withValues(
-                                  alpha: palette.isDark ? 0.16 : 0.12,
+                            Semantics(
+                              liveRegion: true,
+                              container: true,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    palette.radiusInput,
-                                  ),
-                                  side: BorderSide(
-                                    color: palette.accent.withValues(
-                                      alpha: 0.45,
+                                child: Material(
+                                  color: palette.isHighContrast
+                                      ? palette.surfaceOverlay
+                                      : palette.accent.withValues(
+                                          alpha: palette.isDark ? 0.16 : 0.12,
+                                        ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      palette.radiusInput,
+                                    ),
+                                    side: BorderSide(
+                                      color: palette.isHighContrast
+                                          ? palette.accent
+                                          : palette.accent.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                      width: palette.isHighContrast ? 1.5 : 1.0,
                                     ),
                                   ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 18,
-                                        color: palette.accent,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          notice,
-                                          style: TextStyle(
-                                            color: palette.fg,
-                                            fontSize: 12,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.info_outline_rounded,
+                                            size: 18,
+                                            color: palette.accent,
                                           ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: l10n.tooltipDismissNotice,
-                                        onPressed: controller.clearNotice,
-                                        visualDensity: VisualDensity.compact,
-                                        icon: Icon(
-                                          Icons.close_rounded,
-                                          size: 16,
-                                          color: palette.fgMuted,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            notice,
+                                            style: TextStyle(
+                                              color: palette.fg,
+                                              fontSize: 12,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                        IconButton(
+                                          tooltip: l10n.tooltipDismissNotice,
+                                          onPressed: controller.clearNotice,
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                            color: palette.fgMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           Expanded(
                             child: controller.isLoading
-                                ? const Center(
-                                    child: CircularProgressIndicator(),
+                                ? Center(
+                                    child: CircularProgressIndicator(
+                                      semanticsLabel: l10n.semanticsLoading,
+                                    ),
                                   )
                                 : IndexedStack(
                                     index: _tabIndex,
@@ -674,6 +806,7 @@ class _CompanionShellState extends State<_CompanionShell>
                 bottomNavigationBar: isTablet
                     ? null
                     : NavigationBar(
+                        height: navBarHeight,
                         selectedIndex: _tabIndex,
                         onDestinationSelected: _setTabIndex,
                         destinations: _barDestinationsFor(l10n),

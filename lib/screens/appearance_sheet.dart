@@ -48,10 +48,13 @@ class AppearanceSheet extends StatelessWidget {
       builder: (context, _) {
         final palette = CaskadePalette.of(context);
         final l10n = l10nOf(context);
-        final activePresetPalette = CaskadePalette.forPreset(controller.preset);
+        final activePresetPalette = CaskadePalette.forPreset(
+          controller.preset,
+          highContrast: palette.isHighContrast,
+        );
         final accentResult = controller.accentResult;
         final contrastText = l10n.appearanceAccentContrastBadge(
-          controller.activeAccentMinContrast.toStringAsFixed(1),
+          controller.activeAccentMinContrastFor(palette).toStringAsFixed(1),
         );
 
         return SafeArea(
@@ -69,22 +72,27 @@ class AppearanceSheet extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(20, 4, 12, 10),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.palette_outlined,
-                          size: 20,
-                          color: palette.isDark
-                              ? palette.accentAlt
-                              : palette.accent,
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.palette_outlined,
+                            size: 20,
+                            color: palette.isDark
+                                ? palette.accentAlt
+                                : palette.accent,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            l10n.appearanceTitle,
-                            style: TextStyle(
-                              fontFamily: CaskadeTokens.fontDisplay,
-                              color: palette.fg,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.appearanceTitle,
+                              style: TextStyle(
+                                fontFamily: CaskadeTokens.fontDisplay,
+                                color: palette.fg,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -99,19 +107,27 @@ class AppearanceSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Divider(height: 1, color: palette.border),
+                  Divider(
+                    height: 1,
+                    color: palette.isHighContrast
+                        ? palette.borderStrong
+                        : palette.border,
+                  ),
                   Expanded(
                     child: ListView(
                       controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                       children: [
-                        Text(
-                          l10n.appearanceThemeHeading,
-                          style: TextStyle(
-                            fontFamily: CaskadeTokens.fontDisplay,
-                            color: palette.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.appearanceThemeHeading,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -122,11 +138,17 @@ class AppearanceSheet extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         LayoutBuilder(
                           builder: (context, constraints) {
                             const spacing = 10.0;
-                            final columns = constraints.maxWidth >= 320 ? 2 : 1;
+                            final largeText =
+                                MediaQuery.textScalerOf(context).scale(14) >=
+                                20;
+                            final columns =
+                                constraints.maxWidth >= 320 && !largeText
+                                ? 2
+                                : 1;
                             final cardWidth = columns == 2
                                 ? (constraints.maxWidth - spacing) / 2
                                 : constraints.maxWidth;
@@ -148,22 +170,30 @@ class AppearanceSheet extends StatelessWidget {
                             );
                           },
                         ),
-                        const SizedBox(height: 22),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.appearanceAccentHeading,
-                                style: TextStyle(
-                                  fontFamily: CaskadeTokens.fontDisplay,
-                                  color: palette.fg,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  l10n.appearanceAccentHeading,
+                                  style: TextStyle(
+                                    fontFamily: CaskadeTokens.fontDisplay,
+                                    color: palette.fg,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                            _ContrastPill(label: contrastText),
-                          ],
+                              _ContrastPill(label: contrastText),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -173,16 +203,19 @@ class AppearanceSheet extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
+                          spacing: 2,
+                          runSpacing: 2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            _ThemeDefaultAccentChip(
-                              accentColor: activePresetPalette.accent,
-                              selected: controller.customAccent == null,
-                              onTap: () => controller.setCustomAccent(null),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: _ThemeDefaultAccentChip(
+                                accentColor: activePresetPalette.accent,
+                                selected: controller.customAccent == null,
+                                onTap: () => controller.setCustomAccent(null),
+                              ),
                             ),
                             for (final swatch in CaskadeTokens.accentSwatches)
                               _AccentSwatchButton(
@@ -212,17 +245,20 @@ class AppearanceSheet extends StatelessWidget {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 22),
-                        Text(
-                          l10n.appearanceLayoutEffectsHeading,
-                          style: TextStyle(
-                            fontFamily: CaskadeTokens.fontDisplay,
-                            color: palette.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(height: 16),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.appearanceLayoutEffectsHeading,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         HudPanel(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -250,7 +286,12 @@ class AppearanceSheet extends StatelessWidget {
                                 value: controller.isCompact,
                                 onChanged: controller.setCompactDensity,
                               ),
-                              Divider(height: 12, color: palette.border),
+                              Divider(
+                                height: 12,
+                                color: palette.isHighContrast
+                                    ? palette.borderStrong
+                                    : palette.border,
+                              ),
                               SwitchListTile.adaptive(
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
@@ -274,14 +315,17 @@ class AppearanceSheet extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 22),
-                        Text(
-                          l10n.appearanceLanguageHeading,
-                          style: TextStyle(
-                            fontFamily: CaskadeTokens.fontDisplay,
-                            color: palette.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(height: 16),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.appearanceLanguageHeading,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontDisplay,
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -292,7 +336,7 @@ class AppearanceSheet extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -321,17 +365,20 @@ class AppearanceSheet extends StatelessWidget {
                         ),
                         if (demoModeListenable != null &&
                             onDemoModeChanged != null) ...[
-                          const SizedBox(height: 22),
-                          Text(
-                            l10n.appearancePreviewHeading,
-                            style: TextStyle(
-                              fontFamily: CaskadeTokens.fontDisplay,
-                              color: palette.fg,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(height: 16),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.appearancePreviewHeading,
+                              style: TextStyle(
+                                fontFamily: CaskadeTokens.fontDisplay,
+                                color: palette.fg,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           HudPanel(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -392,22 +439,36 @@ class _ThemePresetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final activePalette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
-    final preview = CaskadePalette.forPreset(preset);
+    final preview = CaskadePalette.forPreset(
+      preset,
+      highContrast: activePalette.isHighContrast,
+    );
     final borderColor = selected
         ? (activePalette.isDark
               ? activePalette.accentAlt
               : activePalette.accent)
         : activePalette.borderStrong;
+    final toneLabel = preset.isLight
+        ? l10n.appearanceToneLight
+        : l10n.appearanceToneDark;
+    final description = preset.localizedDescription(l10n);
 
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       label: l10n.appearanceThemeSemantics(preset.label),
+      value: '$toneLabel. $description',
+      excludeSemantics: true,
+      onTap: onSelect,
       child: Material(
         color: activePalette.surfaceRaised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(activePalette.radiusPanel),
-          side: BorderSide(color: borderColor, width: selected ? 1.8 : 1),
+          side: BorderSide(
+            color: borderColor,
+            width: selected ? 2.0 : (activePalette.isHighContrast ? 1.5 : 1.0),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -419,62 +480,64 @@ class _ThemePresetCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Mini colour preview strip rendered strictly from preset tokens.
-                Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: preview.surfaceBase,
-                    borderRadius: BorderRadius.circular(
-                      preview.radiusCard.clamp(2.0, 10.0),
+                ExcludeSemantics(
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
                     ),
-                    border: Border.all(color: preview.borderStrong),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 16,
-                          decoration: BoxDecoration(
-                            color: preview.surfaceRaisedSolid,
-                            borderRadius: BorderRadius.circular(
-                              preview.radiusCard.clamp(2.0, 6.0),
-                            ),
-                            border: Border.all(color: preview.border),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(
+                      color: preview.surfaceBase,
+                      borderRadius: BorderRadius.circular(
+                        preview.radiusCard.clamp(2.0, 10.0),
+                      ),
+                      border: Border.all(color: preview.borderStrong),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
                           child: Container(
-                            width: 24,
-                            height: 4,
+                            height: 16,
                             decoration: BoxDecoration(
-                              color: preview.fg,
-                              borderRadius: BorderRadius.circular(2),
+                              color: preview.surfaceRaisedSolid,
+                              borderRadius: BorderRadius.circular(
+                                preview.radiusCard.clamp(2.0, 6.0),
+                              ),
+                              border: Border.all(color: preview.border),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              width: 24,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: preview.fg,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: preview.accent,
-                          shape: BoxShape.circle,
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: preview.accent,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: preview.accentAlt,
-                          shape: BoxShape.circle,
+                        const SizedBox(width: 4),
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: preview.accentAlt,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -494,12 +557,14 @@ class _ThemePresetCard extends StatelessWidget {
                       ),
                     ),
                     if (selected)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        size: 16,
-                        color: activePalette.isDark
-                            ? activePalette.accentAlt
-                            : activePalette.accent,
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: activePalette.isDark
+                              ? activePalette.accentAlt
+                              : activePalette.accent,
+                        ),
                       ),
                   ],
                 ),
@@ -507,28 +572,32 @@ class _ThemePresetCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      preset.isLight
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                      size: 12,
-                      color: activePalette.fgSubtle,
+                    ExcludeSemantics(
+                      child: Icon(
+                        preset.isLight
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        size: 12,
+                        color: activePalette.fgSubtle,
+                      ),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      preset.isLight
-                          ? l10n.appearanceToneLight
-                          : l10n.appearanceToneDark,
-                      style: CaskadeTheme.monoBadgeStyle.copyWith(
-                        fontSize: 10,
-                        color: activePalette.fgSubtle,
+                    Flexible(
+                      child: Text(
+                        toneLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CaskadeTheme.monoBadgeStyle.copyWith(
+                          fontSize: 10,
+                          color: activePalette.fgSubtle,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  preset.localizedDescription(l10n),
+                  description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -565,13 +634,15 @@ class _ThemeDefaultAccentChip extends StatelessWidget {
       label: Text(l10n.appearanceAccentThemeDefault),
       selected: selected,
       showCheckmark: false,
-      avatar: Container(
-        width: 14,
-        height: 14,
-        decoration: BoxDecoration(
-          color: accentColor,
-          shape: BoxShape.circle,
-          border: Border.all(color: palette.borderStrong),
+      avatar: ExcludeSemantics(
+        child: Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: accentColor,
+            shape: BoxShape.circle,
+            border: Border.all(color: palette.borderStrong),
+          ),
         ),
       ),
       onSelected: (_) => onTap(),
@@ -602,31 +673,46 @@ class _AccentSwatchButton extends StatelessWidget {
     return Tooltip(
       message: swatchLabel,
       child: Semantics(
+        container: true,
         button: true,
         selected: selected,
         label: l10n.appearanceAccentSwatchSemantics(swatchLabel),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 38,
-            height: 38,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? palette.fg : palette.borderStrong,
-                width: selected ? 2 : 1,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: SizedBox(
+          width: kMinInteractiveDimension,
+          height: kMinInteractiveDimension,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Center(
+              child: Container(
+                width: 38,
+                height: 38,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? palette.fg : palette.borderStrong,
+                    width: selected ? 2 : (palette.isHighContrast ? 1.5 : 1),
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: resolvedColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: selected
+                      ? ExcludeSemantics(
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: checkColor,
+                          ),
+                        )
+                      : null,
+                ),
               ),
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: resolvedColor,
-                shape: BoxShape.circle,
-              ),
-              child: selected
-                  ? Icon(Icons.check_rounded, size: 18, color: checkColor)
-                  : null,
             ),
           ),
         ),
@@ -644,20 +730,39 @@ class _ContrastPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final tone = palette.statusInstalled;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(color: tone.withValues(alpha: 0.38)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.contrast_rounded, size: 12, color: tone),
-          const SizedBox(width: 4),
-          Text(label, style: CaskadeTheme.monoBadgeStyle.copyWith(color: tone)),
-        ],
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : tone.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(palette.radiusControl),
+          border: Border.all(
+            color: palette.isHighContrast ? tone : tone.withValues(alpha: 0.38),
+            width: palette.isHighContrast ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Icon(Icons.contrast_rounded, size: 12, color: tone),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: tone),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

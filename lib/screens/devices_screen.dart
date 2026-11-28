@@ -31,6 +31,7 @@ class DevicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
+    final stackTight = MediaQuery.textScalerOf(context).scale(14) >= 19;
     final activeId = controller.activeInstance?.id;
     final paired = controller.pairedInstances;
     final nearby = controller.nearbyInstances;
@@ -42,36 +43,57 @@ class DevicesScreen extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          Text(
-            l10n.devicesPairedHeading,
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fg,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.devicesPairedHeading,
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => _openQrScanner(context),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              Semantics(
+                container: true,
+                label: l10n.devicesScanQrSemantics,
+                button: true,
+                excludeSemantics: true,
+                onTap: () => _openQrScanner(context),
+                child: OutlinedButton.icon(
+                  onPressed: () => _openQrScanner(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const ExcludeSemantics(
+                    child: Icon(Icons.qr_code_scanner_rounded, size: 17),
+                  ),
+                  label: Text(l10n.devicesScanQrButton),
                 ),
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
-                label: Text(l10n.devicesScanQrButton),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _openPairingLinkDialog(context),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              Semantics(
+                container: true,
+                label: l10n.devicesPairWithLinkSemantics,
+                button: true,
+                excludeSemantics: true,
+                onTap: () => _openPairingLinkDialog(context),
+                child: OutlinedButton.icon(
+                  onPressed: () => _openPairingLinkDialog(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const ExcludeSemantics(
+                    child: Icon(Icons.link_rounded, size: 17),
+                  ),
+                  label: Text(l10n.devicesPairWithLinkButton),
                 ),
-                icon: const Icon(Icons.link_rounded, size: 17),
-                label: Text(l10n.devicesPairWithLinkButton),
               ),
             ],
           ),
@@ -112,13 +134,16 @@ class DevicesScreen extends StatelessWidget {
     ];
 
     final nearbyAndAboutChildren = <Widget>[
-      Text(
-        l10n.devicesNearbyHeading,
-        style: TextStyle(
-          fontFamily: CaskadeTokens.fontDisplay,
-          color: palette.fg,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+      Semantics(
+        header: true,
+        child: Text(
+          l10n.devicesNearbyHeading,
+          style: TextStyle(
+            fontFamily: CaskadeTokens.fontDisplay,
+            color: palette.fg,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       const SizedBox(height: 4),
@@ -141,100 +166,180 @@ class DevicesScreen extends StatelessWidget {
               horizontal: palette.isCompact ? 12 : 14,
               vertical: palette.isCompact ? 10 : 12,
             ),
-            child: Row(
-              children: [
-                Icon(
-                  _iconForKind(device.kind),
-                  color: palette.accentAlt,
-                  size: 22,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: stackTight
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        device.name,
-                        style: TextStyle(
-                          color: palette.fg,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      Row(
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              _iconForKind(device.kind),
+                              color: palette.accentAlt,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  device.name,
+                                  style: TextStyle(
+                                    color: palette.fg,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  '${device.kind.localizedLabel(l10n)} · ${device.os.label}',
+                                  style: TextStyle(
+                                    color: palette.fgMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Semantics(
+                        container: true,
+                        label: l10n.devicesPairDeviceSemantics(device.name),
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => _startNearbyPairing(context, device),
+                        child: FilledButton(
+                          onPressed: () => _startNearbyPairing(context, device),
+                          child: Text(l10n.actionPairPrompt),
                         ),
                       ),
-                      Text(
-                        '${device.kind.localizedLabel(l10n)} · ${device.os.label}',
-                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          _iconForKind(device.kind),
+                          color: palette.accentAlt,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              device.name,
+                              style: TextStyle(
+                                color: palette.fg,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '${device.kind.localizedLabel(l10n)} · ${device.os.label}',
+                              style: TextStyle(
+                                color: palette.fgMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        container: true,
+                        label: l10n.devicesPairDeviceSemantics(device.name),
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => _startNearbyPairing(context, device),
+                        child: FilledButton(
+                          onPressed: () => _startNearbyPairing(context, device),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          ),
+                          child: Text(l10n.actionPairPrompt),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                FilledButton(
-                  onPressed: () => _startNearbyPairing(context, device),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  child: Text(l10n.actionPairPrompt),
-                ),
-              ],
-            ),
           ),
           SizedBox(height: palette.listItemSpacing),
         ],
       SizedBox(height: palette.sectionSpacing),
-      Text(
-        l10n.devicesAboutLegalHeading,
-        style: TextStyle(
-          fontFamily: CaskadeTokens.fontDisplay,
-          color: palette.fg,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+      Semantics(
+        header: true,
+        child: Text(
+          l10n.devicesAboutLegalHeading,
+          style: TextStyle(
+            fontFamily: CaskadeTokens.fontDisplay,
+            color: palette.fg,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       SizedBox(height: palette.listItemSpacing),
       HudPanel(
         padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: () => _openAboutScreen(context),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: palette.isCompact ? 12 : 14,
-              vertical: palette.isCompact ? 11 : 14,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: palette.accentAlt,
-                  size: 22,
+        child: Semantics(
+          button: true,
+          child: MergeSemantics(
+            child: InkWell(
+              onTap: () => _openAboutScreen(context),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: palette.isCompact ? 12 : 14,
+                  vertical: palette.isCompact ? 11 : 14,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.devicesAboutTileTitle,
-                        style: TextStyle(
-                          color: palette.fg,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.info_outline_rounded,
+                        color: palette.accentAlt,
+                        size: 22,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.devicesAboutTileSubtitle,
-                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.devicesAboutTileTitle,
+                            style: TextStyle(
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.devicesAboutTileSubtitle,
+                            style: TextStyle(
+                              color: palette.fgMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.fgMuted,
+                        size: 20,
+                      ),
+                    ),
+                  ],
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: palette.fgMuted,
-                  size: 20,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -375,7 +480,9 @@ class DevicesScreen extends StatelessWidget {
         final l10n = l10nOf(dialogContext);
         return AlertDialog(
           title: Text(l10n.devicesForgetDialogTitle(device.name)),
-          content: Text(l10n.devicesForgetDialogBody(device.name)),
+          content: SingleChildScrollView(
+            child: Text(l10n.devicesForgetDialogBody(device.name)),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -426,159 +533,245 @@ class _PairedDeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
-    return HudPanel(
-      highlighted: isActive || isWaking,
-      padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                _iconForKind(device.kind),
-                color: isActive || isWaking
-                    ? palette.accentAlt
-                    : palette.fgMuted,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final stackTight = MediaQuery.textScalerOf(context).scale(14) >= 19;
+    final statusBadge = isWaking
+        ? WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
+        : LinkStatusBadge(link: device.link);
+
+    return Semantics(
+      container: true,
+      selected: isActive,
+      child: HudPanel(
+        highlighted: isActive || isWaking,
+        padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    _iconForKind(device.kind),
+                    color: isActive || isWaking
+                        ? palette.accentAlt
+                        : palette.fgMuted,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        device.name,
+                        style: TextStyle(
+                          color: palette.fg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${device.kind.localizedLabel(l10n)} · ${device.os.label} · ${device.activeAccount}',
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!stackTight) ...[const SizedBox(width: 8), statusBadge],
+              ],
+            ),
+            if (stackTight) ...[
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerLeft, child: statusBadge),
+            ],
+            if (isWaking) ...[
+              const SizedBox(height: 10),
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Row(
                   children: [
-                    Text(
-                      device.name,
-                      style: TextStyle(
-                        color: palette.fg,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: palette.accentAlt,
+                        ),
                       ),
                     ),
-                    Text(
-                      '${device.kind.localizedLabel(l10n)} · ${device.os.label} · ${device.activeAccount}',
-                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.homeWaitingForLan(device.name),
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (isWaking)
-                WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
-              else
-                LinkStatusBadge(link: device.link),
-            ],
-          ),
-          if (isWaking) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: palette.accentAlt,
-                  ),
+            ] else if (device.isPlaying) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.devicesPlayingGame(device.runningGameTitle ?? ''),
+                style: TextStyle(
+                  color: palette.accentAlt,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.homeWaitingForLan(device.name),
-                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (!isActive)
+                  Semantics(
+                    container: true,
+                    label: l10n.devicesControlDeviceSemantics(device.name),
+                    button: true,
+                    excludeSemantics: true,
+                    onTap: onSelect,
+                    child: FilledButton(
+                      onPressed: onSelect,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: Text(l10n.devicesControlButton),
+                    ),
+                  )
+                else
+                  Semantics(
+                    container: true,
+                    label: l10n.devicesActiveBadge,
+                    excludeSemantics: true,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 34),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.isHighContrast
+                            ? palette.surfaceOverlay
+                            : palette.accent.withValues(
+                                alpha: palette.isDark ? 0.2 : 0.14,
+                              ),
+                        borderRadius: BorderRadius.circular(
+                          palette.radiusControl,
+                        ),
+                        border: palette.isHighContrast
+                            ? Border.all(
+                                color: palette.isDark
+                                    ? palette.accentAlt
+                                    : palette.accent,
+                                width: 1.5,
+                              )
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: palette.isDark
+                                  ? palette.accentAlt
+                                  : palette.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            l10n.devicesActiveBadge,
+                            style: TextStyle(
+                              fontFamily: CaskadeTokens.fontMono,
+                              color: palette.isDark
+                                  ? palette.accentAlt
+                                  : palette.accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (isWaking)
+                  OutlinedButton(
+                    onPressed: onCancelWake,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(l10n.actionCancel),
+                  )
+                else if (onWake != null)
+                  Semantics(
+                    container: true,
+                    label: l10n.devicesWakeDeviceSemantics(device.name),
+                    button: true,
+                    excludeSemantics: true,
+                    onTap: onWake,
+                    child: OutlinedButton.icon(
+                      onPressed: onWake,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      icon: const ExcludeSemantics(
+                        child: Icon(Icons.power_settings_new_rounded, size: 16),
+                      ),
+                      label: Text(l10n.actionWake),
+                    ),
+                  )
+                else if (device.link.isReachable)
+                  Semantics(
+                    container: true,
+                    label: l10n.devicesSyncDeviceSemantics(device.name),
+                    button: true,
+                    excludeSemantics: true,
+                    onTap: onSync,
+                    child: OutlinedButton(
+                      onPressed: onSync,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: Text(l10n.actionSyncNow),
+                    ),
+                  ),
+                Semantics(
+                  container: true,
+                  label: l10n.devicesForgetDeviceSemantics(device.name),
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: onForget,
+                  child: OutlinedButton(
+                    onPressed: onForget,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.danger,
+                      side: BorderSide(
+                        color: palette.isHighContrast
+                            ? palette.danger
+                            : palette.danger.withValues(alpha: 0.45),
+                        width: palette.isHighContrast ? 1.5 : 1.0,
+                      ),
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(l10n.actionForgetPrompt),
                   ),
                 ),
               ],
             ),
-          ] else if (device.isPlaying) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.devicesPlayingGame(device.runningGameTitle ?? ''),
-              style: TextStyle(
-                color: palette.accentAlt,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
           ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (!isActive)
-                FilledButton(
-                  onPressed: onSelect,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Text(l10n.devicesControlButton),
-                )
-              else
-                Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: palette.accent.withValues(
-                      alpha: palette.isDark ? 0.2 : 0.14,
-                    ),
-                    borderRadius: BorderRadius.circular(palette.radiusControl),
-                  ),
-                  child: Text(
-                    l10n.devicesActiveBadge,
-                    style: TextStyle(
-                      fontFamily: CaskadeTokens.fontMono,
-                      color: palette.isDark
-                          ? palette.accentAlt
-                          : palette.accent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              if (isWaking)
-                OutlinedButton(
-                  onPressed: onCancelWake,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Text(l10n.actionCancel),
-                )
-              else if (onWake != null)
-                OutlinedButton.icon(
-                  onPressed: onWake,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                  label: Text(l10n.actionWake),
-                )
-              else if (device.link.isReachable)
-                OutlinedButton(
-                  onPressed: onSync,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Text(l10n.actionSyncNow),
-                ),
-              OutlinedButton(
-                onPressed: onForget,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: palette.danger,
-                  side: BorderSide(
-                    color: palette.danger.withValues(alpha: 0.45),
-                  ),
-                  minimumSize: const Size(0, 34),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                child: Text(l10n.actionForgetPrompt),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -1161,4 +1161,78 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get privacySectionRemovingDataBody =>
       'Du kan när som helst återkalla en parkoppling med Glöm på skärmen Enheter. Avinstallation av Caskade Companion tar bort alla lokalt lagrade data och parkopplingsuppgifter från din enhet.';
+
+  @override
+  String appBarActiveInstanceSemantics(String instanceName, String status) {
+    return '$instanceName, $status. Öppna Enheter';
+  }
+
+  @override
+  String get semanticsLoading => 'Läser in';
+
+  @override
+  String get semanticsPairingInProgress => 'Parkopplar';
+
+  @override
+  String homeConnectionStatusButtonSemantics(String status) {
+    return 'Anslutningsstatus: $status. Öppna Enheter';
+  }
+
+  @override
+  String semanticsPlayGame(String gameTitle) {
+    return 'Spela $gameTitle';
+  }
+
+  @override
+  String semanticsStopGame(String gameTitle) {
+    return 'Stoppa $gameTitle';
+  }
+
+  @override
+  String get devicesScanQrSemantics => 'Skanna QR-kod';
+
+  @override
+  String get devicesPairWithLinkSemantics => 'Parkoppla med länk';
+
+  @override
+  String devicesPairDeviceSemantics(String deviceName) {
+    return 'Parkoppla med $deviceName';
+  }
+
+  @override
+  String devicesForgetDeviceSemantics(String deviceName) {
+    return 'Glöm $deviceName';
+  }
+
+  @override
+  String devicesControlDeviceSemantics(String deviceName) {
+    return 'Styr $deviceName';
+  }
+
+  @override
+  String devicesWakeDeviceSemantics(String deviceName) {
+    return 'Väck $deviceName';
+  }
+
+  @override
+  String devicesSyncDeviceSemantics(String deviceName) {
+    return 'Synka $deviceName';
+  }
+
+  @override
+  String pairingCodeValueSemantics(String spacedDigits) {
+    return 'Verifieringskod: $spacedDigits';
+  }
+
+  @override
+  String get qrScannerPasteInsteadSemantics => 'Klistra in länk istället';
+
+  @override
+  String get aboutReadFullPrivacyPolicySemantics =>
+      'Läs hela integritetspolicyn';
+
+  @override
+  String aboutViewSpdxLicenceSemantics(String licence) {
+    return 'Visa $licence-licens';
+  }
 }

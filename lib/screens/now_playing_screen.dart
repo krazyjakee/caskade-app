@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/thumbnail_cache.dart';
@@ -64,7 +66,15 @@ class NowPlayingScreen extends StatelessWidget {
         .toList();
 
     final isWakingInstance = controller.isWaking(instance.id);
-    final shelfCardHeight = palette.isCompact ? 128.0 : 138.0;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final stackRowButtons = textScaler.scale(14) >= 18;
+    final shelfCardHeight = math.max(
+      palette.isCompact ? 128.0 : 138.0,
+      palette.cardPadding * 2 +
+          textScaler.scale(14 * 1.45 + 12 * 1.45 + 14 * 1.45) +
+          52.0,
+    );
+    final shelfCardWidth = math.max(186.0, textScaler.scale(128.0));
 
     final heroCard = heroGame == null
         ? null
@@ -83,6 +93,21 @@ class NowPlayingScreen extends StatelessWidget {
             onOpenRemote: onOpenRemote,
           );
 
+    final syncButton = OutlinedButton.icon(
+      onPressed: instance.link.isReachable
+          ? () => controller.syncNow(instance.id)
+          : null,
+      icon: const ExcludeSemantics(child: Icon(Icons.sync_rounded, size: 18)),
+      label: Text(l10n.actionSyncNow),
+    );
+    final openRemoteButton = OutlinedButton.icon(
+      onPressed: instance.link.isReachable ? onOpenRemote : null,
+      icon: const ExcludeSemantics(
+        child: Icon(Icons.gamepad_outlined, size: 18),
+      ),
+      label: Text(l10n.homeOpenRemote),
+    );
+
     final controlsPanel = HudPanel(
       padding: EdgeInsets.symmetric(
         horizontal: palette.isCompact ? 12 : 14,
@@ -91,14 +116,17 @@ class NowPlayingScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.homeInstanceControlsHeading,
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fgMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.4,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.homeInstanceControlsHeading,
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fgMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -153,27 +181,23 @@ class NowPlayingScreen extends StatelessWidget {
                 controller.setActiveSessionControlsEnabled(enabled),
           ),
           const Divider(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: instance.link.isReachable
-                      ? () => controller.syncNow(instance.id)
-                      : null,
-                  icon: const Icon(Icons.sync_rounded, size: 18),
-                  label: Text(l10n.actionSyncNow),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: instance.link.isReachable ? onOpenRemote : null,
-                  icon: const Icon(Icons.gamepad_outlined, size: 18),
-                  label: Text(l10n.homeOpenRemote),
-                ),
-              ),
-            ],
-          ),
+          if (stackRowButtons)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                syncButton,
+                const SizedBox(height: 8),
+                openRemoteButton,
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(child: syncButton),
+                const SizedBox(width: 10),
+                Expanded(child: openRemoteButton),
+              ],
+            ),
         ],
       ),
     );
@@ -242,13 +266,16 @@ class NowPlayingScreen extends StatelessWidget {
             ],
             if (shelfGames.isNotEmpty) ...[
               SizedBox(height: palette.isCompact ? 16 : 22),
-              Text(
-                l10n.homeRecentlyPlayedShelf,
-                style: TextStyle(
-                  fontFamily: CaskadeTokens.fontDisplay,
-                  color: palette.fg,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.homeRecentlyPlayedShelf,
+                  style: TextStyle(
+                    fontFamily: CaskadeTokens.fontDisplay,
+                    color: palette.fg,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               SizedBox(height: palette.listItemSpacing),
@@ -273,6 +300,7 @@ class NowPlayingScreen extends StatelessWidget {
                       final game = shelfGames[index];
                       return _ShelfCard(
                         game: game,
+                        width: shelfCardWidth,
                         canLaunch: canStartNew && game.status.canPlay,
                         onPlay: () => controller.launchGame(game.id),
                       );
@@ -325,6 +353,36 @@ class _InstanceBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
+    final stackTight = MediaQuery.textScalerOf(context).scale(14) >= 19;
+
+    final statusControl = isWaking
+        ? WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
+        : Semantics(
+            container: true,
+            button: true,
+            label: l10n.homeConnectionStatusButtonSemantics(
+              instance.link.localizedLabel(l10n),
+            ),
+            excludeSemantics: true,
+            onTap: onOpenDevices,
+            child: InkWell(
+              onTap: onOpenDevices,
+              borderRadius: BorderRadius.circular(palette.radiusControl),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
+                child: Align(
+                  alignment: Alignment.center,
+                  widthFactor: 1.0,
+                  heightFactor: 1.0,
+                  child: LinkStatusBadge(link: instance.link),
+                ),
+              ),
+            ),
+          );
+
     return HudPanel(
       highlighted: isWaking,
       padding: EdgeInsets.symmetric(
@@ -336,18 +394,23 @@ class _InstanceBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: palette.surfaceOverlay,
-                  borderRadius: BorderRadius.circular(palette.radiusInput),
-                  border: Border.all(color: palette.borderStrong),
-                ),
-                child: Icon(
-                  _iconForKind(instance.kind),
-                  color: palette.accentAlt,
-                  size: 22,
+              ExcludeSemantics(
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: palette.surfaceOverlay,
+                    borderRadius: BorderRadius.circular(palette.radiusInput),
+                    border: Border.all(
+                      color: palette.borderStrong,
+                      width: palette.isHighContrast ? 1.5 : 1.0,
+                    ),
+                  ),
+                  child: Icon(
+                    _iconForKind(instance.kind),
+                    color: palette.accentAlt,
+                    size: 22,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -355,32 +418,41 @@ class _InstanceBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            instance.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: palette.fg,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        Text(
+                          instance.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: palette.fg,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (isDemoMode) ...[
-                          const SizedBox(width: 8),
+                        if (isDemoMode)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: palette.accent.withValues(
-                                alpha: palette.isDark ? 0.2 : 0.14,
-                              ),
+                              color: palette.isHighContrast
+                                  ? palette.surfaceOverlay
+                                  : palette.accent.withValues(
+                                      alpha: palette.isDark ? 0.2 : 0.14,
+                                    ),
                               borderRadius: BorderRadius.circular(4),
+                              border: palette.isHighContrast
+                                  ? Border.all(
+                                      color: palette.isDark
+                                          ? palette.accentAlt
+                                          : palette.accent,
+                                    )
+                                  : null,
                             ),
                             child: Text(
                               l10n.homeDemoBadge,
@@ -394,7 +466,6 @@ class _InstanceBanner extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 3),
@@ -408,69 +479,130 @@ class _InstanceBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              if (isWaking)
-                WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
-              else
-                InkWell(
-                  onTap: onOpenDevices,
-                  borderRadius: BorderRadius.circular(palette.radiusControl),
-                  child: LinkStatusBadge(link: instance.link),
-                ),
+              if (!stackTight) ...[const SizedBox(width: 8), statusControl],
             ],
           ),
+          if (stackTight) ...[
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: statusControl),
+          ],
           if (isWaking) ...[
             const SizedBox(height: 10),
-            Row(
-              children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: palette.accentAlt,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.homeWaitingForLan(instance.name),
-                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: onCancelWake,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Text(l10n.actionCancel),
-                ),
-              ],
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: stackTight
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            ExcludeSemantics(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: palette.accentAlt,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.homeWaitingForLan(instance.name),
+                                style: TextStyle(
+                                  color: palette.fgMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: onCancelWake,
+                          child: Text(l10n.actionCancel),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        ExcludeSemantics(
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.accentAlt,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.homeWaitingForLan(instance.name),
+                            style: TextStyle(
+                              color: palette.fgMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: onCancelWake,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          child: Text(l10n.actionCancel),
+                        ),
+                      ],
+                    ),
             ),
           ] else if (onWake != null) ...[
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            if (stackTight)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
                     l10n.homeOfflineWakeHint(instance.name),
                     style: TextStyle(color: palette.fgMuted, fontSize: 12),
                   ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: onWake,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: onWake,
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.power_settings_new_rounded, size: 16),
+                    ),
+                    label: Text(l10n.actionWake),
                   ),
-                  icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                  label: Text(l10n.actionWake),
-                ),
-              ],
-            ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.homeOfflineWakeHint(instance.name),
+                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    onPressed: onWake,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.power_settings_new_rounded, size: 16),
+                    ),
+                    label: Text(l10n.actionWake),
+                  ),
+                ],
+              ),
           ],
         ],
       ),
@@ -524,6 +656,108 @@ class _HeroCard extends StatelessWidget {
         ? palette.accentAlt
         : palette.fgMuted;
 
+    final stackActions = MediaQuery.textScalerOf(context).scale(14) >= 19;
+
+    final Widget heroActions;
+    if (isStarting) {
+      heroActions = SizedBox(
+        width: double.infinity,
+        child: Semantics(
+          container: true,
+          label: l10n.statusStarting.replaceAll('…', '').trim(),
+          button: true,
+          enabled: false,
+          excludeSemantics: true,
+          child: FilledButton.icon(
+            onPressed: null,
+            icon: ExcludeSemantics(
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: awaitingHostConfirmation
+                      ? palette.warning
+                      : palette.accentAlt,
+                ),
+              ),
+            ),
+            label: Text(l10n.statusStarting),
+          ),
+        ),
+      );
+    } else if (isRunning) {
+      final controlButton = FilledButton.icon(
+        onPressed: isStopping ? null : onOpenRemote,
+        icon: const ExcludeSemantics(
+          child: Icon(Icons.gamepad_outlined, size: 18),
+        ),
+        label: Text(l10n.homeControlOnTv),
+      );
+      final stopButton = Semantics(
+        container: true,
+        label: isStopping
+            ? l10n.statusStopping.replaceAll('…', '').trim()
+            : l10n.semanticsStopGame(game.title),
+        button: true,
+        enabled: !isStopping,
+        excludeSemantics: true,
+        onTap: isStopping ? null : onStop,
+        child: OutlinedButton.icon(
+          onPressed: isStopping ? null : onStop,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: palette.danger,
+            side: BorderSide(
+              color: palette.isHighContrast
+                  ? palette.danger
+                  : palette.danger.withValues(alpha: 0.55),
+              width: palette.isHighContrast ? 1.5 : 1.0,
+            ),
+          ),
+          icon: isStopping
+              ? ExcludeSemantics(
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: palette.danger,
+                    ),
+                  ),
+                )
+              : const ExcludeSemantics(
+                  child: Icon(Icons.stop_rounded, size: 18),
+                ),
+          label: Text(
+            isStopping ? l10n.statusStopping : l10n.actionStopConfirm,
+          ),
+        ),
+      );
+      heroActions = stackActions
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [controlButton, const SizedBox(height: 8), stopButton],
+            )
+          : Row(
+              children: [
+                Expanded(child: controlButton),
+                const SizedBox(width: 10),
+                stopButton,
+              ],
+            );
+    } else {
+      heroActions = SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: canLaunch ? onPlay : null,
+          icon: const ExcludeSemantics(
+            child: Icon(Icons.play_arrow_rounded, size: 20),
+          ),
+          label: Text(l10n.homePlayOnInstance(instance.name)),
+        ),
+      );
+    }
+
     return HudPanel(
       highlighted: isRunning || isStarting,
       showCorners: true,
@@ -533,31 +767,42 @@ class _HeroCard extends StatelessWidget {
         children: [
           GameHeroBanner(game: game, cache: thumbnailCache),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(
-                eyebrow,
-                style: CaskadeTheme.hudLabelStyle.copyWith(color: eyebrowColor),
-              ),
-              const Spacer(),
-              if (isStarting)
-                StartingStatusBadge(
-                  awaitingConfirmation: awaitingHostConfirmation,
-                )
-              else if (isStopping)
-                const StoppingStatusBadge()
-              else
-                GameStatusBadge(status: game.status),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  eyebrow,
+                  style: CaskadeTheme.hudLabelStyle.copyWith(
+                    color: eyebrowColor,
+                  ),
+                ),
+                if (isStarting)
+                  StartingStatusBadge(
+                    awaitingConfirmation: awaitingHostConfirmation,
+                  )
+                else if (isStopping)
+                  const StoppingStatusBadge()
+                else
+                  GameStatusBadge(status: game.status),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
-          Text(
-            game.title,
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fg,
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
+          Semantics(
+            header: true,
+            child: Text(
+              game.title,
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fg,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -579,66 +824,7 @@ class _HeroCard extends StatelessWidget {
             ),
           ],
           SizedBox(height: palette.sectionSpacing),
-          Row(
-            children: [
-              if (isStarting)
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: null,
-                    icon: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: awaitingHostConfirmation
-                            ? palette.warning
-                            : palette.accentAlt,
-                      ),
-                    ),
-                    label: Text(l10n.statusStarting),
-                  ),
-                )
-              else if (isRunning) ...[
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: isStopping ? null : onOpenRemote,
-                    icon: const Icon(Icons.gamepad_outlined, size: 18),
-                    label: Text(l10n.homeControlOnTv),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: isStopping ? null : onStop,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: palette.danger,
-                    side: BorderSide(
-                      color: palette.danger.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  icon: isStopping
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: palette.danger,
-                          ),
-                        )
-                      : const Icon(Icons.stop_rounded, size: 18),
-                  label: Text(
-                    isStopping ? l10n.statusStopping : l10n.actionStopConfirm,
-                  ),
-                ),
-              ] else
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: canLaunch ? onPlay : null,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                    label: Text(l10n.homePlayOnInstance(instance.name)),
-                  ),
-                ),
-            ],
-          ),
+          heroActions,
         ],
       ),
     );
@@ -734,14 +920,28 @@ class _ShelfCard extends StatelessWidget {
             const Spacer(),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: canLaunch ? onPlay : null,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 34),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Semantics(
+                container: true,
+                label: l10n.semanticsPlayGame(game.title),
+                button: true,
+                enabled: canLaunch,
+                excludeSemantics: true,
+                onTap: canLaunch ? onPlay : null,
+                child: OutlinedButton.icon(
+                  onPressed: canLaunch ? onPlay : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  icon: const ExcludeSemantics(
+                    child: Icon(Icons.play_arrow_rounded, size: 16),
+                  ),
+                  label: Text(
+                    l10n.actionPlay,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: Text(l10n.actionPlay),
               ),
             ),
           ],
@@ -761,7 +961,7 @@ class _EmptyNoDevices extends StatelessWidget {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
@@ -771,19 +971,25 @@ class _EmptyNoDevices extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.devices_other_rounded,
-                  size: 40,
-                  color: palette.accentAlt,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.devices_other_rounded,
+                    size: 40,
+                    color: palette.accentAlt,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  l10n.homeEmptyTitle,
-                  style: TextStyle(
-                    fontFamily: CaskadeTokens.fontDisplay,
-                    color: palette.fg,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.homeEmptyTitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: CaskadeTokens.fontDisplay,
+                      color: palette.fg,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -799,7 +1005,9 @@ class _EmptyNoDevices extends StatelessWidget {
                 const SizedBox(height: 18),
                 FilledButton.icon(
                   onPressed: onOpenDevices,
-                  icon: const Icon(Icons.link_rounded, size: 18),
+                  icon: const ExcludeSemantics(
+                    child: Icon(Icons.link_rounded, size: 18),
+                  ),
                   label: Text(l10n.homePairDeviceButton),
                 ),
               ],

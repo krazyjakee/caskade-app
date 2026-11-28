@@ -30,18 +30,25 @@ class HudPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final disableEffects =
-        palette.reduceEffects || MediaQuery.disableAnimationsOf(context);
+        palette.reduceEffects ||
+        palette.isHighContrast ||
+        MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(palette.radiusPanel);
     final effectivePadding = padding ?? EdgeInsets.all(palette.panelPadding);
+    final highlightColor = palette.isHighContrast
+        ? (palette.isDark ? palette.accentAlt : palette.accent)
+        : palette.accentAlt.withValues(alpha: palette.isDark ? 0.55 : 0.7);
+    final borderWidth = palette.isHighContrast
+        ? (highlighted ? 2.0 : 1.5)
+        : 1.0;
 
     Widget panel = Material(
       color: palette.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: highlighted
-              ? palette.accentAlt.withValues(alpha: palette.isDark ? 0.55 : 0.7)
-              : palette.borderStrong,
+          color: highlighted ? highlightColor : palette.borderStrong,
+          width: borderWidth,
         ),
       ),
       clipBehavior: Clip.antiAlias,

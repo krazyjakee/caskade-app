@@ -8,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 /// `caskade-ui-theme`.
 const double kCaskadeMinAccentContrast = 3.0;
 
+/// Minimum WCAG 2.1 contrast ratio required for accents against all surfaces
+/// when OS High Contrast (`MediaQuery.highContrastOf`) is active.
+const double kCaskadeHighContrastMinAccentContrast = 4.5;
+
 /// Minimum WCAG 2.1 contrast ratio required for text labels drawn on top of
 /// an accent fill.
 const double kCaskadeMinAccentFgContrast = 4.5;
@@ -225,6 +229,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
     required this.glowStrength,
     this.isCompact = false,
     this.reduceEffects = false,
+    this.isHighContrast = false,
   });
 
   /// Default Nexus dark sci-fi palette (`themes/default`).
@@ -364,6 +369,146 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
     glowStrength: 0.0,
   );
 
+  /// High-contrast Nexus dark palette (`MediaQuery.highContrastOf == true`).
+  ///
+  /// Uses 100% opaque surfaces and borders, zero decorative washes, WCAG AAA
+  /// primary text (>= 7:1), and >= 4.5:1 muted/subtle text, accents, and
+  /// status colours against every surface.
+  static const CaskadePalette nexusHighContrast = CaskadePalette(
+    preset: CaskadeThemePreset.nexus,
+    brightness: Brightness.dark,
+    surfaceBase: Color(0xFF000000),
+    surfaceRaised: Color(0xFF0A0E1C),
+    surfaceRaisedSolid: Color(0xFF0A0E1C),
+    surfaceOverlay: Color(0xFF12182E),
+    surfaceHover: Color(0xFF1C2545),
+    border: Color(0xFF7B8EC8),
+    borderStrong: Color(0xFFC2CFFF),
+    fg: Color(0xFFFFFFFF),
+    fgMuted: Color(0xFFDCE2FA),
+    fgSubtle: Color(0xFFB4BFE3),
+    accent: Color(0xFF8C92FF),
+    accentStrong: Color(0xFFA6A8FF),
+    accentAlt: Color(0xFF5CE6FF),
+    accentFg: Color(0xFF000000),
+    glow: Color(0x00000000),
+    statusInstalled: Color(0xFF4EE887),
+    statusAvailable: Color(0xFFFFA24D),
+    statusEmulated: Color(0xFFB8A3FF),
+    statusMissing: Color(0xFFB0BDD4),
+    warning: Color(0xFFFFC44D),
+    danger: Color(0xFFFF7A88),
+    radiusCard: CaskadeTokens.radiusCard,
+    radiusControl: CaskadeTokens.radiusControl,
+    radiusPanel: CaskadeTokens.radiusPanel,
+    showHudGrid: false,
+    showHudCorners: false,
+    glowStrength: 0.0,
+    isHighContrast: true,
+  );
+
+  /// High-contrast Cobalt dark palette (`MediaQuery.highContrastOf == true`).
+  static const CaskadePalette cobaltHighContrast = CaskadePalette(
+    preset: CaskadeThemePreset.cobalt,
+    brightness: Brightness.dark,
+    surfaceBase: Color(0xFF020818),
+    surfaceRaised: Color(0xFF081433),
+    surfaceRaisedSolid: Color(0xFF081433),
+    surfaceOverlay: Color(0xFF0F204D),
+    surfaceHover: Color(0xFF19306B),
+    border: Color(0xFF7FA6E8),
+    borderStrong: Color(0xFFD0E2FF),
+    fg: Color(0xFFFFFFFF),
+    fgMuted: Color(0xFFDCE8FF),
+    fgSubtle: Color(0xFFB4CCF7),
+    accent: Color(0xFF7AA8FF),
+    accentStrong: Color(0xFF9BBFFF),
+    accentAlt: Color(0xFF72E2FF),
+    accentFg: Color(0xFF000000),
+    glow: Color(0x00000000),
+    statusInstalled: Color(0xFF5CE8A8),
+    statusAvailable: Color(0xFFFFB35C),
+    statusEmulated: Color(0xFFC2B0FF),
+    statusMissing: Color(0xFFB4C4E6),
+    warning: Color(0xFFFFCC5C),
+    danger: Color(0xFFFF8590),
+    radiusCard: 14,
+    radiusControl: 999,
+    radiusPanel: 20,
+    showHudGrid: false,
+    showHudCorners: false,
+    glowStrength: 0.0,
+    isHighContrast: true,
+  );
+
+  /// High-contrast Emerald dark palette (`MediaQuery.highContrastOf == true`).
+  static const CaskadePalette emeraldHighContrast = CaskadePalette(
+    preset: CaskadeThemePreset.emerald,
+    brightness: Brightness.dark,
+    surfaceBase: Color(0xFF000000),
+    surfaceRaised: Color(0xFF0B110E),
+    surfaceRaisedSolid: Color(0xFF0B110E),
+    surfaceOverlay: Color(0xFF131D18),
+    surfaceHover: Color(0xFF1D2C24),
+    border: Color(0xFF66B884),
+    borderStrong: Color(0xFFB8FFD0),
+    fg: Color(0xFFFFFFFF),
+    fgMuted: Color(0xFFD8F0E0),
+    fgSubtle: Color(0xFFA8C9B5),
+    accent: Color(0xFF3BE07E),
+    accentStrong: Color(0xFF66EC9B),
+    accentAlt: Color(0xFF88F7B4),
+    accentFg: Color(0xFF000000),
+    glow: Color(0x00000000),
+    statusInstalled: Color(0xFF52E890),
+    statusAvailable: Color(0xFFFFB057),
+    statusEmulated: Color(0xFFBFA8FF),
+    statusMissing: Color(0xFFAEC2B6),
+    warning: Color(0xFFFFC952),
+    danger: Color(0xFFFF7A85),
+    radiusCard: 2,
+    radiusControl: 2,
+    radiusPanel: 4,
+    showHudGrid: false,
+    showHudCorners: false,
+    glowStrength: 0.0,
+    isHighContrast: true,
+  );
+
+  /// High-contrast Engage light palette (`MediaQuery.highContrastOf == true`).
+  static const CaskadePalette engageHighContrast = CaskadePalette(
+    preset: CaskadeThemePreset.engage,
+    brightness: Brightness.light,
+    surfaceBase: Color(0xFFFFFFFF),
+    surfaceRaised: Color(0xFFFFFFFF),
+    surfaceRaisedSolid: Color(0xFFFFFFFF),
+    surfaceOverlay: Color(0xFFF3F5F8),
+    surfaceHover: Color(0xFFE4E8EF),
+    border: Color(0xFF4A5160),
+    borderStrong: Color(0xFF111318),
+    fg: Color(0xFF000000),
+    fgMuted: Color(0xFF1F242D),
+    fgSubtle: Color(0xFF343A46),
+    accent: Color(0xFFAD1220),
+    accentStrong: Color(0xFF870B16),
+    accentAlt: Color(0xFF00616E),
+    accentFg: Color(0xFFFFFFFF),
+    glow: Color(0x00000000),
+    statusInstalled: Color(0xFF0E5C2E),
+    statusAvailable: Color(0xFF7A3D00),
+    statusEmulated: Color(0xFF4B2FA3),
+    statusMissing: Color(0xFF3D434F),
+    warning: Color(0xFF6B4300),
+    danger: Color(0xFF9E111D),
+    radiusCard: 16,
+    radiusControl: 999,
+    radiusPanel: 20,
+    showHudGrid: false,
+    showHudCorners: false,
+    glowStrength: 0.0,
+    isHighContrast: true,
+  );
+
   final CaskadeThemePreset preset;
   final Brightness brightness;
   final Color surfaceBase;
@@ -395,6 +540,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
   final double glowStrength;
   final bool isCompact;
   final bool reduceEffects;
+  final bool isHighContrast;
 
   bool get isDark => brightness == Brightness.dark;
   bool get isLight => brightness == Brightness.light;
@@ -421,12 +567,30 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
       ? const EdgeInsets.fromLTRB(12, 6, 12, 20)
       : const EdgeInsets.fromLTRB(16, 8, 16, 28);
 
-  bool get effectiveShowHudGrid => showHudGrid && !reduceEffects;
-  bool get effectiveShowHudCorners => showHudCorners && !reduceEffects;
-  double get effectiveGlowStrength => reduceEffects ? 0.0 : glowStrength;
+  bool get effectiveShowHudGrid =>
+      showHudGrid && !reduceEffects && !isHighContrast;
+  bool get effectiveShowHudCorners =>
+      showHudCorners && !reduceEffects && !isHighContrast;
+  double get effectiveGlowStrength =>
+      (reduceEffects || isHighContrast) ? 0.0 : glowStrength;
 
   /// Returns the base palette for [preset] before customisation overrides.
-  static CaskadePalette forPreset(CaskadeThemePreset preset) {
+  ///
+  /// When [highContrast] is `true`, returns the high-contrast variant with
+  /// opaque surfaces/borders, zero translucent washes, and elevated WCAG
+  /// contrast across every foreground, accent, and status token.
+  static CaskadePalette forPreset(
+    CaskadeThemePreset preset, {
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return switch (preset) {
+        CaskadeThemePreset.nexus => nexusHighContrast,
+        CaskadeThemePreset.cobalt => cobaltHighContrast,
+        CaskadeThemePreset.emerald => emeraldHighContrast,
+        CaskadeThemePreset.engage => engageHighContrast,
+      };
+    }
     return switch (preset) {
       CaskadeThemePreset.nexus => nexus,
       CaskadeThemePreset.cobalt => cobalt,
@@ -436,14 +600,16 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
   }
 
   /// Resolves a [CaskadePalette] with optional custom accent (enforcing >= 3:1
-  /// contrast), density, and reduced-effects overrides.
+  /// contrast, or >= 4.5:1 when [highContrast] is enabled), density,
+  /// reduced-effects, and high-contrast overrides.
   static CaskadePalette resolve({
     CaskadeThemePreset preset = CaskadeThemePreset.nexus,
     Color? customAccent,
     CaskadeDensity density = CaskadeDensity.comfortable,
     bool reduceEffects = false,
+    bool highContrast = false,
   }) {
-    final base = forPreset(preset);
+    final base = forPreset(preset, highContrast: highContrast);
     final isCompact = density == CaskadeDensity.compact;
     if (customAccent == null) {
       return base.copyWith(isCompact: isCompact, reduceEffects: reduceEffects);
@@ -453,16 +619,52 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
       accent: derived.accent,
       accentStrong: derived.accentStrong,
       accentFg: derived.accentFg,
-      glow: reduceEffects ? Colors.transparent : derived.glow,
+      glow: (reduceEffects || highContrast) ? Colors.transparent : derived.glow,
       isCompact: isCompact,
       reduceEffects: reduceEffects,
     );
   }
 
+  /// Returns a high-contrast counterpart preserving this palette's preset,
+  /// compact density, reduced-effects preference, and any custom accent.
+  CaskadePalette toHighContrast() {
+    if (isHighContrast) return this;
+    final defaultBase = forPreset(preset);
+    final customAccent = accent == defaultBase.accent ? null : accent;
+    return resolve(
+      preset: preset,
+      customAccent: customAccent,
+      density: density,
+      reduceEffects: reduceEffects,
+      highContrast: true,
+    );
+  }
+
   /// Reads the active [CaskadePalette] from [context], falling back gracefully
-  /// to [CaskadePalette.nexus] when rendered outside [CaskadeTheme] in tests.
+  /// to [CaskadePalette.nexus] when rendered outside [CaskadeTheme] in tests
+  /// and automatically upgrading to high-contrast tokens when OS high contrast
+  /// (`MediaQuery.highContrastOf`) is active.
   static CaskadePalette of(BuildContext context) {
-    return Theme.of(context).extension<CaskadePalette>() ?? nexus;
+    final palette = Theme.of(context).extension<CaskadePalette>() ?? nexus;
+    if (!palette.isHighContrast &&
+        (MediaQuery.maybeHighContrastOf(context) ?? false)) {
+      return palette.toHighContrast();
+    }
+    return palette;
+  }
+
+  /// Returns `true` when motion and decorative effects should be disabled via
+  /// either the in-app Reduced effects toggle or OS Reduce Motion
+  /// (`MediaQuery.disableAnimationsOf`).
+  static bool shouldDisableAnimations(BuildContext context) {
+    return of(context).reduceEffects ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+  }
+
+  /// Returns [Duration.zero] when animations are disabled for [context], or
+  /// [normal] otherwise.
+  static Duration motionDuration(BuildContext context, Duration normal) {
+    return shouldDisableAnimations(context) ? Duration.zero : normal;
   }
 
   @override
@@ -498,6 +700,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
     double? glowStrength,
     bool? isCompact,
     bool? reduceEffects,
+    bool? isHighContrast,
   }) {
     return CaskadePalette(
       preset: preset ?? this.preset,
@@ -531,6 +734,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
       glowStrength: glowStrength ?? this.glowStrength,
       isCompact: isCompact ?? this.isCompact,
       reduceEffects: reduceEffects ?? this.reduceEffects,
+      isHighContrast: isHighContrast ?? this.isHighContrast,
     );
   }
 
@@ -584,6 +788,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
           lerpDouble(glowStrength, other.glowStrength, t) ?? glowStrength,
       isCompact: t < 0.5 ? isCompact : other.isCompact,
       reduceEffects: t < 0.5 ? reduceEffects : other.reduceEffects,
+      isHighContrast: t < 0.5 ? isHighContrast : other.isHighContrast,
     );
   }
 
@@ -621,7 +826,8 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
             showHudCorners == other.showHudCorners &&
             glowStrength == other.glowStrength &&
             isCompact == other.isCompact &&
-            reduceEffects == other.reduceEffects);
+            reduceEffects == other.reduceEffects &&
+            isHighContrast == other.isHighContrast);
   }
 
   @override
@@ -657,6 +863,7 @@ class CaskadePalette extends ThemeExtension<CaskadePalette> {
     glowStrength,
     isCompact,
     reduceEffects,
+    isHighContrast,
   ]);
 }
 
@@ -772,20 +979,32 @@ Color _fromOklch(_Oklch lch) {
   );
 }
 
-/// Ensures [candidate] meets >= 3.0:1 WCAG contrast against both
+/// Ensures [candidate] meets >= 3.0:1 WCAG contrast (or >= 4.5:1 when
+/// [CaskadePalette.isHighContrast] is enabled) against both
 /// [CaskadePalette.surfaceBase] and [CaskadePalette.surfaceRaisedSolid] (plus
-/// the composited raised surface), mirroring `caskade-ui-theme`'s OKLCH
-/// lightness adjustment, and derives matching `accentStrong`, `accentFg`
-/// (>= 4.5:1), and `glow` tones.
+/// the composited raised surface and overlay surface in high-contrast mode),
+/// mirroring `caskade-ui-theme`'s OKLCH lightness adjustment, and derives
+/// matching `accentStrong`, `accentFg` (>= 4.5:1), and `glow` tones.
 CaskadeAccentResult ensureAccessibleAccent(
   Color candidate,
-  CaskadePalette palette,
-) {
+  CaskadePalette palette, {
+  double? minContrast,
+}) {
+  final targetContrast =
+      minContrast ??
+      (palette.isHighContrast
+          ? kCaskadeHighContrastMinAccentContrast
+          : kCaskadeMinAccentContrast);
   final opaqueCandidate = candidate.withValues(alpha: 1.0);
   final baseSurface = palette.surfaceBase.withValues(alpha: 1.0);
   final raisedSolid = palette.surfaceRaisedSolid.withValues(alpha: 1.0);
   final raisedComposited = compositeOver(palette.surfaceRaised, baseSurface);
-  final surfaces = <Color>[baseSurface, raisedSolid, raisedComposited];
+  final surfaces = <Color>[
+    baseSurface,
+    raisedSolid,
+    raisedComposited,
+    if (palette.isHighContrast) palette.surfaceOverlay.withValues(alpha: 1.0),
+  ];
 
   double worstContrast(Color color) {
     var lowest = double.infinity;
@@ -802,12 +1021,12 @@ CaskadeAccentResult ensureAccessibleAccent(
   var wasAdjusted = false;
   var step = 0;
 
-  while (worstContrast(accent) < kCaskadeMinAccentContrast) {
+  while (worstContrast(accent) < targetContrast) {
     step += 1;
     final nextL = initialLch.l + (darkTheme ? 0.02 : -0.02) * step;
     if (nextL <= 0.0 || nextL >= 1.0) {
       // Fall back to a high-contrast neutral/tinted anchor if chroma clipped.
-      accent = darkTheme ? CaskadeTokens.white : CaskadeTokens.nearBlack;
+      accent = darkTheme ? CaskadeTokens.white : CaskadeTokens.pureBlack;
       wasAdjusted = true;
       break;
     }
@@ -827,10 +1046,10 @@ CaskadeAccentResult ensureAccessibleAccent(
   final glowBase = _fromOklch(
     _Oklch((tone.l + 0.04).clamp(0.0, 0.95), tone.c, tone.h),
   );
-  final glow = palette.glowStrength <= 0.0
+  final glow = palette.effectiveGlowStrength <= 0.0
       ? Colors.transparent
       : glowBase.withValues(
-          alpha: (0.5 * palette.glowStrength).clamp(0.0, 1.0),
+          alpha: (0.5 * palette.effectiveGlowStrength).clamp(0.0, 1.0),
         );
 
   return CaskadeAccentResult(

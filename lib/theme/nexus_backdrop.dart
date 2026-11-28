@@ -20,7 +20,9 @@ class NexusBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final disableEffects =
-        palette.reduceEffects || MediaQuery.disableAnimationsOf(context);
+        palette.reduceEffects ||
+        palette.isHighContrast ||
+        MediaQuery.disableAnimationsOf(context);
     final showGrid = !disableEffects && palette.effectiveShowHudGrid;
     final glowStrength = disableEffects ? 0.0 : palette.effectiveGlowStrength;
     final paintEffects = showGrid || glowStrength > 0.0;
@@ -28,16 +30,18 @@ class NexusBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: palette.surfaceBase),
+        ExcludeSemantics(child: ColoredBox(color: palette.surfaceBase)),
         if (paintEffects)
-          IgnorePointer(
-            child: CustomPaint(
-              key: effectsKey,
-              painter: _NexusBackdropPainter(
-                accent: palette.accent,
-                accentAlt: palette.accentAlt,
-                showGrid: showGrid,
-                glowStrength: glowStrength,
+          ExcludeSemantics(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: effectsKey,
+                painter: _NexusBackdropPainter(
+                  accent: palette.accent,
+                  accentAlt: palette.accentAlt,
+                  showGrid: showGrid,
+                  glowStrength: glowStrength,
+                ),
               ),
             ),
           ),

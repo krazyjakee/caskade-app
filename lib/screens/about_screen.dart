@@ -99,12 +99,15 @@ class _AboutScreenState extends State<AboutScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final section in localizedPrivacyPolicySections(l10n)) ...[
-                Text(
-                  section.heading,
-                  style: TextStyle(
-                    color: palette.fg,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    section.heading,
+                    style: TextStyle(
+                      color: palette.fg,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -162,29 +165,35 @@ class _AboutScreenState extends State<AboutScreen> {
     final error = _loadError;
     if (error != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: HudPanel(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.error_outline_rounded,
-                  color: palette.danger,
-                  size: 28,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  l10n.aboutLoadError(error),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.fg, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _loadNotices,
-                  child: Text(l10n.actionTryAgain),
-                ),
-              ],
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: HudPanel(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.error_outline_rounded,
+                      color: palette.danger,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.aboutLoadError(error),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: palette.fg, fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _loadNotices,
+                    child: Text(l10n.actionTryAgain),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -193,7 +202,9 @@ class _AboutScreenState extends State<AboutScreen> {
 
     final bundle = _bundle;
     if (bundle == null) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(semanticsLabel: l10n.semanticsLoading),
+      );
     }
 
     final entries = _filteredEntries(bundle);
@@ -223,27 +234,35 @@ class _AboutScreenState extends State<AboutScreen> {
                       _openMitLicenceSheet(context, bundle.app),
                 ),
                 SizedBox(height: palette.isCompact ? 16 : 22),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.aboutThirdPartyLicencesHeading,
-                        style: TextStyle(
-                          fontFamily: CaskadeTokens.fontDisplay,
-                          color: palette.fg,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.aboutThirdPartyLicencesHeading,
+                          style: TextStyle(
+                            fontFamily: CaskadeTokens.fontDisplay,
+                            color: palette.fg,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      l10n.aboutLicencesCountOfTotal(
-                        entries.length,
-                        bundle.allPackages.length,
+                      Text(
+                        l10n.aboutLicencesCountOfTotal(
+                          entries.length,
+                          bundle.allPackages.length,
+                        ),
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
                       ),
-                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -252,10 +271,12 @@ class _AboutScreenState extends State<AboutScreen> {
                   style: TextStyle(color: palette.fg, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: l10n.aboutSearchLicencesHint,
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: palette.fgMuted,
-                      size: 20,
+                    prefixIcon: ExcludeSemantics(
+                      child: Icon(
+                        Icons.search_rounded,
+                        color: palette.fgMuted,
+                        size: 20,
+                      ),
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
@@ -371,14 +392,17 @@ class _AppIdentityPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            app.name,
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fg,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
+          Semantics(
+            header: true,
+            child: Text(
+              app.name,
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fg,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -433,18 +457,25 @@ class _PrivacySummaryPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.shield_outlined,
-                color: palette.statusInstalled,
-                size: 20,
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.shield_outlined,
+                  color: palette.statusInstalled,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 8),
-              Text(
-                l10n.aboutPrivacyPolicyHeading,
-                style: TextStyle(
-                  color: palette.fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.aboutPrivacyPolicyHeading,
+                    style: TextStyle(
+                      color: palette.fg,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -459,10 +490,19 @@ class _PrivacySummaryPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onOpenFullPolicy,
-            icon: const Icon(Icons.article_outlined, size: 17),
-            label: Text(l10n.aboutReadFullPrivacyPolicy),
+          Semantics(
+            container: true,
+            label: l10n.aboutReadFullPrivacyPolicySemantics,
+            button: true,
+            excludeSemantics: true,
+            onTap: onOpenFullPolicy,
+            child: OutlinedButton.icon(
+              onPressed: onOpenFullPolicy,
+              icon: const ExcludeSemantics(
+                child: Icon(Icons.article_outlined, size: 17),
+              ),
+              label: Text(l10n.aboutReadFullPrivacyPolicy),
+            ),
           ),
         ],
       ),
@@ -486,18 +526,25 @@ class _AppLicencePanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.description_outlined,
-                color: palette.accentAlt,
-                size: 20,
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.description_outlined,
+                  color: palette.accentAlt,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 8),
-              Text(
-                l10n.aboutLicenceHeading,
-                style: TextStyle(
-                  color: palette.fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.aboutLicenceHeading,
+                    style: TextStyle(
+                      color: palette.fg,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -519,10 +566,19 @@ class _AppLicencePanel extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onOpenLicence,
-            icon: const Icon(Icons.gavel_rounded, size: 17),
-            label: Text(l10n.aboutViewSpdxLicence(app.license)),
+          Semantics(
+            container: true,
+            label: l10n.aboutViewSpdxLicenceSemantics(app.license),
+            button: true,
+            excludeSemantics: true,
+            onTap: onOpenLicence,
+            child: OutlinedButton.icon(
+              onPressed: onOpenLicence,
+              icon: const ExcludeSemantics(
+                child: Icon(Icons.gavel_rounded, size: 17),
+              ),
+              label: Text(l10n.aboutViewSpdxLicence(app.license)),
+            ),
           ),
         ],
       ),
@@ -547,63 +603,93 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
+    final stackTight = MediaQuery.textScalerOf(context).scale(14) >= 19;
     final pkg = entry.package;
     final title = pkg.version.isEmpty ? pkg.name : '${pkg.name} ${pkg.version}';
+    final ecosystemPill = _StatusPill(
+      icon: _ecosystemIcon(pkg.ecosystem),
+      label: pkg.ecosystem.localizedBadgeLabel(l10n),
+      color: _ecosystemColor(pkg.ecosystem, palette),
+    );
+
     return HudPanel(
       padding: EdgeInsets.zero,
       highlighted: expanded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: onToggle,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: palette.fg,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+          Semantics(
+            button: true,
+            expanded: expanded,
+            child: MergeSemantics(
+              child: InkWell(
+                onTap: onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: TextStyle(
+                                    color: palette.fg,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  entry.license,
+                                  style: TextStyle(
+                                    color: palette.fgMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          entry.license,
-                          style: TextStyle(
-                            color: palette.fgMuted,
-                            fontSize: 12,
+                          if (!stackTight) ...[
+                            const SizedBox(width: 8),
+                            ecosystemPill,
+                          ],
+                          const SizedBox(width: 6),
+                          ExcludeSemantics(
+                            child: Icon(
+                              expanded
+                                  ? Icons.expand_less_rounded
+                                  : Icons.expand_more_rounded,
+                              color: palette.fgMuted,
+                              size: 20,
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                      if (stackTight) ...[
+                        const SizedBox(height: 6),
+                        ecosystemPill,
                       ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  _StatusPill(
-                    icon: _ecosystemIcon(pkg.ecosystem),
-                    label: pkg.ecosystem.localizedBadgeLabel(l10n),
-                    color: _ecosystemColor(pkg.ecosystem, palette),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    expanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
-                    color: palette.fgMuted,
-                    size: 20,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
           if (expanded) ...[
-            Divider(height: 1, color: palette.border),
+            Divider(
+              height: 1,
+              color: palette.isHighContrast
+                  ? palette.borderStrong
+                  : palette.border,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
@@ -657,7 +743,12 @@ class _ThirdPartyNoticeCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(
                           palette.radiusInput,
                         ),
-                        border: Border.all(color: palette.border),
+                        border: Border.all(
+                          color: palette.isHighContrast
+                              ? palette.borderStrong
+                              : palette.border,
+                          width: palette.isHighContrast ? 1.5 : 1.0,
+                        ),
                       ),
                       child: SelectableText(
                         item.text,
@@ -694,27 +785,43 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+          borderRadius: BorderRadius.circular(palette.radiusControl),
+          border: Border.all(
+            color: palette.isHighContrast
+                ? color
+                : color.withValues(alpha: 0.4),
+            width: palette.isHighContrast ? 1.5 : 1.0,
           ),
-        ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 13, color: color)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -754,13 +861,16 @@ class _DocumentSheet extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontFamily: CaskadeTokens.fontDisplay,
-                              color: palette.fg,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: TextStyle(
+                                fontFamily: CaskadeTokens.fontDisplay,
+                                color: palette.fg,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                           if (subtitle.isNotEmpty) ...[
@@ -784,7 +894,12 @@ class _DocumentSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              Divider(height: 1, color: palette.border),
+              Divider(
+                height: 1,
+                color: palette.isHighContrast
+                    ? palette.borderStrong
+                    : palette.border,
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   controller: scrollController,

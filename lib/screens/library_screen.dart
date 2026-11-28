@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -62,6 +63,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     final l10n = l10nOf(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     final controller = widget.controller;
     final instance = controller.activeInstance;
     final pendingLaunch = controller.activePendingLaunch;
@@ -76,6 +78,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         !controller.isLaunching &&
         !controller.isStoppingGame;
     final horizontalPad = palette.isCompact ? 12.0 : 16.0;
+    final filterBarHeight = math.max(
+      kMinInteractiveDimension,
+      textScaler.scale(13.0) + 28.0,
+    );
+    final usePrototypeItem = textScaler.scale(14.0) <= 16.0;
 
     final currentInstanceId = instance?.id;
     GameSummary? selectedGame;
@@ -114,9 +121,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       style: TextStyle(color: palette.fg),
                       decoration: InputDecoration(
                         hintText: l10n.librarySearchHint,
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: palette.fgMuted,
+                        prefixIcon: ExcludeSemantics(
+                          child: Icon(
+                            Icons.search_rounded,
+                            color: palette.fgMuted,
+                          ),
                         ),
                         suffixIcon: controller.searchQuery.isNotEmpty
                             ? IconButton(
@@ -147,42 +156,55 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           value: sort,
                           child: Row(
                             children: [
-                              Icon(
-                                sort == controller.sort
-                                    ? Icons.check_rounded
-                                    : Icons.sort_rounded,
-                                size: 16,
-                                color: sort == controller.sort
-                                    ? palette.accentAlt
-                                    : palette.fgMuted,
+                              ExcludeSemantics(
+                                child: Icon(
+                                  sort == controller.sort
+                                      ? Icons.check_rounded
+                                      : Icons.sort_rounded,
+                                  size: 16,
+                                  color: sort == controller.sort
+                                      ? palette.accentAlt
+                                      : palette.fgMuted,
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                sort.localizedLabel(l10n),
-                                style: TextStyle(color: palette.fg),
+                              Flexible(
+                                child: Text(
+                                  sort.localizedLabel(l10n),
+                                  style: TextStyle(color: palette.fg),
+                                ),
                               ),
                             ],
                           ),
                         ),
                     ],
-                    child: Container(
-                      height: 48,
-                      width: 48,
-                      decoration: BoxDecoration(
-                        color: palette.surfaceOverlay,
-                        borderRadius: BorderRadius.circular(
-                          palette.radiusInput,
+                    child: Semantics(
+                      container: true,
+                      label: l10n.librarySortTooltip,
+                      button: true,
+                      excludeSemantics: true,
+                      child: Container(
+                        height: kMinInteractiveDimension,
+                        width: kMinInteractiveDimension,
+                        decoration: BoxDecoration(
+                          color: palette.surfaceOverlay,
+                          borderRadius: BorderRadius.circular(
+                            palette.radiusInput,
+                          ),
+                          border: Border.all(
+                            color: palette.borderStrong,
+                            width: palette.isHighContrast ? 1.5 : 1.0,
+                          ),
                         ),
-                        border: Border.all(color: palette.borderStrong),
+                        child: Icon(Icons.sort_rounded, color: palette.fg),
                       ),
-                      child: Icon(Icons.sort_rounded, color: palette.fg),
                     ),
                   ),
                 ],
               ),
             ),
             SizedBox(
-              height: 40,
+              height: filterBarHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: horizontalPad),
@@ -253,12 +275,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         24,
                       ),
                       itemCount: totalGames,
-                      prototypeItem: Padding(
-                        padding: EdgeInsets.only(
-                          bottom: palette.listItemSpacing,
-                        ),
-                        child: const _GameListCardSkeleton(),
-                      ),
+                      prototypeItem: usePrototypeItem
+                          ? Padding(
+                              padding: EdgeInsets.only(
+                                bottom: palette.listItemSpacing,
+                              ),
+                              child: const _GameListCardSkeleton(),
+                            )
+                          : null,
                       itemBuilder: (context, index) {
                         final game = controller.gameAtVisibleIndex(index);
                         if (game == null) {
@@ -414,9 +438,11 @@ class _QuickLookSidePanel extends StatelessWidget {
     final game = selectedGame;
 
     return ColoredBox(
-      color: palette.surfaceRaisedSolid.withValues(
-        alpha: palette.isDark ? 0.55 : 0.7,
-      ),
+      color: palette.isHighContrast
+          ? palette.surfaceRaisedSolid
+          : palette.surfaceRaisedSolid.withValues(
+              alpha: palette.isDark ? 0.55 : 0.7,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -424,26 +450,30 @@ class _QuickLookSidePanel extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(panelPad, 6, 8, 6),
             child: Row(
               children: [
-                Icon(
-                  Icons.view_sidebar_outlined,
-                  size: 16,
-                  color: palette.isDark ? palette.accentAlt : palette.accent,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.view_sidebar_outlined,
+                    size: 16,
+                    color: palette.isDark ? palette.accentAlt : palette.accent,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    l10n.libraryQuickLookHeader,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CaskadeTheme.hudLabelStyle.copyWith(
-                      color: palette.fgMuted,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.libraryQuickLookHeader,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CaskadeTheme.hudLabelStyle.copyWith(
+                        color: palette.fgMuted,
+                      ),
                     ),
                   ),
                 ),
                 if (game != null && onOpenFullPage != null)
                   IconButton(
                     tooltip: l10n.libraryQuickLookOpenFullPageTooltip,
-                    visualDensity: VisualDensity.compact,
                     onPressed: onOpenFullPage,
                     icon: Icon(
                       Icons.open_in_full_rounded,
@@ -454,7 +484,6 @@ class _QuickLookSidePanel extends StatelessWidget {
                 if (game != null)
                   IconButton(
                     tooltip: l10n.libraryQuickLookCloseTooltip,
-                    visualDensity: VisualDensity.compact,
                     onPressed: onClearSelection,
                     icon: Icon(
                       Icons.close_rounded,
@@ -465,11 +494,17 @@ class _QuickLookSidePanel extends StatelessWidget {
               ],
             ),
           ),
-          Divider(height: 1, thickness: 1, color: palette.border),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: palette.isHighContrast
+                ? palette.borderStrong
+                : palette.border,
+          ),
           Expanded(
             child: game == null
                 ? Center(
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: EdgeInsets.all(panelPad),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 320),
@@ -479,21 +514,26 @@ class _QuickLookSidePanel extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.sports_esports_outlined,
-                                size: 34,
-                                color: palette.isDark
-                                    ? palette.accentAlt
-                                    : palette.accent,
+                              ExcludeSemantics(
+                                child: Icon(
+                                  Icons.sports_esports_outlined,
+                                  size: 34,
+                                  color: palette.isDark
+                                      ? palette.accentAlt
+                                      : palette.accent,
+                                ),
                               ),
                               const SizedBox(height: 10),
-                              Text(
-                                l10n.libraryQuickLookTitle,
-                                style: TextStyle(
-                                  fontFamily: CaskadeTokens.fontDisplay,
-                                  color: palette.fg,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  l10n.libraryQuickLookTitle,
+                                  style: TextStyle(
+                                    fontFamily: CaskadeTokens.fontDisplay,
+                                    color: palette.fg,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -566,51 +606,72 @@ class _LibrarySyncStrip extends StatelessWidget {
             _formatCount(cachedCount),
           );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: palette.surfaceOverlay,
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(
-          color: isSyncing
-              ? palette.accentAlt.withValues(alpha: 0.35)
-              : palette.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          if (isSyncing)
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.75,
-                color: palette.accentAlt,
-              ),
-            )
-          else
-            Icon(Icons.cloud_off_rounded, size: 14, color: palette.fgMuted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.fgMuted, fontSize: 12),
+    return Semantics(
+      liveRegion: isSyncing,
+      container: true,
+      child: MergeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: palette.surfaceOverlay,
+            borderRadius: BorderRadius.circular(palette.radiusControl),
+            border: Border.all(
+              color: isSyncing
+                  ? (palette.isHighContrast
+                        ? palette.accentAlt
+                        : palette.accentAlt.withValues(alpha: 0.35))
+                  : (palette.isHighContrast
+                        ? palette.borderStrong
+                        : palette.border),
+              width: palette.isHighContrast ? 1.5 : 1.0,
             ),
           ),
-          if (cachedCount > 0) ...[
-            const SizedBox(width: 8),
-            Text(
-              isSyncing && expectedTotal == null
-                  ? l10n.libraryCachedCount(_formatCount(cachedCount))
-                  : countLabel,
-              style: CaskadeTheme.monoBadgeStyle.copyWith(
-                color: palette.fgSubtle,
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: isSyncing
+                    ? SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.75,
+                          color: palette.accentAlt,
+                        ),
+                      )
+                    : Icon(
+                        Icons.cloud_off_rounded,
+                        size: 14,
+                        color: palette.fgMuted,
+                      ),
               ),
-            ),
-          ],
-        ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                ),
+              ),
+              if (cachedCount > 0) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 0,
+                  child: Text(
+                    isSyncing && expectedTotal == null
+                        ? l10n.libraryCachedCount(_formatCount(cachedCount))
+                        : countLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CaskadeTheme.monoBadgeStyle.copyWith(
+                      color: palette.fgSubtle,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -628,7 +689,7 @@ class _GameListCardSkeleton extends StatelessWidget {
     final titleRowHeight = textScaler
         .scale(15 * 1.45)
         .ceilToDouble()
-        .clamp(40.0, double.infinity);
+        .clamp(kMinInteractiveDimension, double.infinity);
     final subtitleHeight = textScaler
         .scale(12 * 1.45)
         .ceilToDouble()

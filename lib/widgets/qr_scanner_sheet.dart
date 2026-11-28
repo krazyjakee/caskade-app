@@ -167,13 +167,16 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    l10n.qrScannerTitle,
-                    style: TextStyle(
-                      fontFamily: CaskadeTokens.fontDisplay,
-                      color: palette.fg,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.qrScannerTitle,
+                      style: TextStyle(
+                        fontFamily: CaskadeTokens.fontDisplay,
+                        color: palette.fg,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -193,49 +196,74 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
             _buildBody(palette, l10n),
             if (_invalidQrNotice) ...[
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.warning.withValues(
-                    alpha: palette.isDark ? 0.16 : 0.12,
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
                   ),
-                  borderRadius: BorderRadius.circular(palette.radiusInput),
-                  border: Border.all(
-                    color: palette.warning.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 16,
-                      color: palette.warning,
+                  decoration: BoxDecoration(
+                    color: palette.isHighContrast
+                        ? palette.surfaceOverlay
+                        : palette.warning.withValues(
+                            alpha: palette.isDark ? 0.16 : 0.12,
+                          ),
+                    borderRadius: BorderRadius.circular(palette.radiusInput),
+                    border: Border.all(
+                      color: palette.isHighContrast
+                          ? palette.warning
+                          : palette.warning.withValues(alpha: 0.5),
+                      width: palette.isHighContrast ? 1.5 : 1.0,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.qrScannerNotCaskadeNotice,
-                        style: TextStyle(color: palette.fg, fontSize: 12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: palette.warning,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.qrScannerNotCaskadeNotice,
+                          style: TextStyle(color: palette.fg, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () {
+            Semantics(
+              container: true,
+              label: l10n.qrScannerPasteInsteadSemantics,
+              button: true,
+              excludeSemantics: true,
+              onTap: () {
                 unawaited(_stopScanning());
                 Navigator.of(
                   context,
                 ).pop(const QrScanSheetResult.pasteInstead());
               },
-              icon: const Icon(Icons.link_rounded, size: 18),
-              label: Text(l10n.qrScannerPasteInstead),
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  unawaited(_stopScanning());
+                  Navigator.of(
+                    context,
+                  ).pop(const QrScanSheetResult.pasteInstead());
+                },
+                icon: const ExcludeSemantics(
+                  child: Icon(Icons.link_rounded, size: 18),
+                ),
+                label: Text(l10n.qrScannerPasteInstead),
+              ),
             ),
           ],
         ),
@@ -319,48 +347,59 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
   Widget _buildViewfinder(CaskadePalette palette, AppLocalizations l10n) {
     return Container(
       key: QrScannerSheet.viewfinderKey,
-      height: 240,
+      constraints: const BoxConstraints(minHeight: 240),
       decoration: BoxDecoration(
         color: palette.surfaceBase,
         borderRadius: BorderRadius.circular(palette.radiusPanel),
-        border: Border.all(color: palette.borderStrong),
+        border: Border.all(
+          color: palette.borderStrong,
+          width: palette.isHighContrast ? 1.5 : 1.0,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: _ScannerReticlePainter(
-                accent: palette.accentAlt,
-                border: palette.borderStrong,
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _ScannerReticlePainter(
+                  accent: palette.accentAlt,
+                  border: palette.borderStrong,
+                ),
               ),
             ),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.qr_code_scanner_rounded,
-                size: 40,
-                color: palette.accentAlt,
-              ),
-              const SizedBox(height: 12),
-              _ScannerStatusBadge(
-                icon: Icons.camera_alt_outlined,
-                label: l10n.qrScannerCameraReady,
-                color: palette.statusInstalled,
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  l10n.qrScannerAlignHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.qr_code_scanner_rounded,
+                    size: 40,
+                    color: palette.accentAlt,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                _ScannerStatusBadge(
+                  icon: Icons.camera_alt_outlined,
+                  label: l10n.qrScannerCameraReady,
+                  color: palette.statusInstalled,
+                  liveRegion: true,
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    l10n.qrScannerAlignHint,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -380,15 +419,23 @@ class _QrScannerSheetState extends State<QrScannerSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _ScannerStatusBadge(icon: icon, label: badgeLabel, color: badgeColor),
+          _ScannerStatusBadge(
+            icon: icon,
+            label: badgeLabel,
+            color: badgeColor,
+            liveRegion: true,
+          ),
           const SizedBox(height: 10),
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: CaskadeTokens.fontDisplay,
-              color: palette.fg,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: CaskadeTokens.fontDisplay,
+                color: palette.fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -408,34 +455,51 @@ class _ScannerStatusBadge extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.color,
+    this.liveRegion = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final bool liveRegion;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: palette.isDark ? 0.16 : 0.12),
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(
-          color: color.withValues(alpha: palette.isDark ? 0.45 : 0.55),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+    return Semantics(
+      container: true,
+      liveRegion: liveRegion,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : color.withValues(alpha: palette.isDark ? 0.16 : 0.12),
+          borderRadius: BorderRadius.circular(palette.radiusControl),
+          border: Border.all(
+            color: palette.isHighContrast
+                ? color
+                : color.withValues(alpha: palette.isDark ? 0.45 : 0.55),
+            width: palette.isHighContrast ? 1.5 : 1.0,
           ),
-        ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 13, color: color)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

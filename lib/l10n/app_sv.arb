@@ -317,5 +317,22 @@
   "privacySectionPermissionsHeading": "Behörigheter",
   "privacySectionPermissionsBody": "Åtkomst till lokalt nätverk används enbart för att hitta och styra dina parkopplade Caskade-datorer. När du skannar en parkopplings-QR-kod behandlas kamerabilder enbart på enheten för att avkoda parkopplingslänken och sparas eller skickas aldrig.",
   "privacySectionRemovingDataHeading": "Ta bort dina uppgifter",
-  "privacySectionRemovingDataBody": "Du kan när som helst återkalla en parkoppling med Glöm på skärmen Enheter. Avinstallation av Caskade Companion tar bort alla lokalt lagrade data och parkopplingsuppgifter från din enhet."
+  "privacySectionRemovingDataBody": "Du kan när som helst återkalla en parkoppling med Glöm på skärmen Enheter. Avinstallation av Caskade Companion tar bort alla lokalt lagrade data och parkopplingsuppgifter från din enhet.",
+  "appBarActiveInstanceSemantics": "{instanceName}, {status}. Öppna Enheter",
+  "semanticsLoading": "Läser in",
+  "semanticsPairingInProgress": "Parkopplar",
+  "homeConnectionStatusButtonSemantics": "Anslutningsstatus: {status}. Öppna Enheter",
+  "semanticsPlayGame": "Spela {gameTitle}",
+  "semanticsStopGame": "Stoppa {gameTitle}",
+  "devicesScanQrSemantics": "Skanna QR-kod",
+  "devicesPairWithLinkSemantics": "Parkoppla med länk",
+  "devicesPairDeviceSemantics": "Parkoppla med {deviceName}",
+  "devicesForgetDeviceSemantics": "Glöm {deviceName}",
+  "devicesControlDeviceSemantics": "Styr {deviceName}",
+  "devicesWakeDeviceSemantics": "Väck {deviceName}",
+  "devicesSyncDeviceSemantics": "Synka {deviceName}",
+  "pairingCodeValueSemantics": "Verifieringskod: {spacedDigits}",
+  "qrScannerPasteInsteadSemantics": "Klistra in länk istället",
+  "aboutReadFullPrivacyPolicySemantics": "Läs hela integritetspolicyn",
+  "aboutViewSpdxLicenceSemantics": "Visa {licence}-licens"
 }

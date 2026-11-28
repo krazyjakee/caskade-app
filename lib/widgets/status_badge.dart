@@ -27,6 +27,7 @@ class LinkStatusBadge extends StatelessWidget {
       color: color,
       icon: icon,
       label: link.localizedLabel(l10n),
+      liveRegion: link == LinkQuality.reconnecting,
     );
   }
 }
@@ -78,7 +79,12 @@ class StartingStatusBadge extends StatelessWidget {
     final icon = awaitingConfirmation
         ? Icons.desktop_windows_rounded
         : Icons.hourglass_top_rounded;
-    return _PillBadge(color: color, icon: icon, label: l10n.statusStarting);
+    return _PillBadge(
+      color: color,
+      icon: icon,
+      label: l10n.statusStarting,
+      liveRegion: true,
+    );
   }
 }
 
@@ -94,6 +100,7 @@ class StoppingStatusBadge extends StatelessWidget {
       color: palette.danger,
       icon: Icons.stop_circle_outlined,
       label: l10n.statusStopping,
+      liveRegion: true,
     );
   }
 }
@@ -116,6 +123,7 @@ class WakingStatusBadge extends StatelessWidget {
       color: palette.accentAlt,
       icon: Icons.power_settings_new_rounded,
       label: label,
+      liveRegion: true,
     );
   }
 }
@@ -125,38 +133,52 @@ class _PillBadge extends StatelessWidget {
     required this.color,
     required this.icon,
     required this.label,
+    this.liveRegion = false,
   });
 
   final Color color;
   final IconData icon;
   final String label;
+  final bool liveRegion;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
-        borderRadius: BorderRadius.circular(palette.radiusControl),
-        border: Border.all(
-          color: color.withValues(alpha: palette.isDark ? 0.35 : 0.42),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
-            ),
+    final semanticsLabel = label.replaceAll('…', '').trim();
+    return Semantics(
+      container: true,
+      liveRegion: liveRegion,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : color.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+          borderRadius: BorderRadius.circular(palette.radiusControl),
+          border: Border.all(
+            color: palette.isHighContrast
+                ? color
+                : color.withValues(alpha: palette.isDark ? 0.35 : 0.42),
+            width: palette.isHighContrast ? 1.5 : 1.0,
           ),
-        ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 13, color: color)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CaskadeTheme.monoBadgeStyle.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

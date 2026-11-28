@@ -28,65 +28,85 @@ class LaunchWaitBanner extends StatelessWidget {
         ? l10n.launchWaitAwaitingDetail(pendingLaunch.instanceName)
         : l10n.launchWaitStartingDetail(pendingLaunch.instanceName);
 
-    return Material(
-      color: tone.withValues(alpha: palette.isDark ? 0.14 : 0.12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(palette.radiusPanel),
-        side: BorderSide(color: tone.withValues(alpha: 0.45)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: tone),
-              ),
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: MergeSemantics(
+        child: Material(
+          color: palette.isHighContrast
+              ? palette.surfaceOverlay
+              : tone.withValues(alpha: palette.isDark ? 0.14 : 0.12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(palette.radiusPanel),
+            side: BorderSide(
+              color: palette.isHighContrast
+                  ? tone
+                  : tone.withValues(alpha: 0.45),
+              width: palette.isHighContrast ? 1.5 : 1.0,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        awaiting
-                            ? Icons.desktop_windows_rounded
-                            : Icons.hourglass_top_rounded,
-                        size: 15,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
                         color: tone,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          headline,
-                          style: TextStyle(
-                            color: tone,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              awaiting
+                                  ? Icons.desktop_windows_rounded
+                                  : Icons.hourglass_top_rounded,
+                              size: 15,
+                              color: tone,
+                            ),
                           ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              headline,
+                              style: TextStyle(
+                                color: tone,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        detail,
+                        style: TextStyle(
+                          color: palette.fg,
+                          fontSize: 12,
+                          height: 1.35,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    detail,
-                    style: TextStyle(
-                      color: palette.fg,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
