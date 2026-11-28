@@ -84,6 +84,25 @@ class StoppingStatusBadge extends StatelessWidget {
   }
 }
 
+/// Displays an in-flight Wake-on-LAN state (icon + label, never colour alone).
+class WakingStatusBadge extends StatelessWidget {
+  const WakingStatusBadge({required this.elapsed, super.key});
+
+  final Duration elapsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final seconds = elapsed.inSeconds;
+    final label = seconds > 0 ? 'Waking… ${seconds}s' : 'Waking…';
+    return _PillBadge(
+      color: palette.accentAlt,
+      icon: Icons.power_settings_new_rounded,
+      label: label,
+    );
+  }
+}
+
 class _PillBadge extends StatelessWidget {
   const _PillBadge({
     required this.color,

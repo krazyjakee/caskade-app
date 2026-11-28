@@ -42,6 +42,9 @@ class FfiCompanionTransport implements CompanionTransport {
       _unlinked('wakeInstance');
 
   @override
+  Future<void> cancelWake(String instanceId) => _unlinked('cancelWake');
+
+  @override
   Future<CodePairingSession> startCodePairing(String nearbyDeviceId) =>
       _unlinked('startCodePairing');
 

@@ -41,11 +41,12 @@ class PairedInstance {
     required this.link,
     required this.activeAccount,
     required this.consoleMode,
-    required this.canWake,
+    required bool canWake,
+    this.wakeMacs = const [],
     this.runningGameId,
     this.runningGameTitle,
     this.lastSync,
-  });
+  }) : _canWake = canWake;
 
   /// Peer endpoint identifier (iroh `EndpointId` encoded string).
   final String id;
@@ -55,11 +56,16 @@ class PairedInstance {
   final LinkQuality link;
   final String activeAccount;
   final bool consoleMode;
-  final bool canWake;
+  final bool _canWake;
+
+  /// Wired and wireless MAC addresses (`aa:bb:cc:dd:ee:ff`) reported by the
+  /// paired desktop Caskade instance (`remote_play::local_macs`).
+  final List<String> wakeMacs;
   final String? runningGameId;
   final String? runningGameTitle;
   final DateTime? lastSync;
 
+  bool get canWake => _canWake || wakeMacs.isNotEmpty;
   bool get isPlaying => runningGameId != null;
 
   PairedInstance copyWith({
@@ -70,6 +76,7 @@ class PairedInstance {
     String? activeAccount,
     bool? consoleMode,
     bool? canWake,
+    List<String>? wakeMacs,
     Object? runningGameId = _unset,
     Object? runningGameTitle = _unset,
     DateTime? lastSync,
@@ -82,7 +89,8 @@ class PairedInstance {
       link: link ?? this.link,
       activeAccount: activeAccount ?? this.activeAccount,
       consoleMode: consoleMode ?? this.consoleMode,
-      canWake: canWake ?? this.canWake,
+      canWake: canWake ?? _canWake,
+      wakeMacs: wakeMacs ?? this.wakeMacs,
       runningGameId: identical(runningGameId, _unset)
           ? this.runningGameId
           : runningGameId as String?,

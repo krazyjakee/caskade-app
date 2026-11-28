@@ -320,6 +320,7 @@ dependencies = [
  "flutter_rust_bridge",
  "iroh",
  "iroh-tickets",
+ "netdev 0.46.3",
  "postcard",
  "rand",
  "serde",

@@ -62,10 +62,20 @@ class DevicesScreen extends StatelessWidget {
             _PairedDeviceCard(
               device: device,
               isActive: device.id == activeId,
+              isWaking: controller.isWaking(device.id),
+              wakingElapsed: controller.isWaking(device.id)
+                  ? controller.wakingElapsed
+                  : null,
               onSelect: () => controller.selectInstance(device.id),
               onSync: () => controller.syncNow(device.id),
-              onWake: device.canWake && !device.link.isReachable
+              onWake:
+                  !controller.isWaking(device.id) &&
+                      device.canWake &&
+                      !device.link.isReachable
                   ? () => controller.wakeInstance(device.id)
+                  : null,
+              onCancelWake: controller.isWaking(device.id)
+                  ? () => controller.cancelWake(device.id)
                   : null,
               onForget: () => _confirmForget(context, device),
             ),
@@ -290,24 +300,30 @@ class _PairedDeviceCard extends StatelessWidget {
   const _PairedDeviceCard({
     required this.device,
     required this.isActive,
+    required this.isWaking,
     required this.onSelect,
     required this.onSync,
     required this.onForget,
+    this.wakingElapsed,
     this.onWake,
+    this.onCancelWake,
   });
 
   final PairedInstance device;
   final bool isActive;
+  final bool isWaking;
+  final Duration? wakingElapsed;
   final VoidCallback onSelect;
   final VoidCallback onSync;
   final VoidCallback? onWake;
+  final VoidCallback? onCancelWake;
   final VoidCallback onForget;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     return HudPanel(
-      highlighted: isActive,
+      highlighted: isActive || isWaking,
       padding: EdgeInsets.all(palette.isCompact ? 11 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +332,9 @@ class _PairedDeviceCard extends StatelessWidget {
             children: [
               Icon(
                 _iconForKind(device.kind),
-                color: isActive ? palette.accentAlt : palette.fgMuted,
+                color: isActive || isWaking
+                    ? palette.accentAlt
+                    : palette.fgMuted,
                 size: 22,
               ),
               const SizedBox(width: 10),
@@ -339,10 +357,37 @@ class _PairedDeviceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              LinkStatusBadge(link: device.link),
+              if (isWaking)
+                WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
+              else
+                LinkStatusBadge(link: device.link),
             ],
           ),
-          if (device.isPlaying) ...[
+          if (isWaking) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: palette.accentAlt,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Waiting for ${device.name} to respond on LAN…',
+                    style: TextStyle(
+                      color: palette.fgMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (device.isPlaying) ...[
             const SizedBox(height: 8),
             Text(
               'Playing ${device.runningGameTitle}',
@@ -390,14 +435,24 @@ class _PairedDeviceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (onWake != null)
+              if (isWaking)
                 OutlinedButton(
+                  onPressed: onCancelWake,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: const Text('Cancel'),
+                )
+              else if (onWake != null)
+                OutlinedButton.icon(
                   onPressed: onWake,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('Wake'),
+                  icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+                  label: const Text('Wake'),
                 )
               else if (device.link.isReachable)
                 OutlinedButton(

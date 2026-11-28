@@ -44,17 +44,49 @@ class PendingLaunch {
   }
 }
 
+/// Tracks an in-flight Wake-on-LAN attempt while polling for the paired PC to
+/// come back online over LAN.
+class WakingInstance {
+  const WakingInstance({
+    required this.instanceId,
+    required this.instanceName,
+    required this.startedAt,
+    this.elapsed = Duration.zero,
+    this.timeout = defaultTimeout,
+  });
+
+  static const Duration defaultTimeout = Duration(seconds: 120);
+
+  final String instanceId;
+  final String instanceName;
+  final DateTime startedAt;
+  final Duration elapsed;
+  final Duration timeout;
+
+  WakingInstance copyWith({Duration? elapsed}) {
+    return WakingInstance(
+      instanceId: instanceId,
+      instanceName: instanceName,
+      startedAt: startedAt,
+      elapsed: elapsed ?? this.elapsed,
+      timeout: timeout,
+    );
+  }
+}
+
 /// Application state controller coordinating the active Caskade instance,
 /// synced library summaries, pairing sessions, and remote control actions.
 class CompanionController extends ChangeNotifier {
   CompanionController({
     required CompanionTransport transport,
     Duration launchGuidanceDelay = const Duration(milliseconds: 1200),
+    Duration wakeTimeout = WakingInstance.defaultTimeout,
     ActiveSessionBridge? activeSessionBridge,
     bool activeSessionControlsEnabled = true,
     DateTime Function()? now,
   }) : _transport = transport,
        _launchGuidanceDelay = launchGuidanceDelay,
+       _wakeTimeout = wakeTimeout,
        _activeSessionBridge =
            activeSessionBridge ?? createDefaultActiveSessionBridge(),
        _ownsActiveSessionBridge = activeSessionBridge == null,
@@ -67,6 +99,7 @@ class CompanionController extends ChangeNotifier {
 
   final CompanionTransport _transport;
   final Duration _launchGuidanceDelay;
+  final Duration _wakeTimeout;
   final ActiveSessionBridge _activeSessionBridge;
   final bool _ownsActiveSessionBridge;
   final DateTime Function() _now;
@@ -97,6 +130,12 @@ class CompanionController extends ChangeNotifier {
   Timer? _launchWaitTimer;
   int _launchSequence = 0;
 
+  WakingInstance? _wakingInstance;
+  Timer? _wakeElapsedTimer;
+  Timer? _wakeTimeoutTimer;
+  Completer<PairedInstance>? _activeWakeAttempt;
+  int _wakeSequence = 0;
+
   bool _isStoppingGame = false;
   String? _stoppingGameId;
   String? _stoppingGameTitle;
@@ -120,6 +159,10 @@ class CompanionController extends ChangeNotifier {
   String? get launchingGameId => _pendingLaunch?.gameId;
   String? get launchingGameTitle => _pendingLaunch?.gameTitle;
   bool get isLaunching => _pendingLaunch != null;
+  WakingInstance? get wakingInstance => _wakingInstance;
+  String? get wakingInstanceId => _wakingInstance?.instanceId;
+  Duration? get wakingElapsed => _wakingInstance?.elapsed;
+  bool isWaking(String instanceId) => _wakingInstance?.instanceId == instanceId;
   bool get isStoppingGame => _isStoppingGame;
   String? get stoppingGameId => _stoppingGameId;
   String? get stoppingGameTitle => _stoppingGameTitle;
@@ -187,6 +230,9 @@ class CompanionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    ++_wakeSequence;
+    _cancelActiveWakeAttempt();
+    _stopWakeTimers();
     _launchWaitTimer?.cancel();
     _launchWaitTimer = null;
     unawaited(_activeSessionActionSub?.cancel());
@@ -366,20 +412,119 @@ class CompanionController extends ChangeNotifier {
     }
   }
 
-  Future<void> wakeInstance(String instanceId) async {
+  Future<bool> wakeInstance(String instanceId) async {
+    final target = _findInstance(instanceId);
+    if (target == null || isWaking(instanceId)) {
+      return false;
+    }
+
+    final previous = _wakingInstance;
+    if (previous != null) {
+      ++_wakeSequence;
+      _cancelActiveWakeAttempt();
+      _stopWakeTimers();
+      _wakingInstance = null;
+      unawaited(_safeCancelTransportWake(previous.instanceId));
+    }
+
+    final wakeToken = ++_wakeSequence;
+    final attempt = Completer<PairedInstance>();
+    _activeWakeAttempt = attempt;
     _errorMessage = null;
+    _wakingInstance = WakingInstance(
+      instanceId: target.id,
+      instanceName: target.name,
+      startedAt: _now(),
+      timeout: _wakeTimeout,
+    );
+    _statusMessage = 'Waking ${target.name}…';
+    _stopWakeTimers();
+    _wakeElapsedTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_disposed || _wakeSequence != wakeToken) {
+        timer.cancel();
+        return;
+      }
+      final current = _wakingInstance;
+      if (current == null || current.instanceId != target.id) {
+        timer.cancel();
+        return;
+      }
+      _wakingInstance = current.copyWith(
+        elapsed: Duration(seconds: timer.tick),
+      );
+      notifyListeners();
+    });
+    _wakeTimeoutTimer = Timer(_wakeTimeout, () {
+      if (!attempt.isCompleted) {
+        attempt.completeError(
+          TimeoutException('Wake-on-LAN timed out', _wakeTimeout),
+        );
+      }
+    });
+    notifyListeners();
+
+    unawaited(
+      _transport
+          .wakeInstance(instanceId)
+          .then(
+            (updated) {
+              if (!attempt.isCompleted) {
+                attempt.complete(updated);
+              }
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (!attempt.isCompleted) {
+                attempt.completeError(error, stackTrace);
+              }
+            },
+          ),
+    );
+
     try {
-      final updated = await _transport.wakeInstance(instanceId);
-      if (_disposed) return;
+      final updated = await attempt.future;
+      if (_disposed || _wakeSequence != wakeToken) return false;
+      _activeWakeAttempt = null;
+      _stopWakeTimers();
+      _wakingInstance = null;
       _replaceInstance(updated);
       _statusMessage = '${updated.name} is awake';
       notifyListeners();
       await _syncActiveSession();
+      return true;
+    } on _WakeCancelledException {
+      return false;
+    } on TimeoutException {
+      if (_disposed || _wakeSequence != wakeToken) return false;
+      _activeWakeAttempt = null;
+      _stopWakeTimers();
+      _wakingInstance = null;
+      unawaited(_safeCancelTransportWake(target.id));
+      _errorMessage =
+          '${target.name} did not wake up in time. Check that Wake-on-LAN is enabled on the PC and that both devices are on the same network.';
+      notifyListeners();
+      return false;
     } catch (error) {
-      if (_disposed) return;
+      if (_disposed || _wakeSequence != wakeToken) return false;
+      _activeWakeAttempt = null;
+      _stopWakeTimers();
+      _wakingInstance = null;
       _errorMessage = _formatError(error);
       notifyListeners();
+      return false;
     }
+  }
+
+  Future<void> cancelWake(String instanceId) async {
+    final current = _wakingInstance;
+    if (current == null || current.instanceId != instanceId) return;
+    ++_wakeSequence;
+    _cancelActiveWakeAttempt();
+    _stopWakeTimers();
+    _wakingInstance = null;
+    _errorMessage = null;
+    _statusMessage = 'Cancelled waking ${current.instanceName}';
+    notifyListeners();
+    await _safeCancelTransportWake(instanceId);
   }
 
   Future<CodePairingSession?> startCodePairing(String nearbyDeviceId) async {
@@ -450,6 +595,13 @@ class CompanionController extends ChangeNotifier {
   Future<void> forgetInstance(String instanceId) async {
     _errorMessage = null;
     try {
+      if (isWaking(instanceId)) {
+        ++_wakeSequence;
+        _cancelActiveWakeAttempt();
+        _stopWakeTimers();
+        _wakingInstance = null;
+        unawaited(_safeCancelTransportWake(instanceId));
+      }
       await _transport.forgetInstance(instanceId);
       if (_disposed) return;
       _pairedInstances = _pairedInstances
@@ -739,6 +891,36 @@ class CompanionController extends ChangeNotifier {
     await _activeSessionBridge.showOrUpdate(desired);
   }
 
+  PairedInstance? _findInstance(String instanceId) {
+    for (final instance in _pairedInstances) {
+      if (instance.id == instanceId) return instance;
+    }
+    return null;
+  }
+
+  void _stopWakeTimers() {
+    _wakeElapsedTimer?.cancel();
+    _wakeElapsedTimer = null;
+    _wakeTimeoutTimer?.cancel();
+    _wakeTimeoutTimer = null;
+  }
+
+  void _cancelActiveWakeAttempt() {
+    final attempt = _activeWakeAttempt;
+    _activeWakeAttempt = null;
+    if (attempt != null && !attempt.isCompleted) {
+      attempt.completeError(const _WakeCancelledException());
+    }
+  }
+
+  Future<void> _safeCancelTransportWake(String instanceId) async {
+    try {
+      await _transport.cancelWake(instanceId);
+    } catch (_) {
+      // Cancellation is best-effort; never rethrow into UI callbacks.
+    }
+  }
+
   GameSummary? _findGame(String gameId) {
     for (final game in _games) {
       if (game.id == gameId) return game;
@@ -770,4 +952,8 @@ class CompanionController extends ChangeNotifier {
     }
     return raw;
   }
+}
+
+class _WakeCancelledException implements Exception {
+  const _WakeCancelledException();
 }

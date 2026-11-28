@@ -58,15 +58,25 @@ class NowPlayingScreen extends StatelessWidget {
         .take(6)
         .toList();
 
+    final isWakingInstance = controller.isWaking(instance.id);
+
     return ListView(
       padding: palette.screenPadding,
       children: [
         _InstanceBanner(
           instance: instance,
           isDemoMode: controller.isDemoMode,
+          isWaking: isWakingInstance,
+          wakingElapsed: isWakingInstance ? controller.wakingElapsed : null,
           onOpenDevices: onOpenDevices,
-          onWake: instance.canWake && !instance.link.isReachable
+          onWake:
+              !isWakingInstance &&
+                  instance.canWake &&
+                  !instance.link.isReachable
               ? () => controller.wakeInstance(instance.id)
+              : null,
+          onCancelWake: isWakingInstance
+              ? () => controller.cancelWake(instance.id)
               : null,
         ),
         if (pendingLaunch != null) ...[
@@ -239,110 +249,168 @@ class _InstanceBanner extends StatelessWidget {
   const _InstanceBanner({
     required this.instance,
     required this.isDemoMode,
+    required this.isWaking,
     required this.onOpenDevices,
+    this.wakingElapsed,
     this.onWake,
+    this.onCancelWake,
   });
 
   final PairedInstance instance;
   final bool isDemoMode;
+  final bool isWaking;
+  final Duration? wakingElapsed;
   final VoidCallback onOpenDevices;
   final VoidCallback? onWake;
+  final VoidCallback? onCancelWake;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
     return HudPanel(
+      highlighted: isWaking,
       padding: EdgeInsets.symmetric(
         horizontal: palette.isCompact ? 12 : 14,
         vertical: palette.isCompact ? 10 : 12,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: palette.surfaceOverlay,
-              borderRadius: BorderRadius.circular(palette.radiusInput),
-              border: Border.all(color: palette.borderStrong),
-            ),
-            child: Icon(
-              _iconForKind(instance.kind),
-              color: palette.accentAlt,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: palette.surfaceOverlay,
+                  borderRadius: BorderRadius.circular(palette.radiusInput),
+                  border: Border.all(color: palette.borderStrong),
+                ),
+                child: Icon(
+                  _iconForKind(instance.kind),
+                  color: palette.accentAlt,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        instance.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.fg,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            instance.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (isDemoMode) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.accent.withValues(
+                                alpha: palette.isDark ? 0.2 : 0.14,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'Demo',
+                              style: TextStyle(
+                                fontFamily: CaskadeTokens.fontMono,
+                                color: palette.isDark
+                                    ? palette.accentAlt
+                                    : palette.accent,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (isDemoMode) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.accent.withValues(
-                            alpha: palette.isDark ? 0.2 : 0.14,
-                          ),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Demo',
-                          style: TextStyle(
-                            fontFamily: CaskadeTokens.fontMono,
-                            color: palette.isDark
-                                ? palette.accentAlt
-                                : palette.accent,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 3),
+                    Text(
+                      '${instance.os.label} · Signed in as ${instance.activeAccount}',
+                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '${instance.os.label} · Signed in as ${instance.activeAccount}',
-                  style: TextStyle(color: palette.fgMuted, fontSize: 12),
+              ),
+              const SizedBox(width: 8),
+              if (isWaking)
+                WakingStatusBadge(elapsed: wakingElapsed ?? Duration.zero)
+              else
+                InkWell(
+                  onTap: onOpenDevices,
+                  borderRadius: BorderRadius.circular(palette.radiusControl),
+                  child: LinkStatusBadge(link: instance.link),
+                ),
+            ],
+          ),
+          if (isWaking) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: palette.accentAlt,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Waiting for ${instance.name} to respond on LAN…',
+                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: onCancelWake,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: const Text('Cancel'),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          if (onWake != null)
-            OutlinedButton(
-              onPressed: onWake,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              child: const Text('Wake'),
-            )
-          else
-            InkWell(
-              onTap: onOpenDevices,
-              borderRadius: BorderRadius.circular(palette.radiusControl),
-              child: LinkStatusBadge(link: instance.link),
+          ] else if (onWake != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${instance.name} is offline. Send a Wake-on-LAN packet over your local network.',
+                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: onWake,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+                  label: const Text('Wake'),
+                ),
+              ],
             ),
+          ],
         ],
       ),
     );

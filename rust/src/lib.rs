@@ -21,3 +21,4 @@ pub mod keystore;
 pub mod pairing;
 pub mod protocol;
 pub mod ticket;
+pub mod wol;

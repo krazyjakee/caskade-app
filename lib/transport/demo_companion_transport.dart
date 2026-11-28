@@ -19,6 +19,7 @@ class DemoCompanionTransport implements CompanionTransport {
           activeAccount: 'Alex',
           consoleMode: true,
           canWake: true,
+          wakeMacs: const ['a4:bb:6d:12:34:56'],
           runningGameId: 'hades-ii',
           runningGameTitle: 'Hades II',
           lastSync: DateTime.now().subtract(const Duration(minutes: 2)),
@@ -32,6 +33,7 @@ class DemoCompanionTransport implements CompanionTransport {
           activeAccount: 'Alex',
           consoleMode: false,
           canWake: true,
+          wakeMacs: const ['d8:bb:c1:42:10:aa', '7c:5a:1c:90:22:04'],
           lastSync: DateTime.now().subtract(const Duration(hours: 3)),
         ),
       ],
@@ -195,6 +197,9 @@ class DemoCompanionTransport implements CompanionTransport {
     _paired[index] = updated;
     return updated;
   }
+
+  @override
+  Future<void> cancelWake(String instanceId) async {}
 
   @override
   Future<CodePairingSession> startCodePairing(String nearbyDeviceId) async {

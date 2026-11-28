@@ -53,8 +53,12 @@ abstract class CompanionTransport {
   /// Requests an immediate library sync with `instanceId`.
   Future<PairedInstance> syncNow(String instanceId);
 
-  /// Sends a Wake-on-LAN packet to an offline paired instance.
+  /// Sends a Wake-on-LAN packet to an offline paired instance and waits until
+  /// it responds over LAN.
   Future<PairedInstance> wakeInstance(String instanceId);
+
+  /// Cancels an in-flight Wake-on-LAN attempt for `instanceId`, if any.
+  Future<void> cancelWake(String instanceId) async {}
 
   /// Begins 6-digit code pairing (`caskade_sync::CodePairing`) with a nearby
   /// device announced over mDNS.
