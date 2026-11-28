@@ -3,6 +3,8 @@
 //! Wire-compatible with `crates/caskade-sync/src/link_ticket.rs` and
 //! `crates/caskade-sync/src/grant.rs`.
 
+#![forbid(unsafe_code)]
+
 use std::collections::BTreeSet;
 use std::fmt;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

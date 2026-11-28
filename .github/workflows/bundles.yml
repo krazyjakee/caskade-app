@@ -16,7 +16,7 @@ jobs:
   android:
     name: Unsigned Android (APK + AAB)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@v4
@@ -28,12 +28,31 @@ jobs:
           channel: stable
           flutter-version: "3.50.1"
           cache: true
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - run: python3 scripts/check-release-metadata.py
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
+      - name: Build host Rust bridge shared library for FFI tests
+        run: cargo build --manifest-path rust/Cargo.toml
       - run: flutter test
-      - run: flutter build apk --release
-      - run: flutter build appbundle --release
+      - name: Build Android Rust native libraries
+        run: ./scripts/build-rust-android.sh --profile release
+      - name: Build unsigned APK and AAB
+        env:
+          CASKADE_SKIP_RUST_BUILD: "1"
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+      - name: Verify native Rust libraries are bundled in APK and AAB
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/${abi}/libcaskade_companion_bridge.so"
+            unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/${abi}/libcaskade_companion_bridge.so"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: bundles-android-unsigned
@@ -45,7 +64,7 @@ jobs:
   ios:
     name: Unsigned iOS (Runner.app)
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@v2
@@ -53,11 +72,24 @@ jobs:
           channel: stable
           flutter-version: "3.50.1"
           cache: true
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - run: python3 scripts/check-release-metadata.py
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
+      - name: Build host Rust bridge shared library for FFI tests
+        run: cargo build --manifest-path rust/Cargo.toml
       - run: flutter test
-      - run: flutter build ios --release --no-codesign
+      - name: Build iOS Rust XCFramework (device + simulator)
+        run: ./scripts/build-rust-ios.sh --profile release
+      - name: Build unsigned Runner.app
+        env:
+          CASKADE_USE_PREBUILT_XCFRAMEWORK: "1"
+        run: flutter build ios --release --no-codesign
+      - name: Verify native Rust framework is embedded in Runner.app
+        run: test -s build/ios/iphoneos/Runner.app/Frameworks/caskade_companion_bridge.framework/caskade_companion_bridge
       - name: Zip unsigned Runner.app
         run: |
           mkdir -p dist

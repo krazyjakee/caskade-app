@@ -64,3 +64,39 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+val skipRustAndroidBuild = System.getenv("CASKADE_SKIP_RUST_BUILD") == "1"
+
+fun registerRustAndroidBuildTask(
+    taskName: String,
+    profile: String,
+) = tasks.register<Exec>(taskName) {
+    group = "build"
+    description = "Compiles rust/ (caskade-companion-bridge) into Android jniLibs ($profile)."
+    workingDir = rootProject.projectDir.parentFile
+    doFirst {
+        val ndkPath = runCatching { android.ndkDirectory.absolutePath }.getOrNull()
+        if (!ndkPath.isNullOrBlank()) {
+            environment("ANDROID_NDK_HOME", ndkPath)
+        }
+        val minSdkValue = android.defaultConfig.minSdk?.toString() ?: "24"
+        environment("CASKADE_ANDROID_MIN_SDK", minSdkValue)
+    }
+    commandLine(
+        "bash",
+        "scripts/build-rust-android.sh",
+        "--profile",
+        profile,
+    )
+    onlyIf { !skipRustAndroidBuild }
+}
+
+val buildRustAndroidDebug = registerRustAndroidBuildTask("buildRustAndroidDebug", "debug")
+val buildRustAndroidRelease = registerRustAndroidBuildTask("buildRustAndroidRelease", "release")
+
+tasks.configureEach {
+    when (name) {
+        "mergeDebugJniLibFolders" -> dependsOn(buildRustAndroidDebug)
+        "mergeProfileJniLibFolders", "mergeReleaseJniLibFolders" -> dependsOn(buildRustAndroidRelease)
+    }
+}

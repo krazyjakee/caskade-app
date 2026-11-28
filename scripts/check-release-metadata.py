@@ -41,6 +41,42 @@ def read_rust_version() -> str:
     return version
 
 
+def check_frb_versions() -> None:
+    pubspec_text = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
+    pub_match = re.search(
+        r"^\s*flutter_rust_bridge:\s*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\s*$",
+        pubspec_text,
+        re.M,
+    )
+    if not pub_match:
+        fail("pubspec.yaml must pin an exact flutter_rust_bridge version (e.g. `2.13.0`)")
+    dart_frb = pub_match.group(1)
+
+    cargo_data = tomllib.loads((ROOT / "rust/Cargo.toml").read_text(encoding="utf-8"))
+    rust_frb_raw = cargo_data.get("dependencies", {}).get("flutter_rust_bridge")
+    if isinstance(rust_frb_raw, dict):
+        rust_frb_raw = rust_frb_raw.get("version")
+    if not isinstance(rust_frb_raw, str):
+        fail("rust/Cargo.toml must declare dependencies.flutter_rust_bridge")
+    rust_frb = rust_frb_raw.lstrip("=")
+    if rust_frb != dart_frb:
+        fail(
+            f"flutter_rust_bridge version mismatch: pubspec.yaml has {dart_frb}, "
+            f"rust/Cargo.toml has {rust_frb_raw}"
+        )
+
+    generated_dart = ROOT / "lib/bridge_generated/frb_generated.dart"
+    if not generated_dart.exists():
+        fail("lib/bridge_generated/frb_generated.dart is missing; run scripts/generate-bridge.sh")
+    gen_match = re.search(r"String get codegenVersion => '([^']+)';", generated_dart.read_text(encoding="utf-8"))
+    if not gen_match or gen_match.group(1) != dart_frb:
+        found = gen_match.group(1) if gen_match else "missing"
+        fail(
+            f"Generated Dart bindings codegenVersion ({found}) does not match "
+            f"flutter_rust_bridge {dart_frb}; run scripts/generate-bridge.sh"
+        )
+
+
 def check_android() -> None:
     gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
     if f'applicationId = "{EXPECTED_APP_ID}"' not in gradle:
@@ -100,6 +136,7 @@ def main() -> None:
 
     check_android()
     check_ios()
+    check_frb_versions()
     print(
         f"Release metadata OK: {EXPECTED_DISPLAY_NAME} ({EXPECTED_APP_ID}) "
         f"v{pubspec_version}+{build_number}"

@@ -1,6 +1,8 @@
-# Configuration for flutter_rust_bridge_codegen once native mobile builds
-# compile `rust/` (`caskade-companion-bridge`) for iOS and Android ABIs.
+# Configuration for flutter_rust_bridge_codegen compiling `rust/`
+# (`caskade-companion-bridge`) for iOS and Android ABIs.
 rust_input: crate::api
 rust_root: rust/
 dart_output: lib/bridge_generated
 dart_entrypoint_class_name: CaskadeCompanionBridge
+web: false
+stop_on_error: true

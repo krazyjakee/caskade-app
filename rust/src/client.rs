@@ -1,6 +1,8 @@
 //! Live `iroh` QUIC client speaking `caskade/sync/1` for pairing and
 //! `Purpose::Control` remote sessions.
 
+#![forbid(unsafe_code)]
+
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::time::{Duration, SystemTime};
 

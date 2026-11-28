@@ -174,8 +174,13 @@ jobs:
 
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
+      - name: Build host Rust bridge shared library for FFI tests
+        run: cargo build --manifest-path rust/Cargo.toml
       - run: flutter test
       - run: cargo test --manifest-path rust/Cargo.toml
+
+      - name: Build Android Rust native libraries
+        run: ./scripts/build-rust-android.sh --profile release
 
       - name: Configure Android release keystore
         env:
@@ -194,9 +199,19 @@ jobs:
           EOF
 
       - name: Build signed APK and AAB
+        env:
+          CASKADE_SKIP_RUST_BUILD: "1"
         run: |
           flutter build apk --release
           flutter build appbundle --release
+
+      - name: Verify native Rust libraries are bundled in APK and AAB
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/${abi}/libcaskade_companion_bridge.so"
+            unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/${abi}/libcaskade_companion_bridge.so"
+          done
 
       - name: Clean up keystore files
         if: always()
@@ -234,7 +249,12 @@ jobs:
 
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
+      - name: Build host Rust bridge shared library for FFI tests
+        run: cargo build --manifest-path rust/Cargo.toml
       - run: flutter test
+
+      - name: Build iOS Rust XCFramework (device)
+        run: ./scripts/build-rust-ios.sh --profile release --targets aarch64-apple-ios
 
       - name: Install Apple Distribution certificate and provisioning profile
         env:
@@ -282,7 +302,16 @@ jobs:
           EOF
 
       - name: Build signed IPA
+        env:
+          CASKADE_USE_PREBUILT_XCFRAMEWORK: "1"
         run: flutter build ipa --release --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Verify native Rust framework is bundled in IPA
+        run: |
+          set -euo pipefail
+          IPA_PATH="$(find build/ios/ipa -name '*.ipa' | head -n1)"
+          test -n "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -q "Payload/Runner.app/Frameworks/caskade_companion_bridge.framework/caskade_companion_bridge"
 
       - name: Clean up signing keychain and credentials
         if: always()

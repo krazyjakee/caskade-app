@@ -23,13 +23,27 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and `Purpos
 Requirements:
 
 - Flutter SDK (Dart 3.8+)
-- Rust 1.94+ (for `rust/` protocol & FFI bridge checks)
+- Rust 1.100.0 (for `rust/` protocol & FFI bridge builds)
 
 ```sh
 flutter pub get
-flutter analyze
+flutter analyze --fatal-infos
+cargo build --manifest-path rust/Cargo.toml
 flutter test
 flutter run
+```
+
+To regenerate the `flutter_rust_bridge` bindings (`lib/bridge_generated/` and `rust/src/frb_generated.rs`) after changing `rust/src/api.rs`:
+
+```sh
+./scripts/generate-bridge.sh
+```
+
+To build native mobile libraries manually (Gradle and Xcode invoke these automatically during `flutter run` and `flutter build`):
+
+```sh
+./scripts/build-rust-android.sh --profile release
+./scripts/build-rust-ios.sh --profile release
 ```
 
 To run the Rust bridge crate's unit tests:

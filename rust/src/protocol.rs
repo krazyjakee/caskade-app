@@ -2,6 +2,8 @@
 //!
 //! Mirrors `crates/caskade-sync/src/control.rs` byte for byte on the wire.
 
+#![forbid(unsafe_code)]
+
 use serde::{Deserialize, Serialize};
 
 /// The ALPN spoken by Caskade's device sync and companion control sessions.
