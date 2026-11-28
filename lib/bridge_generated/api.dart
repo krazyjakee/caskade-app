@@ -7,7 +7,10 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'protocol.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `from_client`, `live_client`, `summary_from_peer`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `PendingCodePairing`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `paired_peer`
 
 /// Validates a `caskade://pair?t=caskadepair…` link using the real `postcard`
 /// + `iroh-tickets` decoder without exposing the embedded grant to Dart.
@@ -45,6 +48,18 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   }) => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleBindLoopback(deviceName: deviceName);
 
+  /// Cancels an active code pairing session, notifies the peer with `Cancel`,
+  /// and cleans up internal state without storing any peer credentials.
+  Future<void> cancelCodePairing({required String endpointId});
+
+  /// Confirms the displayed 6-digit code and waits for mutual confirmation
+  /// from the desktop Caskade instance within the 120-second decision window.
+  ///
+  /// On mutual confirmation, the resulting [`PairedPeer`] (including
+  /// `grant_in`, `grant_out`, and addresses) is stored inside Rust and only a
+  /// redacted [`PairedPeerSummary`] is returned to Dart.
+  Future<PairedPeerSummary> confirmCodePairing({required String endpointId});
+
   /// Returns the public `iroh` endpoint ID for this companion client.
   String endpointId();
 
@@ -52,8 +67,65 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink});
 
-  /// Gracefully shuts down the underlying `iroh` endpoint.
+  /// Gracefully cancels any in-flight pairings and shuts down the underlying
+  /// `iroh` endpoint.
   Future<void> shutdown();
+
+  /// Initiates a 6-digit nonce-committed code pairing session over
+  /// `Purpose::Pair` (without a grant) to a nearby Caskade device.
+  ///
+  /// Returns the redacted [`CodePairingInfo`] containing the 6-digit
+  /// verification code and 120-second deadline while retaining the live
+  /// session inside Rust until [`Self::confirm_code_pairing`] or
+  /// [`Self::cancel_code_pairing`] is called.
+  Future<CodePairingInfo> startCodePairing({
+    required String endpointId,
+    required List<String> directAddrs,
+  });
+}
+
+/// Redacted summary of an in-flight 6-digit code pairing session safe to cross
+/// FFI into Dart.
+///
+/// Nonces and capability grants remain inside Rust and never cross the FFI
+/// boundary.
+class CodePairingInfo {
+  final String endpointId;
+  final String deviceName;
+  final DeviceKind kind;
+  final DeviceOs os;
+  final String code;
+  final PlatformInt64 expiresAtMs;
+
+  const CodePairingInfo({
+    required this.endpointId,
+    required this.deviceName,
+    required this.kind,
+    required this.os,
+    required this.code,
+    required this.expiresAtMs,
+  });
+
+  @override
+  int get hashCode =>
+      endpointId.hashCode ^
+      deviceName.hashCode ^
+      kind.hashCode ^
+      os.hashCode ^
+      code.hashCode ^
+      expiresAtMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CodePairingInfo &&
+          runtimeType == other.runtimeType &&
+          endpointId == other.endpointId &&
+          deviceName == other.deviceName &&
+          kind == other.kind &&
+          os == other.os &&
+          code == other.code &&
+          expiresAtMs == other.expiresAtMs;
 }
 
 /// Redacted summary of a paired Caskade host safe to cross FFI into Dart.

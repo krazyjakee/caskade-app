@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::pairing::{CodePairing, MAX_PAIR_MESSAGE_BYTES, PairMessage, clean_device_info};
 use crate::protocol::{
     ALPN, CompanionCommand, CompanionEvent, DeviceInfo, MAX_EVENT_BYTES, MAX_OPENING_BYTES, Purpose,
 };
@@ -19,7 +20,9 @@ use crate::ticket::{Grant, PairingLink};
 
 const OPENING_TIMEOUT: Duration = Duration::from_secs(15);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
-const MAX_PAIR_MESSAGE_BYTES: usize = 1024;
+const END_WAIT: Duration = Duration::from_secs(2);
+const FRAME_CHUNK_BYTES: usize = 1024;
+const DRAIN_LIMIT_BYTES: usize = 1024 * 1024;
 
 #[derive(Debug, Error)]
 pub enum ClientError {
@@ -29,6 +32,8 @@ pub enum ClientError {
     LinkExpired,
     #[error("the Caskade instance refused the connection")]
     Refused,
+    #[error("pairing was cancelled")]
+    Cancelled,
     #[error("the connection timed out")]
     TimedOut,
     #[error("the peer sent an unexpected message")]
@@ -38,33 +43,27 @@ pub enum ClientError {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct Offer {
-    purpose: Purpose,
+pub(crate) struct Offer {
+    pub(crate) purpose: Purpose,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    grant: Option<Grant>,
+    pub(crate) grant: Option<Grant>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Answer {
+pub(crate) enum Answer {
     Accepted,
     Refused,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct AnswerLine {
-    answer: Answer,
+pub(crate) struct AnswerLine {
+    pub(crate) answer: Answer,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-enum PairMessage {
-    Hello { device: DeviceInfo, grant: Grant },
-    Welcome { device: DeviceInfo, grant: Grant },
-    Cancel,
-}
-
-/// Completed link-pairing result stored by the mobile keystore/database.
+/// Completed pairing result stored inside Rust state / secure storage.
+///
+/// `grant_in` and `grant_out` must never cross the FFI boundary into Dart.
 #[derive(Debug, Clone)]
 pub struct PairedPeer {
     pub endpoint_id: String,
@@ -119,6 +118,14 @@ impl CompanionClient {
         self.endpoint.addr()
     }
 
+    /// Opens a `Purpose::Pair` session with `grant: None` and completes the
+    /// commit/nonce/reveal exchange, returning an in-flight [`CodePairing`]
+    /// holding the 6-digit verification code.
+    pub async fn start_code_pairing(&self, addr: EndpointAddr) -> Result<CodePairing, ClientError> {
+        let (conn, writer, reader) = self.open_purpose(addr, Purpose::Pair, None).await?;
+        CodePairing::begin(conn, writer, reader, self.endpoint.id(), &self.me).await
+    }
+
     /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link.
     pub async fn pair_with_link(&self, raw_link: &str) -> Result<PairedPeer, ClientError> {
         let link = PairingLink::parse(raw_link).map_err(|_| ClientError::InvalidLink)?;
@@ -126,39 +133,34 @@ impl CompanionClient {
             return Err(ClientError::LinkExpired);
         }
         let grant_in = Grant::generate();
-        let (conn, mut send, mut recv) = self
+        let (conn, mut writer, mut reader) = self
             .open_purpose(link.addr.clone(), Purpose::Pair, Some(link.grant))
             .await?;
 
-        write_line(
-            &mut send,
-            &PairMessage::Hello {
+        writer
+            .write(&PairMessage::Hello {
                 device: self.me.clone(),
                 grant: grant_in,
-            },
-        )
-        .await?;
+            })
+            .await?;
 
-        let response: PairMessage = tokio::time::timeout(
-            OPENING_TIMEOUT,
-            read_line(&mut recv, MAX_PAIR_MESSAGE_BYTES),
-        )
-        .await
-        .map_err(|_| ClientError::TimedOut)??;
+        let response: PairMessage =
+            tokio::time::timeout(OPENING_TIMEOUT, reader.read(MAX_PAIR_MESSAGE_BYTES))
+                .await
+                .map_err(|_| ClientError::TimedOut)??;
 
-        let _ = send.finish();
-        conn.close(0u32.into(), b"done");
+        end_session(conn, writer, reader).await;
 
         match response {
             PairMessage::Welcome { device, grant } => Ok(PairedPeer {
                 endpoint_id: link.addr.id.to_string(),
-                info: device,
+                info: clean_device_info(device),
                 addr: link.addr,
                 grant_in,
                 grant_out: grant,
             }),
-            PairMessage::Cancel => Err(ClientError::Refused),
-            PairMessage::Hello { .. } => Err(ClientError::Malformed),
+            PairMessage::Cancel => Err(ClientError::Cancelled),
+            _ => Err(ClientError::Malformed),
         }
     }
 
@@ -169,41 +171,52 @@ impl CompanionClient {
         addr: EndpointAddr,
         grant_out: Grant,
     ) -> Result<ControlSession, ClientError> {
-        let (conn, send, recv) = self
+        let (conn, writer, reader) = self
             .open_purpose(addr, Purpose::Control, Some(grant_out))
             .await?;
-        Ok(ControlSession { conn, send, recv })
+        Ok(ControlSession {
+            conn,
+            writer,
+            reader,
+        })
     }
 
-    async fn open_purpose(
+    pub(crate) async fn open_purpose(
         &self,
         addr: EndpointAddr,
         purpose: Purpose,
         grant: Option<Grant>,
-    ) -> Result<(Connection, SendStream, RecvStream), ClientError> {
+    ) -> Result<(Connection, FrameWriter, FrameReader), ClientError> {
         let conn = tokio::time::timeout(OPENING_TIMEOUT, self.endpoint.connect(addr, ALPN))
             .await
             .map_err(|_| ClientError::TimedOut)?
             .map_err(|error| ClientError::Transport(error.to_string()))?;
 
-        let (mut send, mut recv) = conn
+        let (send, recv) = conn
             .open_bi()
             .await
             .map_err(|error| ClientError::Transport(error.to_string()))?;
 
-        write_line(&mut send, &Offer { purpose, grant }).await?;
+        let mut writer = FrameWriter::new(send);
+        let mut reader = FrameReader::new(recv);
+
+        writer.write(&Offer { purpose, grant }).await?;
         let answer: AnswerLine =
-            tokio::time::timeout(OPENING_TIMEOUT, read_line(&mut recv, MAX_OPENING_BYTES))
+            tokio::time::timeout(OPENING_TIMEOUT, reader.read(MAX_OPENING_BYTES))
                 .await
                 .map_err(|_| ClientError::TimedOut)??;
 
         match answer.answer {
-            Answer::Accepted => Ok((conn, send, recv)),
+            Answer::Accepted => Ok((conn, writer, reader)),
             Answer::Refused => {
-                conn.close(0u32.into(), b"refused");
+                conn.close(1u32.into(), b"refused");
                 Err(ClientError::Refused)
             }
         }
+    }
+
+    pub async fn close(&self) {
+        self.endpoint.close().await;
     }
 
     pub async fn shutdown(self) {
@@ -215,19 +228,19 @@ impl CompanionClient {
 /// Caskade instance.
 pub struct ControlSession {
     conn: Connection,
-    send: SendStream,
-    recv: RecvStream,
+    writer: FrameWriter,
+    reader: FrameReader,
 }
 
 impl ControlSession {
     /// Sends a command to the connected Caskade instance.
     pub async fn send_command(&mut self, command: &CompanionCommand) -> Result<(), ClientError> {
-        write_line(&mut self.send, command).await
+        self.writer.write(command).await
     }
 
     /// Reads the next event or command reply from the connected instance.
     pub async fn next_event(&mut self) -> Result<CompanionEvent, ClientError> {
-        tokio::time::timeout(COMMAND_TIMEOUT, read_line(&mut self.recv, MAX_EVENT_BYTES))
+        tokio::time::timeout(COMMAND_TIMEOUT, self.reader.read(MAX_EVENT_BYTES))
             .await
             .map_err(|_| ClientError::TimedOut)?
     }
@@ -242,43 +255,111 @@ impl ControlSession {
     }
 
     pub fn close(mut self) {
-        let _ = self.send.finish();
+        self.writer.finish();
         self.conn.close(0u32.into(), b"bye");
     }
 }
 
-async fn write_line<T: Serialize>(send: &mut SendStream, value: &T) -> Result<(), ClientError> {
-    let mut bytes =
-        serde_json::to_vec(value).map_err(|error| ClientError::Transport(error.to_string()))?;
-    bytes.push(b'\n');
-    send.write_all(&bytes)
-        .await
-        .map_err(|error| ClientError::Transport(error.to_string()))
+/// Line-framed JSON writer over an `iroh` QUIC send stream.
+pub(crate) struct FrameWriter {
+    send: SendStream,
 }
 
-async fn read_line<T: DeserializeOwned>(
-    recv: &mut RecvStream,
-    limit: usize,
-) -> Result<T, ClientError> {
-    let mut buf = Vec::new();
-    let mut byte = [0u8; 1];
-    loop {
-        match recv.read(&mut byte).await {
-            Ok(Some(0)) => continue,
-            Ok(Some(_)) => {
-                if byte[0] == b'\n' {
-                    break;
-                }
-                if buf.len() >= limit {
-                    return Err(ClientError::Malformed);
-                }
-                buf.push(byte[0]);
-            }
-            Ok(None) => return Err(ClientError::Transport("stream closed".into())),
-            Err(error) => return Err(ClientError::Transport(error.to_string())),
+impl FrameWriter {
+    pub(crate) fn new(send: SendStream) -> Self {
+        Self { send }
+    }
+
+    pub(crate) async fn write<T: Serialize>(&mut self, value: &T) -> Result<(), ClientError> {
+        let mut bytes =
+            serde_json::to_vec(value).map_err(|error| ClientError::Transport(error.to_string()))?;
+        bytes.push(b'\n');
+        self.send
+            .write_all(&bytes)
+            .await
+            .map_err(|error| ClientError::Transport(error.to_string()))
+    }
+
+    pub(crate) fn finish(&mut self) {
+        let _ = self.send.finish();
+    }
+}
+
+/// Cancel-safe, bounded line-framed JSON reader over an `iroh` QUIC receive
+/// stream, mirroring `crates/caskade-sync/src/frame.rs`.
+pub(crate) struct FrameReader {
+    recv: RecvStream,
+    buffer: Vec<u8>,
+}
+
+impl FrameReader {
+    pub(crate) fn new(recv: RecvStream) -> Self {
+        Self {
+            recv,
+            buffer: Vec::new(),
         }
     }
-    serde_json::from_slice(&buf).map_err(|_| ClientError::Malformed)
+
+    pub(crate) async fn read<T: DeserializeOwned>(
+        &mut self,
+        limit: usize,
+    ) -> Result<T, ClientError> {
+        let line = self.read_line(limit).await?;
+        serde_json::from_slice(&line).map_err(|_| ClientError::Malformed)
+    }
+
+    async fn read_line(&mut self, limit: usize) -> Result<Vec<u8>, ClientError> {
+        loop {
+            if let Some(end) = self.buffer.iter().position(|&byte| byte == b'\n') {
+                if end > limit {
+                    return Err(ClientError::Malformed);
+                }
+                let mut line: Vec<u8> = self.buffer.drain(..=end).collect();
+                line.pop();
+                return Ok(line);
+            }
+            if self.buffer.len() > limit {
+                return Err(ClientError::Malformed);
+            }
+            match self
+                .recv
+                .read_chunk(FRAME_CHUNK_BYTES)
+                .await
+                .map_err(|error| ClientError::Transport(error.to_string()))?
+            {
+                Some(chunk) => self.buffer.extend_from_slice(&chunk),
+                None => return Err(ClientError::Transport("stream closed".into())),
+            }
+        }
+    }
+}
+
+/// Ends a session cooperatively so the peer reads the last message before the
+/// QUIC connection closes, mirroring `crates/caskade-sync/src/frame.rs`.
+pub(crate) async fn end_session(conn: Connection, writer: FrameWriter, mut reader: FrameReader) {
+    let _ = tokio::time::timeout(END_WAIT, async {
+        let FrameWriter { mut send } = writer;
+        if send.finish().is_err() {
+            return;
+        }
+        let mut drained = reader.buffer.len();
+        while drained <= DRAIN_LIMIT_BYTES {
+            match reader.recv.read_chunk(FRAME_CHUNK_BYTES).await {
+                Ok(Some(chunk)) => drained += chunk.len(),
+                Ok(None) | Err(_) => return,
+            }
+        }
+    })
+    .await;
+    conn.close(0u32.into(), b"done");
+}
+
+/// Returns the peer's observed address across this connection's active paths.
+pub(crate) fn observed_addr(conn: &Connection) -> EndpointAddr {
+    EndpointAddr::from_parts(
+        conn.remote_id(),
+        conn.paths().iter().map(|path| path.remote_addr().clone()),
+    )
 }
 
 #[cfg(test)]
@@ -307,63 +388,57 @@ mod tests {
                 return;
             };
             let conn = incoming.await.unwrap();
-            let (mut send, mut recv) = conn.accept_bi().await.unwrap();
-            let offer: Offer = read_line(&mut recv, MAX_OPENING_BYTES).await.unwrap();
+            let (send, recv) = conn.accept_bi().await.unwrap();
+            let mut writer = FrameWriter::new(send);
+            let mut reader = FrameReader::new(recv);
+            let offer: Offer = reader.read(MAX_OPENING_BYTES).await.unwrap();
             let ok =
                 admit && offer.purpose == Purpose::Control && offer.grant == Some(expected_grant);
             if !ok {
-                write_line(
-                    &mut send,
-                    &AnswerLine {
+                writer
+                    .write(&AnswerLine {
                         answer: Answer::Refused,
-                    },
-                )
-                .await
-                .unwrap();
-                let _ = send.finish();
+                    })
+                    .await
+                    .unwrap();
+                writer.finish();
                 tokio::time::sleep(Duration::from_millis(50)).await;
                 host.close().await;
                 return;
             }
-            write_line(
-                &mut send,
-                &AnswerLine {
+            writer
+                .write(&AnswerLine {
                     answer: Answer::Accepted,
-                },
-            )
-            .await
-            .unwrap();
+                })
+                .await
+                .unwrap();
             // Send initial state snapshot, then answer one command.
-            write_line(
-                &mut send,
-                &CompanionEvent::State(InstanceState {
+            writer
+                .write(&CompanionEvent::State(InstanceState {
                     device_name: "Living room TV".into(),
                     active_account: Some("Alex".into()),
                     console_mode: true,
                     running_game_id: Some("hades-ii".into()),
                     running_game_title: Some("Hades II".into()),
                     running_session_id: Some("sess-1".into()),
-                }),
-            )
-            .await
-            .unwrap();
-            let cmd: CompanionCommand = read_line(&mut recv, 4096).await.unwrap();
+                }))
+                .await
+                .unwrap();
+            let cmd: CompanionCommand = reader.read(4096).await.unwrap();
             assert_eq!(
                 cmd,
                 CompanionCommand::PadAction {
                     action: "guide".into()
                 }
             );
-            write_line(
-                &mut send,
-                &CompanionEvent::CommandResult {
+            writer
+                .write(&CompanionEvent::CommandResult {
                     ok: true,
                     message: None,
-                },
-            )
-            .await
-            .unwrap();
-            let _ = send.finish();
+                })
+                .await
+                .unwrap();
+            writer.finish();
             tokio::time::sleep(Duration::from_millis(50)).await;
             host.close().await;
         });

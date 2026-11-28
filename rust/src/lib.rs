@@ -17,5 +17,6 @@ pub mod api;
 pub mod client;
 #[allow(unsafe_code)]
 mod frb_generated;
+pub mod pairing;
 pub mod protocol;
 pub mod ticket;

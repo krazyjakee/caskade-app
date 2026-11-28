@@ -170,5 +170,102 @@ void main() {
         );
       },
     );
+
+    test(
+      'CompanionClientHandle code pairing FFI methods validate inputs and handle shutdown',
+      () async {
+        final client = await CompanionClientHandle.bindLoopback(
+          deviceName: 'Code Pairing Phone',
+        );
+
+        await expectLater(
+          () => client.startCodePairing(
+            endpointId: 'not-a-valid-endpoint-id',
+            directAddrs: const <String>[],
+          ),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('not a valid Caskade device ID'),
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => client.startCodePairing(
+            endpointId: _expectedEndpointId,
+            directAddrs: const <String>['not-an-ip-address'],
+          ),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('Invalid peer address: not-an-ip-address'),
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => client.startCodePairing(
+            endpointId: _expectedEndpointId,
+            directAddrs: const <String>[],
+          ),
+          throwsA(isA<Object>()),
+        );
+
+        await expectLater(
+          () => client.confirmCodePairing(endpointId: _expectedEndpointId),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('No active code pairing session for that device.'),
+            ),
+          ),
+        );
+
+        // Cancelling when no session is active is a safe no-op.
+        await client.cancelCodePairing(endpointId: _expectedEndpointId);
+
+        await client.shutdown();
+
+        await expectLater(
+          () => client.startCodePairing(
+            endpointId: _expectedEndpointId,
+            directAddrs: const <String>['127.0.0.1:4100'],
+          ),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('Companion client has already been shut down.'),
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => client.confirmCodePairing(endpointId: _expectedEndpointId),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('Companion client has already been shut down.'),
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => client.cancelCodePairing(endpointId: _expectedEndpointId),
+          throwsA(
+            isA<Object>().having(
+              (error) => error.toString(),
+              'message',
+              contains('Companion client has already been shut down.'),
+            ),
+          ),
+        );
+      },
+    );
   });
 }

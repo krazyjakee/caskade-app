@@ -71,7 +71,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -14041918;
+  int get rustContentHash => 1196321977;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -91,6 +91,16 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required String deviceName,
   });
 
+  Future<void> crateApiCompanionClientHandleCancelCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
+  Future<PairedPeerSummary> crateApiCompanionClientHandleConfirmCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  });
+
   String crateApiCompanionClientHandleEndpointId({
     required CompanionClientHandle that,
   });
@@ -102,6 +112,12 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
 
   Future<void> crateApiCompanionClientHandleShutdown({
     required CompanionClientHandle that,
+  });
+
+  Future<CodePairingInfo> crateApiCompanionClientHandleStartCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> directAddrs,
   });
 
   Future<InstanceState> crateApiEmptyState({required String deviceName});
@@ -199,6 +215,82 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<void> crateApiCompanionClientHandleCancelCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleCancelCodePairingConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleCancelCodePairingConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_cancel_code_pairing",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
+  Future<PairedPeerSummary> crateApiCompanionClientHandleConfirmCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_paired_peer_summary,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleConfirmCodePairingConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleConfirmCodePairingConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_confirm_code_pairing",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
   String crateApiCompanionClientHandleEndpointId({
     required CompanionClientHandle that,
   }) {
@@ -210,7 +302,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -246,7 +338,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 6,
             port: port_,
           );
         },
@@ -282,7 +374,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 7,
             port: port_,
           );
         },
@@ -304,6 +396,46 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<CodePairingInfo> crateApiCompanionClientHandleStartCodePairing({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required List<String> directAddrs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_list_String(directAddrs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_code_pairing_info,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleStartCodePairingConstMeta,
+        argValues: [that, endpointId, directAddrs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandleStartCodePairingConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_start_code_pairing",
+        argNames: ["that", "endpointId", "directAddrs"],
+      );
+
+  @override
   Future<InstanceState> crateApiEmptyState({required String deviceName}) {
     return handler.executeNormal(
       NormalTask(
@@ -313,7 +445,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 9,
             port: port_,
           );
         },
@@ -343,7 +475,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 10,
             port: port_,
           );
         },
@@ -373,7 +505,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 11,
             port: port_,
           );
         },
@@ -447,6 +579,22 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  CodePairingInfo dco_decode_code_pairing_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return CodePairingInfo(
+      endpointId: dco_decode_String(arr[0]),
+      deviceName: dco_decode_String(arr[1]),
+      kind: dco_decode_device_kind(arr[2]),
+      os: dco_decode_device_os(arr[3]),
+      code: dco_decode_String(arr[4]),
+      expiresAtMs: dco_decode_i_64(arr[5]),
+    );
+  }
+
+  @protected
   CompanionCommand dco_decode_companion_command(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -499,6 +647,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   InstanceState dco_decode_instance_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -512,6 +666,12 @@ class CaskadeCompanionBridgeApiImpl
       runningGameTitle: dco_decode_opt_String(arr[4]),
       runningSessionId: dco_decode_opt_String(arr[5]),
     );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
   }
 
   @protected
@@ -622,6 +782,25 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  CodePairingInfo sse_decode_code_pairing_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_endpointId = sse_decode_String(deserializer);
+    var var_deviceName = sse_decode_String(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
+    var var_os = sse_decode_device_os(deserializer);
+    var var_code = sse_decode_String(deserializer);
+    var var_expiresAtMs = sse_decode_i_64(deserializer);
+    return CodePairingInfo(
+      endpointId: var_endpointId,
+      deviceName: var_deviceName,
+      kind: var_kind,
+      os: var_os,
+      code: var_code,
+      expiresAtMs: var_expiresAtMs,
+    );
+  }
+
+  @protected
   CompanionCommand sse_decode_companion_command(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -679,6 +858,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   InstanceState sse_decode_instance_state(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_deviceName = sse_decode_String(deserializer);
@@ -695,6 +880,18 @@ class CaskadeCompanionBridgeApiImpl
       runningGameTitle: var_runningGameTitle,
       runningSessionId: var_runningSessionId,
     );
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -816,6 +1013,20 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_code_pairing_info(
+    CodePairingInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.endpointId, serializer);
+    sse_encode_String(self.deviceName, serializer);
+    sse_encode_device_kind(self.kind, serializer);
+    sse_encode_device_os(self.os, serializer);
+    sse_encode_String(self.code, serializer);
+    sse_encode_i_64(self.expiresAtMs, serializer);
+  }
+
+  @protected
   void sse_encode_companion_command(
     CompanionCommand self,
     SseSerializer serializer,
@@ -870,6 +1081,12 @@ class CaskadeCompanionBridgeApiImpl
   }
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
   void sse_encode_instance_state(InstanceState self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.deviceName, serializer);
@@ -878,6 +1095,15 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_opt_String(self.runningGameId, serializer);
     sse_encode_opt_String(self.runningGameTitle, serializer);
     sse_encode_opt_String(self.runningSessionId, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
   }
 
   @protected
@@ -964,6 +1190,28 @@ class CompanionClientHandleImpl extends RustOpaque
         .rust_arc_decrement_strong_count_CompanionClientHandlePtr,
   );
 
+  /// Cancels an active code pairing session, notifies the peer with `Cancel`,
+  /// and cleans up internal state without storing any peer credentials.
+  Future<void> cancelCodePairing({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleCancelCodePairing(
+            that: this,
+            endpointId: endpointId,
+          );
+
+  /// Confirms the displayed 6-digit code and waits for mutual confirmation
+  /// from the desktop Caskade instance within the 120-second decision window.
+  ///
+  /// On mutual confirmation, the resulting [`PairedPeer`] (including
+  /// `grant_in`, `grant_out`, and addresses) is stored inside Rust and only a
+  /// redacted [`PairedPeerSummary`] is returned to Dart.
+  Future<PairedPeerSummary> confirmCodePairing({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleConfirmCodePairing(
+            that: this,
+            endpointId: endpointId,
+          );
+
   /// Returns the public `iroh` endpoint ID for this companion client.
   String endpointId() => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleEndpointId(that: this);
@@ -977,7 +1225,25 @@ class CompanionClientHandleImpl extends RustOpaque
             rawLink: rawLink,
           );
 
-  /// Gracefully shuts down the underlying `iroh` endpoint.
+  /// Gracefully cancels any in-flight pairings and shuts down the underlying
+  /// `iroh` endpoint.
   Future<void> shutdown() => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleShutdown(that: this);
+
+  /// Initiates a 6-digit nonce-committed code pairing session over
+  /// `Purpose::Pair` (without a grant) to a nearby Caskade device.
+  ///
+  /// Returns the redacted [`CodePairingInfo`] containing the 6-digit
+  /// verification code and 120-second deadline while retaining the live
+  /// session inside Rust until [`Self::confirm_code_pairing`] or
+  /// [`Self::cancel_code_pairing`] is called.
+  Future<CodePairingInfo> startCodePairing({
+    required String endpointId,
+    required List<String> directAddrs,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleStartCodePairing(
+        that: this,
+        endpointId: endpointId,
+        directAddrs: directAddrs,
+      );
 }
