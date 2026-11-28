@@ -27,6 +27,7 @@ flutter:
     - assets/fonts/LICENSE-inter
     - assets/fonts/LICENSE-jetbrains-mono
     - assets/fonts/LICENSE-oxanium
+    - assets/notices.generated.json
   fonts:
     - family: Oxanium
       fonts:

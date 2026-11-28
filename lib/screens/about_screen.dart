@@ -1,0 +1,805 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../data/legal_notices.dart';
+import '../theme/caskade_tokens.dart';
+import '../theme/nexus_backdrop.dart';
+import '../widgets/hud_panel.dart';
+
+/// Displays app version, build number, zero-telemetry Privacy Policy, MIT
+/// licence, and searchable third-party notices for Dart packages, Rust crates,
+/// and bundled fonts.
+class AboutScreen extends StatefulWidget {
+  const AboutScreen({this.loader, super.key});
+
+  /// Injectable loader for tests. Defaults to [loadBundledLegalNotices].
+  final LegalNoticesLoader? loader;
+
+  @override
+  State<AboutScreen> createState() => _AboutScreenState();
+}
+
+class _AboutScreenState extends State<AboutScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _expandedKeys = <String>{};
+
+  LegalNoticesBundle? _bundle;
+  String? _loadError;
+  NoticeEcosystem? _selectedEcosystem;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadNotices());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadNotices() async {
+    try {
+      final loader = widget.loader ?? loadBundledLegalNotices;
+      final bundle = await loader();
+      if (!mounted) return;
+      setState(() {
+        _bundle = bundle;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Unable to load legal notices: $error';
+      });
+    }
+  }
+
+  List<NoticePackageEntry> _filteredEntries(LegalNoticesBundle bundle) {
+    final trimmed = _query.trim().toLowerCase();
+    return bundle.allPackages
+        .where((entry) {
+          if (_selectedEcosystem != null &&
+              entry.package.ecosystem != _selectedEcosystem) {
+            return false;
+          }
+          if (trimmed.isEmpty) return true;
+          return entry.package.name.toLowerCase().contains(trimmed) ||
+              entry.license.toLowerCase().contains(trimmed) ||
+              entry.package.repository.toLowerCase().contains(trimmed);
+        })
+        .toList(growable: false);
+  }
+
+  void _toggleExpanded(String key) {
+    setState(() {
+      if (!_expandedKeys.add(key)) {
+        _expandedKeys.remove(key);
+      }
+    });
+  }
+
+  Future<void> _openPrivacyPolicySheet(BuildContext context, AppLegalInfo app) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => _DocumentSheet(
+        title: 'Privacy policy',
+        subtitle: app.privacyPolicyUrl.isEmpty
+            ? 'Zero telemetry · Zero cloud'
+            : app.privacyPolicyUrl,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final section in caskadePrivacyPolicySections) ...[
+              Text(
+                section.heading,
+                style: const TextStyle(
+                  color: CaskadeTokens.fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                section.body,
+                style: const TextStyle(
+                  color: CaskadeTokens.fgMuted,
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMitLicenceSheet(BuildContext context, AppLegalInfo app) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => _DocumentSheet(
+        title: '${app.license} licence',
+        subtitle: app.name,
+        child: SelectableText(
+          app.licenseText,
+          style: const TextStyle(
+            color: CaskadeTokens.fg,
+            fontSize: 13,
+            height: 1.5,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NexusBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('About')),
+        body: _buildBody(context),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final error = _loadError;
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: HudPanel(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: CaskadeTokens.danger,
+                  size: 28,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  error,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: CaskadeTokens.fg, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _loadNotices,
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final bundle = _bundle;
+    if (bundle == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final entries = _filteredEntries(bundle);
+    final dartCount = bundle.countForEcosystem(NoticeEcosystem.dart);
+    final rustCount = bundle.countForEcosystem(NoticeEcosystem.rust);
+    final fontCount = bundle.countForEcosystem(NoticeEcosystem.font);
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _AppIdentityPanel(app: bundle.app),
+                const SizedBox(height: 14),
+                _PrivacySummaryPanel(
+                  onOpenFullPolicy: () =>
+                      _openPrivacyPolicySheet(context, bundle.app),
+                ),
+                const SizedBox(height: 14),
+                _AppLicencePanel(
+                  app: bundle.app,
+                  onOpenLicence: () =>
+                      _openMitLicenceSheet(context, bundle.app),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Third-party licences',
+                        style: TextStyle(
+                          color: CaskadeTokens.fg,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${entries.length} of ${bundle.allPackages.length}',
+                      style: const TextStyle(
+                        color: CaskadeTokens.fgMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  style: const TextStyle(color: CaskadeTokens.fg, fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: 'Search packages, crates, or licences',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: CaskadeTokens.fgMuted,
+                      size: 20,
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: CaskadeTokens.fgMuted,
+                              size: 18,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text('All (${bundle.allPackages.length})'),
+                      selected: _selectedEcosystem == null,
+                      onSelected: (_) =>
+                          setState(() => _selectedEcosystem = null),
+                    ),
+                    ChoiceChip(
+                      label: Text('Flutter & Dart ($dartCount)'),
+                      selected: _selectedEcosystem == NoticeEcosystem.dart,
+                      onSelected: (_) => setState(
+                        () => _selectedEcosystem = NoticeEcosystem.dart,
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: Text('Rust ($rustCount)'),
+                      selected: _selectedEcosystem == NoticeEcosystem.rust,
+                      onSelected: (_) => setState(
+                        () => _selectedEcosystem = NoticeEcosystem.rust,
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: Text('Fonts ($fontCount)'),
+                      selected: _selectedEcosystem == NoticeEcosystem.font,
+                      onSelected: (_) => setState(
+                        () => _selectedEcosystem = NoticeEcosystem.font,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        ),
+        if (entries.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverToBoxAdapter(
+              child: HudPanel(
+                child: Text(
+                  _selectedEcosystem == NoticeEcosystem.font &&
+                          _query.trim().isEmpty &&
+                          fontCount == 0
+                      ? 'No bundled font licences are included in this build. Any bundled font families will appear here automatically.'
+                      : 'No matching third-party licences.',
+                  style: const TextStyle(
+                    color: CaskadeTokens.fgMuted,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverList.separated(
+              itemCount: entries.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                final expanded = _expandedKeys.contains(entry.key);
+                return _ThirdPartyNoticeCard(
+                  entry: entry,
+                  expanded: expanded,
+                  licenseTexts: expanded
+                      ? bundle.licenseTextsFor(entry.license)
+                      : const <LicenseTermText>[],
+                  onToggle: () => _toggleExpanded(entry.key),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AppIdentityPanel extends StatelessWidget {
+  const _AppIdentityPanel({required this.app});
+
+  final AppLegalInfo app;
+
+  @override
+  Widget build(BuildContext context) {
+    return HudPanel(
+      highlighted: true,
+      showCorners: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            app.name,
+            style: const TextStyle(
+              color: CaskadeTokens.fg,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Local-first companion for your Caskade library',
+            style: TextStyle(color: CaskadeTokens.fgMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            app.formattedVersion,
+            style: const TextStyle(
+              color: CaskadeTokens.accentAlt,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              const _StatusPill(
+                icon: Icons.verified_user_outlined,
+                label: 'No telemetry',
+                color: CaskadeTokens.statusInstalled,
+              ),
+              _StatusPill(
+                icon: Icons.gavel_rounded,
+                label: '${app.license} licence',
+                color: CaskadeTokens.accentAlt,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrivacySummaryPanel extends StatelessWidget {
+  const _PrivacySummaryPanel({required this.onOpenFullPolicy});
+
+  final VoidCallback onOpenFullPolicy;
+
+  @override
+  Widget build(BuildContext context) {
+    return HudPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.shield_outlined,
+                color: CaskadeTokens.statusInstalled,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Privacy policy',
+                style: TextStyle(
+                  color: CaskadeTokens.fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            caskadePrivacyPolicySummary,
+            style: TextStyle(
+              color: CaskadeTokens.fgMuted,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onOpenFullPolicy,
+            icon: const Icon(Icons.article_outlined, size: 17),
+            label: const Text('Read full privacy policy…'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppLicencePanel extends StatelessWidget {
+  const _AppLicencePanel({required this.app, required this.onOpenLicence});
+
+  final AppLegalInfo app;
+  final VoidCallback onOpenLicence;
+
+  @override
+  Widget build(BuildContext context) {
+    return HudPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.description_outlined,
+                color: CaskadeTokens.accentAlt,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Licence',
+                style: TextStyle(
+                  color: CaskadeTokens.fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${app.name} is open-source software released under the ${app.license} licence.',
+            style: const TextStyle(
+              color: CaskadeTokens.fgMuted,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          if (app.repository.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              app.repository,
+              style: const TextStyle(
+                color: CaskadeTokens.fgSubtle,
+                fontSize: 12,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onOpenLicence,
+            icon: const Icon(Icons.gavel_rounded, size: 17),
+            label: Text('View ${app.license} licence…'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThirdPartyNoticeCard extends StatelessWidget {
+  const _ThirdPartyNoticeCard({
+    required this.entry,
+    required this.expanded,
+    required this.licenseTexts,
+    required this.onToggle,
+  });
+
+  final NoticePackageEntry entry;
+  final bool expanded;
+  final List<LicenseTermText> licenseTexts;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final pkg = entry.package;
+    final title = pkg.version.isEmpty ? pkg.name : '${pkg.name} ${pkg.version}';
+    return HudPanel(
+      padding: EdgeInsets.zero,
+      highlighted: expanded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: CaskadeTokens.fg,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          entry.license,
+                          style: const TextStyle(
+                            color: CaskadeTokens.fgMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _StatusPill(
+                    icon: _ecosystemIcon(pkg.ecosystem),
+                    label: pkg.ecosystem.badgeLabel,
+                    color: _ecosystemColor(pkg.ecosystem),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: CaskadeTokens.fgMuted,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded) ...[
+            const Divider(height: 1, color: CaskadeTokens.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (pkg.copyright.isNotEmpty) ...[
+                    for (final line in pkg.copyright)
+                      Text(
+                        line,
+                        style: const TextStyle(
+                          color: CaskadeTokens.fg,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (pkg.repository.isNotEmpty) ...[
+                    Text(
+                      pkg.repository,
+                      style: const TextStyle(
+                        color: CaskadeTokens.accentAlt,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (pkg.notice != null) ...[
+                    Text(
+                      pkg.notice!,
+                      style: const TextStyle(
+                        color: CaskadeTokens.fgMuted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  for (final item in licenseTexts) ...[
+                    Text(
+                      item.term,
+                      style: const TextStyle(
+                        color: CaskadeTokens.fg,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: CaskadeTokens.surfaceOverlay,
+                        borderRadius: BorderRadius.circular(
+                          CaskadeTokens.radiusControl,
+                        ),
+                        border: Border.all(color: CaskadeTokens.border),
+                      ),
+                      child: SelectableText(
+                        item.text,
+                        style: const TextStyle(
+                          color: CaskadeTokens.fgMuted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(CaskadeTokens.radiusControl),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DocumentSheet extends StatelessWidget {
+  const _DocumentSheet({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.78,
+        minChildSize: 0.45,
+        maxChildSize: 0.94,
+        builder: (context, scrollController) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: CaskadeTokens.fg,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              style: const TextStyle(
+                                color: CaskadeTokens.fgMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: CaskadeTokens.fgMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: CaskadeTokens.border),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  child: child,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+IconData _ecosystemIcon(NoticeEcosystem ecosystem) {
+  return switch (ecosystem) {
+    NoticeEcosystem.dart => Icons.flutter_dash_rounded,
+    NoticeEcosystem.rust => Icons.memory_rounded,
+    NoticeEcosystem.font => Icons.font_download_outlined,
+    NoticeEcosystem.other => Icons.extension_outlined,
+  };
+}
+
+Color _ecosystemColor(NoticeEcosystem ecosystem) {
+  return switch (ecosystem) {
+    NoticeEcosystem.dart => CaskadeTokens.accentAlt,
+    NoticeEcosystem.rust => CaskadeTokens.statusAvailable,
+    NoticeEcosystem.font => CaskadeTokens.statusEmulated,
+    NoticeEcosystem.other => CaskadeTokens.fgMuted,
+  };
+}

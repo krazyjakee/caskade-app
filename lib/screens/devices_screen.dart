@@ -6,6 +6,7 @@ import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
 import '../widgets/pairing_sheet.dart';
 import '../widgets/status_badge.dart';
+import 'about_screen.dart';
 
 /// Manage paired Caskade instances, nearby mDNS discovery, and pairing by
 /// 6-digit code or `caskade://pair` link.
@@ -139,8 +140,71 @@ class DevicesScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
+        const SizedBox(height: 16),
+        const Text(
+          'About & legal',
+          style: TextStyle(
+            color: CaskadeTokens.fg,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 10),
+        HudPanel(
+          padding: EdgeInsets.zero,
+          child: InkWell(
+            onTap: () => _openAboutScreen(context),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: CaskadeTokens.accentAlt,
+                    size: 22,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'About Caskade Companion',
+                          style: TextStyle(
+                            color: CaskadeTokens.fg,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Version, privacy policy, and open-source licences',
+                          style: TextStyle(
+                            color: CaskadeTokens.fgMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: CaskadeTokens.fgMuted,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
+  }
+
+  Future<void> _openAboutScreen(BuildContext context) {
+    return Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute<void>(builder: (_) => const AboutScreen()));
   }
 
   Future<void> _startNearbyPairing(
