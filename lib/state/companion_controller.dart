@@ -844,9 +844,6 @@ class CompanionController extends ChangeNotifier {
       }
       await _transport.forgetInstance(instanceId);
       if (_disposed) return;
-      if (!_libraryCache.isClosed) {
-        _libraryCache.clearInstance(instanceId);
-      }
       _pairedInstances = _pairedInstances
           .where((d) => d.id != instanceId)
           .toList();
@@ -856,7 +853,11 @@ class CompanionController extends ChangeNotifier {
         _activeInstanceId = _pairedInstances.isEmpty
             ? null
             : _pairedInstances.first.id;
-        _cachedFallbackInstanceId = _activeInstanceId;
+        if (_activeInstanceId != null &&
+            !_libraryCache.isClosed &&
+            _libraryCache.countGames(_activeInstanceId!) > 0) {
+          _cachedFallbackInstanceId = _activeInstanceId;
+        }
         _refreshWindowFromCache();
       }
       _statusMessage = 'Device forgotten';
@@ -898,10 +899,18 @@ class CompanionController extends ChangeNotifier {
     _pairedInstances = _pairedInstances
         .where((d) => d.id != instanceId)
         .toList();
+    _rebuildNearbyInstances();
     if (_activeInstanceId == instanceId) {
+      _cancelLibrarySync();
       _activeInstanceId = _pairedInstances.isEmpty
           ? null
           : _pairedInstances.first.id;
+      if (_activeInstanceId != null &&
+          !_libraryCache.isClosed &&
+          _libraryCache.countGames(_activeInstanceId!) > 0) {
+        _cachedFallbackInstanceId = _activeInstanceId;
+      }
+      _refreshWindowFromCache();
     }
 
     final notice = '${forgotten.name} ended pairing';
@@ -1322,8 +1331,20 @@ class CompanionController extends ChangeNotifier {
     return _transport.fetchGameThumbnail(instance.id, gameId, kind);
   }
 
-  String? get _activeCacheInstanceId =>
-      activeInstance?.id ?? _activeInstanceId ?? _cachedFallbackInstanceId;
+  String? get _activeCacheInstanceId {
+    final current = activeInstance?.id ?? _activeInstanceId;
+    if (current != null &&
+        !_libraryCache.isClosed &&
+        _libraryCache.countGames(current) > 0) {
+      return current;
+    }
+    if (_cachedFallbackInstanceId != null &&
+        !_libraryCache.isClosed &&
+        _libraryCache.countGames(_cachedFallbackInstanceId!) > 0) {
+      return _cachedFallbackInstanceId;
+    }
+    return current ?? _cachedFallbackInstanceId;
+  }
 
   void _putWindowPage(int pageIndex, List<GameSummary> games) {
     _pageWindow.remove(pageIndex);
