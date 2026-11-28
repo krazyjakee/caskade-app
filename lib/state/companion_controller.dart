@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/remote_command.dart';
+import '../platform/active_session_controls.dart';
 import '../transport/companion_transport.dart';
 
 /// Tracks an in-flight remote `LaunchGame` request while awaiting desktop
@@ -49,11 +50,38 @@ class CompanionController extends ChangeNotifier {
   CompanionController({
     required CompanionTransport transport,
     Duration launchGuidanceDelay = const Duration(milliseconds: 1200),
+    ActiveSessionBridge? activeSessionBridge,
+    bool activeSessionControlsEnabled = true,
+    DateTime Function()? now,
   }) : _transport = transport,
-       _launchGuidanceDelay = launchGuidanceDelay;
+       _launchGuidanceDelay = launchGuidanceDelay,
+       _activeSessionBridge =
+           activeSessionBridge ?? createDefaultActiveSessionBridge(),
+       _ownsActiveSessionBridge = activeSessionBridge == null,
+       _activeSessionControlsEnabled = activeSessionControlsEnabled,
+       _now = now ?? DateTime.now {
+    _activeSessionActionSub = _activeSessionBridge.actions.listen(
+      _handleActiveSessionAction,
+    );
+  }
 
   final CompanionTransport _transport;
   final Duration _launchGuidanceDelay;
+  final ActiveSessionBridge _activeSessionBridge;
+  final bool _ownsActiveSessionBridge;
+  final DateTime Function() _now;
+  StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
+  final StreamController<void> _openRemoteRequests =
+      StreamController<void>.broadcast();
+  bool _pendingOpenRemote = false;
+
+  bool _activeSessionControlsEnabled;
+  bool _activeSessionPermissionDenied = false;
+  bool _activeSessionPermissionRequested = false;
+  ActiveSessionSnapshot? _publishedActiveSession;
+  String? _trackedSessionKey;
+  DateTime? _trackedSessionStartedAt;
+  int _activeSessionSyncSeq = 0;
 
   bool _loading = true;
   bool _disposed = false;
@@ -100,6 +128,18 @@ class CompanionController extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   String? get lastRemoteAction => _lastRemoteAction;
   RemoteView get lastRemoteView => _lastRemoteView;
+  bool get activeSessionControlsEnabled => _activeSessionControlsEnabled;
+  bool get activeSessionPermissionDenied => _activeSessionPermissionDenied;
+  ActiveSessionSnapshot? get publishedActiveSession => _publishedActiveSession;
+  Stream<void> get openRemoteRequests => _openRemoteRequests.stream;
+
+  /// Consumes a cold-launch "Open remote" request captured before the shell
+  /// subscribed to [openRemoteRequests].
+  bool consumePendingOpenRemote() {
+    final pending = _pendingOpenRemote;
+    _pendingOpenRemote = false;
+    return pending;
+  }
 
   /// Active launch scoped to the currently selected instance, if any.
   PendingLaunch? get activePendingLaunch {
@@ -149,6 +189,12 @@ class CompanionController extends ChangeNotifier {
     _disposed = true;
     _launchWaitTimer?.cancel();
     _launchWaitTimer = null;
+    unawaited(_activeSessionActionSub?.cancel());
+    _activeSessionActionSub = null;
+    unawaited(_openRemoteRequests.close());
+    if (_ownsActiveSessionBridge) {
+      _activeSessionBridge.dispose();
+    }
     super.dispose();
   }
 
@@ -203,6 +249,7 @@ class CompanionController extends ChangeNotifier {
     _loading = true;
     _errorMessage = null;
     notifyListeners();
+    var loaded = false;
     try {
       final snapshot = await _transport.loadInitial();
       if (_disposed) return;
@@ -210,6 +257,7 @@ class CompanionController extends ChangeNotifier {
       _nearbyInstances = List.of(snapshot.nearbyInstances);
       _games = List.of(snapshot.games);
       _activeInstanceId = snapshot.activeInstanceId;
+      loaded = true;
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -219,7 +267,47 @@ class CompanionController extends ChangeNotifier {
         notifyListeners();
       }
     }
+    if (loaded && !_disposed) {
+      await _syncActiveSession();
+      final pendingAction = await _activeSessionBridge.takePendingAction();
+      if (!_disposed && pendingAction != null) {
+        _handleActiveSessionAction(pendingAction);
+      }
+    }
   }
+
+  /// Enables or disables OS-level active-session quick controls (Android
+  /// ongoing notification / iOS Live Activity). Disabling immediately clears
+  /// any active notification or Live Activity.
+  Future<void> setActiveSessionControlsEnabled(bool enabled) async {
+    if (_activeSessionControlsEnabled == enabled) return;
+    _activeSessionControlsEnabled = enabled;
+    _activeSessionPermissionDenied = false;
+    notifyListeners();
+    if (!enabled) {
+      await _syncActiveSession(forceClear: true);
+    } else {
+      await _syncActiveSession(allowPermissionPrompt: true);
+    }
+  }
+
+  /// Explicitly requests OS notification or Live Activity permission and
+  /// publishes the current session if granted.
+  Future<bool> requestActiveSessionPermission() async {
+    _activeSessionPermissionRequested = true;
+    final granted = await _activeSessionBridge.requestPermission();
+    if (_disposed) return false;
+    _activeSessionPermissionDenied = !granted;
+    notifyListeners();
+    if (granted) {
+      await _syncActiveSession();
+    }
+    return granted;
+  }
+
+  /// Checks whether OS notifications / Live Activities are currently enabled.
+  Future<bool> areActiveSessionNotificationsEnabled() =>
+      _activeSessionBridge.areNotificationsEnabled();
 
   void setFilter(LibraryFilter filter) {
     if (_filter == filter) return;
@@ -254,6 +342,7 @@ class CompanionController extends ChangeNotifier {
       _replaceInstance(selected);
       _statusMessage = 'Connected to ${selected.name}';
       notifyListeners();
+      await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -269,6 +358,7 @@ class CompanionController extends ChangeNotifier {
       _replaceInstance(updated);
       _statusMessage = 'Synced with ${updated.name}';
       notifyListeners();
+      await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -284,6 +374,7 @@ class CompanionController extends ChangeNotifier {
       _replaceInstance(updated);
       _statusMessage = '${updated.name} is awake';
       notifyListeners();
+      await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -322,6 +413,7 @@ class CompanionController extends ChangeNotifier {
       _activeInstanceId = paired.id;
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
+      await _syncActiveSession();
       return true;
     } catch (error) {
       if (_disposed) return false;
@@ -348,6 +440,7 @@ class CompanionController extends ChangeNotifier {
       _activeInstanceId = paired.id;
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
+      await _syncActiveSession();
       return null;
     } catch (error) {
       return _formatError(error);
@@ -369,6 +462,7 @@ class CompanionController extends ChangeNotifier {
       }
       _statusMessage = 'Device forgotten';
       notifyListeners();
+      await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -428,6 +522,7 @@ class CompanionController extends ChangeNotifier {
       _statusMessage =
           'Playing ${updated.runningGameTitle ?? gameTitle} on ${updated.name}';
       notifyListeners();
+      await _syncActiveSession();
       return true;
     } catch (error) {
       if (_disposed) return false;
@@ -453,16 +548,16 @@ class CompanionController extends ChangeNotifier {
     _stoppingInstanceId = target.id;
     _statusMessage = 'Stopping ${previousTitle ?? 'game'} on ${target.name}…';
     notifyListeners();
+    var stopped = false;
     try {
       final updated = await _transport.stopGame(target.id);
       if (_disposed) return false;
       _replaceInstance(updated);
       _statusMessage = 'Stopped ${previousTitle ?? 'game'} on ${updated.name}';
-      return true;
+      stopped = true;
     } catch (error) {
       if (_disposed) return false;
       _errorMessage = _formatError(error);
-      return false;
     } finally {
       if (!_disposed) {
         _isStoppingGame = false;
@@ -472,6 +567,10 @@ class CompanionController extends ChangeNotifier {
         notifyListeners();
       }
     }
+    if (stopped && !_disposed) {
+      await _syncActiveSession();
+    }
+    return stopped;
   }
 
   Future<void> toggleFavourite(String gameId) async {
@@ -505,6 +604,7 @@ class CompanionController extends ChangeNotifier {
           ? 'Switched to console mode'
           : 'Switched to desktop mode';
       notifyListeners();
+      await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
       _errorMessage = _formatError(error);
@@ -543,6 +643,100 @@ class CompanionController extends ChangeNotifier {
       _errorMessage = _formatError(error);
       notifyListeners();
     }
+  }
+
+  void _handleActiveSessionAction(ActiveSessionAction action) {
+    if (_disposed) return;
+    switch (action) {
+      case ActiveSessionAction.openRemote:
+        if (_openRemoteRequests.hasListener) {
+          _openRemoteRequests.add(null);
+        } else {
+          _pendingOpenRemote = true;
+        }
+      case ActiveSessionAction.stopGame:
+        unawaited(stopRunningGame());
+    }
+  }
+
+  ActiveSessionSnapshot? _computeDesiredActiveSession() {
+    final instance = activeInstance;
+    final runningId = instance?.runningGameId;
+    if (instance == null || !instance.link.isReachable || runningId == null) {
+      _trackedSessionKey = null;
+      _trackedSessionStartedAt = null;
+      return null;
+    }
+
+    final key = '${instance.id}:$runningId';
+    if (_trackedSessionKey != key || _trackedSessionStartedAt == null) {
+      _trackedSessionKey = key;
+      _trackedSessionStartedAt = _now();
+    }
+
+    if (!_activeSessionControlsEnabled) {
+      return null;
+    }
+
+    final title =
+        instance.runningGameTitle ?? _findGame(runningId)?.title ?? runningId;
+    return ActiveSessionSnapshot(
+      gameId: runningId,
+      gameTitle: title,
+      instanceId: instance.id,
+      instanceName: instance.name,
+      startedAt: _trackedSessionStartedAt!,
+    );
+  }
+
+  Future<void> _syncActiveSession({
+    bool forceClear = false,
+    bool allowPermissionPrompt = false,
+  }) async {
+    if (_disposed) return;
+    final token = ++_activeSessionSyncSeq;
+    final desired = _computeDesiredActiveSession();
+
+    if (desired == null) {
+      final hadPublished = _publishedActiveSession != null;
+      _publishedActiveSession = null;
+      if (hadPublished || forceClear) {
+        await _activeSessionBridge.clear();
+      }
+      return;
+    }
+
+    if (_publishedActiveSession == desired) {
+      return;
+    }
+
+    var permitted = await _activeSessionBridge.areNotificationsEnabled();
+    if (_disposed || token != _activeSessionSyncSeq) return;
+
+    if (!permitted &&
+        (allowPermissionPrompt || !_activeSessionPermissionRequested)) {
+      _activeSessionPermissionRequested = true;
+      permitted = await _activeSessionBridge.requestPermission();
+      if (_disposed || token != _activeSessionSyncSeq) return;
+    }
+
+    if (!permitted) {
+      final changed = !_activeSessionPermissionDenied;
+      _activeSessionPermissionDenied = true;
+      _publishedActiveSession = null;
+      if (changed) {
+        notifyListeners();
+      }
+      return;
+    }
+
+    if (_activeSessionPermissionDenied) {
+      _activeSessionPermissionDenied = false;
+      notifyListeners();
+    }
+
+    _publishedActiveSession = desired;
+    await _activeSessionBridge.showOrUpdate(desired);
   }
 
   GameSummary? _findGame(String gameId) {

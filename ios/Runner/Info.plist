@@ -23,6 +23,8 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Caskade looks for your paired computers on the local network to sync your library and control your games.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_caskade._udp</string>

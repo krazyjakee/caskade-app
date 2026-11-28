@@ -54,6 +54,13 @@ Desktop Caskade already implements `Purpose::Play` for starting a game on anothe
 | Host → Companion | `games` | Bounded page of library summaries answering `listGames`. |
 | Host → Companion | `commandResult` | Confirmation or human-readable refusal for a command. |
 
+## Active-session quick controls
+
+While the active paired instance is online and running a game (and the user has not opted out via **Active session controls**), `CompanionController` syncs an `ActiveSessionSnapshot` over the `dev.caskade.app/active_session` Flutter platform channel (`lib/platform/active_session_controls.dart`) and automatically clears it when the game stops, exits, or the instance goes offline:
+
+- **Android (`ActiveSessionNotifier.kt`, `ActiveSessionActionReceiver.kt`, `MainActivity.kt`):** Posts a silent low-importance ongoing notification (`caskade_active_session` channel) with chronometer elapsed time and two quick actions: **Open remote** (brings `MainActivity` to the Remote tab) and **Stop** (broadcasts `stopGame` back over the platform channel). Checks `POST_NOTIFICATIONS` / system notification state before posting.
+- **iOS (`ActiveSessionChannel.swift`, `ios/CaskadeLiveActivity/`):** Starts, updates, and ends an ActivityKit Live Activity (iOS 16.2+, guarded with `#if canImport(ActivityKit)` and `@available(iOS 16.2, *)`) and routes `caskade://session/remote` and `caskade://session/stop` deep links back to Flutter. To enable Lock Screen and Dynamic Island rendering in a signed Xcode build, add a Widget Extension target (`CaskadeLiveActivity`) including `ios/CaskadeLiveActivity/CaskadeSessionAttributes.swift` and `ios/CaskadeLiveActivity/CaskadeLiveActivityWidget.swift` with `NSSupportsLiveActivities = YES`.
+
 ## Design tokens and writing
 
 - Colours, surfaces, radii, and motion timings in `lib/theme/caskade_tokens.dart` mirror `@caskade/tokens` (`--cs-*`, Nexus dark theme).

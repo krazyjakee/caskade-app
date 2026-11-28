@@ -129,6 +129,35 @@ class NowPlayingScreen extends StatelessWidget {
                     : null,
               ),
               const Divider(height: 16),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Active session controls',
+                  style: TextStyle(
+                    color: CaskadeTokens.fg,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(
+                  controller.activeSessionControlsEnabled &&
+                          controller.activeSessionPermissionDenied
+                      ? 'Notifications are turned off in system settings'
+                      : 'Show ongoing notification or Live Activity while a game is running',
+                  style: TextStyle(
+                    color:
+                        controller.activeSessionControlsEnabled &&
+                            controller.activeSessionPermissionDenied
+                        ? CaskadeTokens.warning
+                        : CaskadeTokens.fgMuted,
+                    fontSize: 12,
+                  ),
+                ),
+                value: controller.activeSessionControlsEnabled,
+                onChanged: (enabled) =>
+                    controller.setActiveSessionControlsEnabled(enabled),
+              ),
+              const Divider(height: 16),
               Row(
                 children: [
                   Expanded(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'platform/active_session_controls.dart';
 import 'screens/devices_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/now_playing_screen.dart';
@@ -15,11 +16,15 @@ import 'transport/demo_companion_transport.dart';
 
 /// Root widget for the Caskade iOS and Android companion app.
 class CaskadeApp extends StatefulWidget {
-  const CaskadeApp({this.transport, super.key});
+  const CaskadeApp({this.transport, this.activeSessionBridge, super.key});
 
   /// Injectable transport for tests or native FFI wiring. Defaults to
   /// [DemoCompanionTransport] until the native Rust bridge is compiled.
   final CompanionTransport? transport;
+
+  /// Injectable platform bridge for active-session quick controls. Defaults to
+  /// [MethodChannelActiveSessionBridge].
+  final ActiveSessionBridge? activeSessionBridge;
 
   @override
   State<CaskadeApp> createState() => _CaskadeAppState();
@@ -33,6 +38,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
     super.initState();
     _controller = CompanionController(
       transport: widget.transport ?? DemoCompanionTransport(),
+      activeSessionBridge: widget.activeSessionBridge,
     );
     unawaited(_controller.initialize());
   }
@@ -65,8 +71,42 @@ class _CompanionShell extends StatefulWidget {
 
 class _CompanionShellState extends State<_CompanionShell> {
   int _tabIndex = 0;
+  StreamSubscription<void>? _openRemoteSub;
 
   static const _titles = ['Caskade', 'Library', 'Remote', 'Devices'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.controller.consumePendingOpenRemote()) {
+      _tabIndex = 2;
+    }
+    _openRemoteSub = widget.controller.openRemoteRequests.listen((_) {
+      if (mounted && _tabIndex != 2) {
+        setState(() => _tabIndex = 2);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _CompanionShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      unawaited(_openRemoteSub?.cancel());
+      _openRemoteSub = widget.controller.openRemoteRequests.listen((_) {
+        if (mounted && _tabIndex != 2) {
+          setState(() => _tabIndex = 2);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_openRemoteSub?.cancel());
+    _openRemoteSub = null;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
