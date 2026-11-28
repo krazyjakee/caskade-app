@@ -197,6 +197,21 @@ abstract class CompanionTransport {
     ThumbnailKind kind,
   ) async => null;
 
+  /// Suspends active `Purpose::Control` streams while backgrounded or offline
+  /// so idle QUIC keep-alive / reader tasks do not drain battery.
+  ///
+  /// Preserves paired credentials and cached library metadata for fast resume.
+  Future<void> suspendConnections() async {}
+
+  /// Re-establishes the live `Purpose::Control` stream for `instanceId` after
+  /// resuming or switching networks, returning the refreshed [PairedInstance]
+  /// state (or `null` when unsupported).
+  Future<PairedInstance?> resumeConnection(String instanceId) async => null;
+
+  /// Notifies the underlying `iroh` endpoint of an OS network interface
+  /// transition (for example Wi-Fi <-> cellular handoff) so it re-probes paths.
+  Future<void> notifyNetworkChange() async {}
+
   /// Releases any open sessions, stream subscriptions, or native handles owned
   /// by this transport.
   Future<void> dispose() async {}

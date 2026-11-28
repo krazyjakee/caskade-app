@@ -822,6 +822,57 @@ class FfiCompanionTransport implements CompanionTransport {
   }
 
   @override
+  Future<void> suspendConnections() async {
+    if (_disposed) return;
+    final subs = _controlSubs.values.toList(growable: false);
+    _controlSubs.clear();
+    for (final sub in subs) {
+      unawaited(sub.cancel());
+    }
+    for (final entry in _pairedById.entries.toList()) {
+      if (entry.value.link.isReachable ||
+          entry.value.link == LinkQuality.reconnecting) {
+        _pairedById[entry.key] = entry.value.copyWith(
+          link: LinkQuality.offline,
+        );
+      }
+    }
+    final client = _client;
+    if (client == null) return;
+    try {
+      await client.suspendControlSessions();
+    } catch (_) {
+      // Best-effort suspend while entering background or losing network.
+    }
+  }
+
+  @override
+  Future<PairedInstance?> resumeConnection(String instanceId) =>
+      _guard(() async {
+        final client = await _ensureClient();
+        final key = instanceId.trim().toLowerCase();
+        _attachControlEventStream(client, key);
+        final state = await client.resumeControlSession(endpointId: key);
+        final existing = await _resolveOrLoadInstance(client, key);
+        final updated = _applyState(existing, state, lastSync: DateTime.now());
+        _pairedById[key] = updated;
+        _activeId = key;
+        return updated;
+      });
+
+  @override
+  Future<void> notifyNetworkChange() async {
+    if (_disposed) return;
+    final client = _client;
+    if (client == null) return;
+    try {
+      await client.notifyNetworkChange();
+    } catch (_) {
+      // Best-effort path re-probe; resumeConnection surfaces real errors.
+    }
+  }
+
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;

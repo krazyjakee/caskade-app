@@ -167,12 +167,29 @@ class DemoCompanionTransport implements CompanionTransport {
       StreamController<String>.broadcast();
   final StreamController<InstanceStatePush> _stateUpdates =
       StreamController<InstanceStatePush>.broadcast();
+  final Map<String, LinkQuality> _preSuspendLinks = <String, LinkQuality>{};
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
+  int _suspendCount = 0;
+  int _networkChangeCount = 0;
+  int _resumeCount = 0;
+  bool _connectionsSuspended = false;
 
   /// Recorded mobile keyboard text entries sent during this demo session.
   List<TextEntryPayload> get sentTextEntries =>
       List<TextEntryPayload>.unmodifiable(_sentTextEntries);
+
+  /// Number of times [suspendConnections] has been called.
+  int get suspendCount => _suspendCount;
+
+  /// Number of times [notifyNetworkChange] has been called.
+  int get networkChangeCount => _networkChangeCount;
+
+  /// Number of times [resumeConnection] has been called.
+  int get resumeCount => _resumeCount;
+
+  /// Whether demo control connections are currently suspended.
+  bool get connectionsSuspended => _connectionsSuspended;
 
   @override
   bool get isDemoMode => true;
@@ -485,6 +502,42 @@ class DemoCompanionTransport implements CompanionTransport {
     String gameId,
     ThumbnailKind kind,
   ) async => null;
+
+  @override
+  Future<void> suspendConnections() async {
+    _suspendCount++;
+    _connectionsSuspended = true;
+    for (var i = 0; i < _paired.length; i++) {
+      final instance = _paired[i];
+      if (instance.link.isReachable) {
+        _preSuspendLinks[instance.id] = instance.link;
+        _paired[i] = instance.copyWith(link: LinkQuality.offline);
+      }
+    }
+  }
+
+  @override
+  Future<PairedInstance?> resumeConnection(String instanceId) async {
+    _resumeCount++;
+    _connectionsSuspended = false;
+    final index = _indexOfPaired(instanceId);
+    if (index == -1) return null;
+    final current = _paired[index];
+    final restoredLink =
+        _preSuspendLinks.remove(instanceId) ??
+        (current.link.isReachable ? current.link : LinkQuality.lan);
+    final updated = current.copyWith(
+      link: restoredLink,
+      lastSync: DateTime.now(),
+    );
+    _paired[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> notifyNetworkChange() async {
+    _networkChangeCount++;
+  }
 
   @override
   Future<void> dispose() async {

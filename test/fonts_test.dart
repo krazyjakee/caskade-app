@@ -439,6 +439,7 @@ void main() {
                   LinkStatusBadge(link: LinkQuality.lan),
                   LinkStatusBadge(link: LinkQuality.direct),
                   LinkStatusBadge(link: LinkQuality.relay),
+                  LinkStatusBadge(link: LinkQuality.reconnecting),
                   LinkStatusBadge(link: LinkQuality.offline),
                   GameStatusBadge(status: GameStatus.installed),
                   GameStatusBadge(status: GameStatus.available),

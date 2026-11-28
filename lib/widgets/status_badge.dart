@@ -18,6 +18,7 @@ class LinkStatusBadge extends StatelessWidget {
       LinkQuality.lan => (palette.statusInstalled, Icons.wifi_rounded),
       LinkQuality.direct => (palette.accentAlt, Icons.bolt_rounded),
       LinkQuality.relay => (palette.warning, Icons.sync_alt_rounded),
+      LinkQuality.reconnecting => (palette.warning, Icons.sync_rounded),
       LinkQuality.offline => (palette.statusMissing, Icons.link_off_rounded),
     };
     return _PillBadge(color: color, icon: icon, label: link.label);

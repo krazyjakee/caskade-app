@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 629298177;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 930950720;
 
 // Section: executor
 
@@ -745,6 +745,64 @@ fn wire__crate__api__CompanionClientHandle_nearby_instances_impl(
         },
     )
 }
+fn wire__crate__api__CompanionClientHandle_notify_network_change_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CompanionClientHandle_notify_network_change",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CompanionClientHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::CompanionClientHandle::notify_network_change(
+                            &*api_that_guard,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__CompanionClientHandle_pair_with_link_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -912,6 +970,66 @@ fn wire__crate__api__CompanionClientHandle_paired_peers_impl(
                         let output_ok = Ok::<_, ()>(
                             crate::api::CompanionClientHandle::paired_peers(&*api_that_guard).await,
                         )?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__CompanionClientHandle_resume_control_session_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CompanionClientHandle_resume_control_session",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CompanionClientHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_endpoint_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::CompanionClientHandle::resume_control_session(
+                            &*api_that_guard,
+                            api_endpoint_id,
+                        )
+                        .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1284,6 +1402,65 @@ fn wire__crate__api__CompanionClientHandle_subscribe_nearby_instances_impl(
                             crate::api::CompanionClientHandle::subscribe_nearby_instances(
                                 &*api_that_guard,
                                 api_sink,
+                            )
+                            .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__CompanionClientHandle_suspend_control_sessions_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CompanionClientHandle_suspend_control_sessions",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CompanionClientHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            crate::api::CompanionClientHandle::suspend_control_sessions(
+                                &*api_that_guard,
                             )
                             .await?;
                         std::result::Result::Ok(output_ok)
@@ -2681,94 +2858,112 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__CompanionClientHandle_pair_with_link_impl(
+        14 => wire__crate__api__CompanionClientHandle_notify_network_change_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__CompanionClientHandle_paired_peer_ids_impl(
+        15 => wire__crate__api__CompanionClientHandle_pair_with_link_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__CompanionClientHandle_paired_peers_impl(
+        16 => wire__crate__api__CompanionClientHandle_paired_peer_ids_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api__CompanionClientHandle_send_control_command_impl(
+        17 => wire__crate__api__CompanionClientHandle_paired_peers_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        18 => {
+        18 => wire__crate__api__CompanionClientHandle_resume_control_session_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        19 => wire__crate__api__CompanionClientHandle_send_control_command_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        20 => {
             wire__crate__api__CompanionClientHandle_shutdown_impl(port, ptr, rust_vec_len, data_len)
         }
-        19 => wire__crate__api__CompanionClientHandle_start_code_pairing_impl(
+        21 => wire__crate__api__CompanionClientHandle_start_code_pairing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__CompanionClientHandle_subscribe_control_events_impl(
+        22 => wire__crate__api__CompanionClientHandle_subscribe_control_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__CompanionClientHandle_subscribe_forgotten_peers_impl(
+        23 => wire__crate__api__CompanionClientHandle_subscribe_forgotten_peers_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__CompanionClientHandle_subscribe_nearby_instances_impl(
+        24 => wire__crate__api__CompanionClientHandle_subscribe_nearby_instances_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => wire__crate__api__CompanionClientHandle_wake_peer_impl(
+        25 => wire__crate__api__CompanionClientHandle_suspend_control_sessions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__LoopbackMockHostHandle_push_state_impl(
+        26 => wire__crate__api__CompanionClientHandle_wake_peer_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => wire__crate__api__LoopbackMockHostHandle_recorded_commands_impl(
+        29 => wire__crate__api__LoopbackMockHostHandle_push_state_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api__LoopbackMockHostHandle_set_next_refusal_impl(
+        30 => wire__crate__api__LoopbackMockHostHandle_recorded_commands_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__LoopbackMockHostHandle_shutdown_impl(
+        31 => wire__crate__api__LoopbackMockHostHandle_set_next_refusal_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => {
+        32 => wire__crate__api__LoopbackMockHostHandle_shutdown_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        33 => {
             wire__crate__api__LoopbackMockHostHandle_spawn_impl(port, ptr, rust_vec_len, data_len)
         }
-        31 => wire__crate__api__empty_state_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__encode_command_json_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__inspect_keystore_identity_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__inspect_pairing_link_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__empty_state_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__encode_command_json_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__inspect_keystore_identity_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__inspect_pairing_link_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2782,10 +2977,10 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         10 => wire__crate__api__CompanionClientHandle_endpoint_id_impl(ptr, rust_vec_len, data_len),
-        24 => {
+        27 => {
             wire__crate__api__LoopbackMockHostHandle_endpoint_id_impl(ptr, rust_vec_len, data_len)
         }
-        25 => {
+        28 => {
             wire__crate__api__LoopbackMockHostHandle_pairing_link_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),

@@ -202,6 +202,13 @@ impl CompanionClient {
             .unwrap_or_default()
     }
 
+    /// Notifies the underlying `iroh` endpoint of a network interface change
+    /// (for example Wi-Fi <-> cellular handoff or OS resume) so it immediately
+    /// re-probes UDP sockets and direct/relay paths.
+    pub async fn network_change(&self) {
+        self.endpoint.network_change().await;
+    }
+
     /// Opens a `Purpose::Pair` session with `grant: None` and completes the
     /// commit/nonce/reveal exchange, returning an in-flight [`CodePairing`]
     /// holding the 6-digit verification code.
@@ -718,7 +725,16 @@ impl ControlSession {
 
     /// Reads the next event or command reply from the connected instance.
     pub async fn next_event(&mut self) -> Result<CompanionEvent, ClientError> {
-        tokio::time::timeout(COMMAND_TIMEOUT, self.reader.read(MAX_EVENT_BYTES))
+        self.next_event_with_timeout(COMMAND_TIMEOUT).await
+    }
+
+    /// Reads the next event or command reply from the connected instance up to
+    /// `timeout`.
+    pub async fn next_event_with_timeout(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<CompanionEvent, ClientError> {
+        tokio::time::timeout(timeout, self.reader.read(MAX_EVENT_BYTES))
             .await
             .map_err(|_| ClientError::TimedOut)?
     }
@@ -2253,6 +2269,99 @@ mod tests {
         assert!(live.is_closed());
 
         live.close();
+        client.shutdown().await;
+        host_task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn network_change_preserves_endpoint_and_reopens_control_quickly() {
+        let grant = Grant::generate();
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_address_lookup()
+            .portmapper_config(PortmapperConfig::Disabled)
+            .clear_ip_transports()
+            .alpns(vec![ALPN.to_vec()])
+            .bind_addr(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let host_addr = host.addr();
+
+        let host_task = tokio::spawn(async move {
+            for session_index in 0..2u32 {
+                let incoming = host.accept().await.unwrap();
+                let conn = incoming.await.unwrap();
+                let (send, recv) = conn.accept_bi().await.unwrap();
+                let mut writer = FrameWriter::new(send);
+                let mut reader = FrameReader::new(recv);
+                let offer: Offer = reader.read(MAX_OPENING_BYTES).await.unwrap();
+                assert_eq!(offer.purpose, Purpose::Control);
+                assert_eq!(offer.grant, Some(grant));
+                writer.write_raw(ACCEPTED_LINE).await.unwrap();
+                writer
+                    .write(&CompanionEvent::State(InstanceState {
+                        device_name: format!("Living room TV #{session_index}"),
+                        active_account: Some("Alex".into()),
+                        console_mode: true,
+                        running_game_id: None,
+                        running_game_title: None,
+                        running_session_id: None,
+                    }))
+                    .await
+                    .unwrap();
+                let _ = reader.read::<CompanionCommand>(4096).await;
+            }
+            host.close().await;
+        });
+
+        let client = CompanionClient::bind_loopback(
+            SecretKey::generate(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Handheld,
+                os: DeviceOs::Linux,
+            },
+        )
+        .await
+        .unwrap();
+
+        let mut first = client
+            .open_control_with_timeout(host_addr.clone(), grant, Duration::from_secs(2))
+            .await
+            .unwrap();
+        match first
+            .next_event_with_timeout(Duration::from_secs(2))
+            .await
+            .unwrap()
+        {
+            CompanionEvent::State(state) => assert_eq!(state.device_name, "Living room TV #0"),
+            other => panic!("expected State, got {other:?}"),
+        }
+        first.close();
+
+        // Simulate mobile interface transition + resume reconnect within 3s.
+        let started = tokio::time::Instant::now();
+        client.network_change().await;
+        let mut second = client
+            .open_control_with_timeout(host_addr, grant, Duration::from_secs(2))
+            .await
+            .unwrap();
+        match second
+            .next_event_with_timeout(Duration::from_secs(2))
+            .await
+            .unwrap()
+        {
+            CompanionEvent::State(state) => assert_eq!(state.device_name, "Living room TV #1"),
+            other => panic!("expected State, got {other:?}"),
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "reconnecting after network_change must complete well within 3s"
+        );
+
+        second.close();
         client.shutdown().await;
         host_task.await.unwrap();
     }

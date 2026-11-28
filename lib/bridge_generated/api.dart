@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'protocol.dart';
 part 'api.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `control_channel`, `dial_live_control`, `ensure_live_control`, `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `resolved_peer_addr`, `summary_from_peer`
+// These functions are ignored because they are not marked as `pub`: `control_channel`, `dial_live_control_with_timeout`, `dial_live_control`, `ensure_live_control`, `from_client`, `live_client`, `open_vault_and_load`, `persist_paired_peer`, `resolved_peer_addr`, `summary_from_peer`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoadedVaultState`, `PendingCodePairing`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `open_control`, `paired_peer`
@@ -148,6 +148,11 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// local network over mDNS (`_caskade._udp`).
   Future<List<NearbyDeviceDto>> nearbyInstances();
 
+  /// Notifies the underlying `iroh` endpoint of a mobile network interface
+  /// transition (such as Wi-Fi <-> cellular handoff or OS resume) so it
+  /// immediately re-probes UDP sockets and direct/relay paths.
+  Future<void> notifyNetworkChange();
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink});
@@ -159,6 +164,12 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// Returns redacted summaries of all paired Caskade hosts known to this
   /// companion handle. Grants remain strictly inside Rust / encrypted storage.
   Future<List<PairedPeerSummary>> pairedPeers();
+
+  /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
+  /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
+  /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),
+  /// resuming live [`CompanionEvent::State`] push streaming to subscribers.
+  Future<InstanceState> resumeControlSession({required String endpointId});
 
   /// Sends a [`CompanionCommand`] over the live `Purpose::Control` session
   /// for `endpoint_id` (auto-connecting if needed) and awaits its matched
@@ -196,6 +207,14 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// Streams live `_caskade._udp` mDNS additions and removals into Dart until
   /// this client shuts down or the Dart listener cancels.
   Stream<NearbyEventDto> subscribeNearbyInstances();
+
+  /// Cleanly closes all active `Purpose::Control` streams and clears cached
+  /// session handles so zero QUIC keep-alive or reader tasks drain battery
+  /// while the mobile app is backgrounded.
+  ///
+  /// Preserves `paired_peers`, the underlying `iroh` `Endpoint`, and
+  /// broadcast channels so resuming reconnects cleanly.
+  Future<void> suspendControlSessions();
 
   /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
   /// until the Caskade instance becomes reachable (`Ok(true)`), the attempt

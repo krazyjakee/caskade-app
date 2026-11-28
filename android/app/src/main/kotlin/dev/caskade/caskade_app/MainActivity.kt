@@ -16,11 +16,13 @@ class MainActivity : FlutterActivity() {
     private lateinit var multicastLockChannelHandler: MulticastLockChannel
     private lateinit var deepLinkChannelHandler: DeepLinkChannel
     private lateinit var qrScannerChannelHandler: QrScannerChannel
+    private lateinit var networkMonitorChannelHandler: NetworkMonitorChannel
     private var activeSessionChannel: MethodChannel? = null
     private var secureKeystoreChannel: MethodChannel? = null
     private var multicastLockChannel: MethodChannel? = null
     private var deepLinkChannel: MethodChannel? = null
     private var qrScannerChannel: MethodChannel? = null
+    private var networkMonitorChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +32,7 @@ class MainActivity : FlutterActivity() {
         multicastLockChannelHandler = MulticastLockChannel(this)
         deepLinkChannelHandler = DeepLinkChannel()
         qrScannerChannelHandler = QrScannerChannel(this)
+        networkMonitorChannelHandler = NetworkMonitorChannel(this)
         handleLaunchIntent(intent, isColdLaunch = true)
     }
 
@@ -49,6 +52,9 @@ class MainActivity : FlutterActivity() {
         }
         if (!::qrScannerChannelHandler.isInitialized) {
             qrScannerChannelHandler = QrScannerChannel(this)
+        }
+        if (!::networkMonitorChannelHandler.isInitialized) {
+            networkMonitorChannelHandler = NetworkMonitorChannel(this)
         }
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -89,6 +95,14 @@ class MainActivity : FlutterActivity() {
         qrScannerChannelHandler.attach(scannerChannel)
         scannerChannel.setMethodCallHandler(qrScannerChannelHandler::handle)
         qrScannerChannel = scannerChannel
+
+        val netChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NetworkMonitorChannel.CHANNEL_NAME,
+        )
+        networkMonitorChannelHandler.attach(netChannel)
+        netChannel.setMethodCallHandler(networkMonitorChannelHandler::handle)
+        networkMonitorChannel = netChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -112,6 +126,11 @@ class MainActivity : FlutterActivity() {
         }
         qrScannerChannel?.setMethodCallHandler(null)
         qrScannerChannel = null
+        if (::networkMonitorChannelHandler.isInitialized) {
+            networkMonitorChannelHandler.detach()
+        }
+        networkMonitorChannel?.setMethodCallHandler(null)
+        networkMonitorChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -147,6 +166,9 @@ class MainActivity : FlutterActivity() {
         }
         if (::qrScannerChannelHandler.isInitialized) {
             qrScannerChannelHandler.detach()
+        }
+        if (::networkMonitorChannelHandler.isInitialized) {
+            networkMonitorChannelHandler.detach()
         }
         super.onDestroy()
     }

@@ -23,12 +23,16 @@ enum LinkQuality {
   lan('LAN'),
   direct('Direct'),
   relay('Relay'),
+  reconnecting('Reconnecting'),
   offline('Offline');
 
   const LinkQuality(this.label);
   final String label;
 
-  bool get isReachable => this != LinkQuality.offline;
+  bool get isReachable =>
+      this == LinkQuality.lan ||
+      this == LinkQuality.direct ||
+      this == LinkQuality.relay;
 }
 
 /// A paired Caskade instance that this phone or tablet can control.

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 
@@ -11,6 +12,7 @@ import '../models/game_detail.dart';
 import '../models/remote_command.dart';
 import '../platform/active_session_controls.dart';
 import '../platform/multicast_lock.dart';
+import '../platform/network_monitor.dart';
 import '../transport/companion_transport.dart';
 
 /// Tracks an in-flight remote `LaunchGame` request while awaiting desktop
@@ -89,12 +91,17 @@ class CompanionController extends ChangeNotifier {
     ActiveSessionBridge? activeSessionBridge,
     bool activeSessionControlsEnabled = true,
     MulticastLockBridge? multicastLockBridge,
+    NetworkMonitorBridge? networkMonitorBridge,
+    Duration reconnectBudget = const Duration(seconds: 3),
+    Duration reconnectRetryDelay = const Duration(milliseconds: 200),
     ThumbnailDiskCache? thumbnailCache,
     LibraryCache? libraryCache,
     DateTime Function()? now,
   }) : _transport = transport,
        _launchGuidanceDelay = launchGuidanceDelay,
        _wakeTimeout = wakeTimeout,
+       _reconnectBudget = reconnectBudget,
+       _reconnectRetryDelay = reconnectRetryDelay,
        _activeSessionBridge =
            activeSessionBridge ?? createDefaultActiveSessionBridge(),
        _ownsActiveSessionBridge = activeSessionBridge == null,
@@ -102,6 +109,9 @@ class CompanionController extends ChangeNotifier {
        _multicastLockBridge =
            multicastLockBridge ?? createDefaultMulticastLockBridge(),
        _ownsMulticastLockBridge = multicastLockBridge == null,
+       _networkMonitorBridge =
+           networkMonitorBridge ?? createDefaultNetworkMonitorBridge(),
+       _ownsNetworkMonitorBridge = networkMonitorBridge == null,
        _libraryCache = libraryCache ?? LibraryCache.inMemory(),
        _ownsLibraryCache = libraryCache == null,
        _now = now ?? DateTime.now {
@@ -123,6 +133,10 @@ class CompanionController extends ChangeNotifier {
       _handleStatePush,
       onError: (Object _) {},
     );
+    _networkChangesSub = _networkMonitorBridge.changes.listen(
+      _handleNetworkChange,
+      onError: (Object _) {},
+    );
   }
 
   /// Number of games loaded per virtual page from [LibraryCache] into Dart
@@ -136,10 +150,14 @@ class CompanionController extends ChangeNotifier {
   final CompanionTransport _transport;
   final Duration _launchGuidanceDelay;
   final Duration _wakeTimeout;
+  final Duration _reconnectBudget;
+  final Duration _reconnectRetryDelay;
   final ActiveSessionBridge _activeSessionBridge;
   final bool _ownsActiveSessionBridge;
   final MulticastLockBridge _multicastLockBridge;
   final bool _ownsMulticastLockBridge;
+  final NetworkMonitorBridge _networkMonitorBridge;
+  final bool _ownsNetworkMonitorBridge;
   final LibraryCache _libraryCache;
   final bool _ownsLibraryCache;
   final DateTime Function() _now;
@@ -148,6 +166,7 @@ class CompanionController extends ChangeNotifier {
   StreamSubscription<NearbyChange>? _nearbyChangesSub;
   StreamSubscription<String>? _forgottenInstanceSub;
   StreamSubscription<InstanceStatePush>? _stateUpdatesSub;
+  StreamSubscription<NetworkChangeEvent>? _networkChangesSub;
   final StreamController<void> _openRemoteRequests =
       StreamController<void>.broadcast();
   bool _pendingOpenRemote = false;
@@ -155,6 +174,14 @@ class CompanionController extends ChangeNotifier {
   bool _multicastLockAcquired = false;
   Future<void> _multicastLockQueue = Future<void>.value();
   final Map<String, NearbyInstance> _allNearbyById = <String, NearbyInstance>{};
+
+  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+  bool _isBackgrounded = false;
+  bool _connectionsSuspended = false;
+  bool _shouldReconnectOnResume = false;
+  NetworkInterfaceKind? _currentNetworkKind;
+  int _reconnectSeq = 0;
+  Future<void>? _activeReconnect;
 
   bool _activeSessionControlsEnabled;
   bool _activeSessionPermissionDenied = false;
@@ -251,6 +278,11 @@ class CompanionController extends ChangeNotifier {
   ThumbnailDiskCache get thumbnailCache => _thumbnailCache;
   bool get isDevicesTabActive => _devicesTabActive;
   LibraryCache get libraryCache => _libraryCache;
+  AppLifecycleState get lifecycleState => _lifecycleState;
+  bool get isBackgrounded => _isBackgrounded;
+  bool get connectionsSuspended => _connectionsSuspended;
+  NetworkInterfaceKind? get currentNetworkKind => _currentNetworkKind;
+  Future<void>? get activeReconnect => _activeReconnect;
 
   /// Total number of cached games matching the active filter and search query.
   int get totalVisibleGames => _totalVisibleGames;
@@ -345,8 +377,10 @@ class CompanionController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _devicesTabActive = false;
+    _isBackgrounded = false;
     ++_wakeSequence;
     ++_librarySyncSeq;
+    ++_reconnectSeq;
     _cancelActiveWakeAttempt();
     _stopWakeTimers();
     _launchWaitTimer?.cancel();
@@ -359,6 +393,8 @@ class CompanionController extends ChangeNotifier {
     _forgottenInstanceSub = null;
     unawaited(_stateUpdatesSub?.cancel());
     _stateUpdatesSub = null;
+    unawaited(_networkChangesSub?.cancel());
+    _networkChangesSub = null;
     unawaited(_openRemoteRequests.close());
     unawaited(
       _syncMulticastLock().whenComplete(() {
@@ -367,6 +403,9 @@ class CompanionController extends ChangeNotifier {
         }
       }),
     );
+    if (_ownsNetworkMonitorBridge) {
+      _networkMonitorBridge.dispose();
+    }
     if (_ownsActiveSessionBridge) {
       _activeSessionBridge.dispose();
     }
@@ -611,10 +650,12 @@ class CompanionController extends ChangeNotifier {
   }
 
   Future<void> selectInstance(String instanceId) async {
+    ++_reconnectSeq;
     _errorMessage = null;
     try {
       final selected = await _transport.selectInstance(instanceId);
       if (_disposed) return;
+      _connectionsSuspended = false;
       _cancelLibrarySync();
       _activeInstanceId = selected.id;
       _cachedFallbackInstanceId = selected.id;
@@ -1236,6 +1277,245 @@ class CompanionController extends ChangeNotifier {
     }
   }
 
+  /// Handles mobile OS app lifecycle transitions (`resumed`, `inactive`,
+  /// `paused`, `hidden`, `detached`) so active `Purpose::Control` streams do
+  /// not drain battery in the background and automatically recover within
+  /// seconds when unlocked.
+  Future<void> handleAppLifecycleState(AppLifecycleState state) async {
+    if (_disposed) return;
+    _lifecycleState = state;
+
+    switch (state) {
+      case AppLifecycleState.inactive:
+        // Transient overlay (control centre, app switcher peek, permission
+        // dialog); keep active streams open unless the OS transitions to
+        // hidden/paused.
+        return;
+
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        if (_isBackgrounded && _connectionsSuspended) {
+          return;
+        }
+        final active = activeInstance;
+        final wasActiveOrRecovering =
+            active != null &&
+            (active.link.isReachable ||
+                active.link == LinkQuality.reconnecting);
+        _shouldReconnectOnResume =
+            _shouldReconnectOnResume || wasActiveOrRecovering;
+        _isBackgrounded = true;
+        _connectionsSuspended = true;
+        ++_reconnectSeq;
+        _cancelLibrarySync();
+        final markedOffline = _markReachableInstancesOffline();
+        if (markedOffline) {
+          notifyListeners();
+        }
+        await Future.wait<void>([
+          _syncMulticastLock(),
+          _safeSuspendTransport(),
+        ]);
+        return;
+
+      case AppLifecycleState.resumed:
+        final wasSuspended = _isBackgrounded || _connectionsSuspended;
+        if (!wasSuspended) {
+          return;
+        }
+        _isBackgrounded = false;
+        _connectionsSuspended = false;
+        final shouldReconnect = _shouldReconnectOnResume;
+        _shouldReconnectOnResume = false;
+        unawaited(_syncMulticastLock());
+
+        if (_currentNetworkKind == NetworkInterfaceKind.none) {
+          if (_markReachableInstancesOffline()) {
+            notifyListeners();
+          }
+          return;
+        }
+
+        if (shouldReconnect && activeInstance != null) {
+          await _reconnectActiveInstance(notifyNetwork: true);
+        } else {
+          await _safeNotifyNetworkChange();
+        }
+        return;
+    }
+  }
+
+  void _handleNetworkChange(NetworkChangeEvent event) {
+    if (_disposed) return;
+    final previous = _currentNetworkKind;
+    _currentNetworkKind = event.kind;
+
+    if (event.kind == NetworkInterfaceKind.none) {
+      ++_reconnectSeq;
+      _cancelLibrarySync();
+      final active = activeInstance;
+      if (active != null &&
+          (active.link.isReachable ||
+              active.link == LinkQuality.reconnecting)) {
+        _shouldReconnectOnResume = true;
+      }
+      _connectionsSuspended = true;
+      if (_markReachableInstancesOffline()) {
+        notifyListeners();
+      }
+      unawaited(_safeSuspendTransport());
+      return;
+    }
+
+    if (_isBackgrounded) {
+      // Do not wake radios or open QUIC streams while backgrounded; reconnect
+      // automatically once the app returns to the foreground.
+      if (activeInstance != null) {
+        _shouldReconnectOnResume = true;
+      }
+      return;
+    }
+
+    final isInitialBaseline =
+        previous == null &&
+        event.previousKind == null &&
+        !_connectionsSuspended &&
+        (activeInstance?.link.isReachable ?? false);
+    if (isInitialBaseline) {
+      return;
+    }
+
+    unawaited(_reconnectActiveInstance(notifyNetwork: true));
+  }
+
+  Future<void> _reconnectActiveInstance({required bool notifyNetwork}) {
+    final target = activeInstance;
+    if (_disposed || _isBackgrounded || target == null) {
+      if (notifyNetwork && !_disposed && !_isBackgrounded) {
+        return _safeNotifyNetworkChange();
+      }
+      return Future<void>.value();
+    }
+    if (_currentNetworkKind == NetworkInterfaceKind.none) {
+      if (_setInstanceLink(target.id, LinkQuality.offline)) {
+        notifyListeners();
+      }
+      return Future<void>.value();
+    }
+
+    final token = ++_reconnectSeq;
+    final targetId = target.id;
+    _connectionsSuspended = false;
+    _errorMessage = null;
+    if (_setInstanceLink(targetId, LinkQuality.reconnecting)) {
+      notifyListeners();
+    }
+
+    final future = _runReconnect(
+      targetId: targetId,
+      token: token,
+      notifyNetwork: notifyNetwork,
+    );
+    _activeReconnect = future;
+    return future;
+  }
+
+  Future<void> _runReconnect({
+    required String targetId,
+    required int token,
+    required bool notifyNetwork,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    if (notifyNetwork) {
+      await _safeNotifyNetworkChange();
+      if (_disposed || _isBackgrounded || _reconnectSeq != token) {
+        return;
+      }
+    }
+
+    const maxAttempts = 2;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      if (_disposed || _isBackgrounded || _reconnectSeq != token) {
+        return;
+      }
+      try {
+        final resumed =
+            await _transport.resumeConnection(targetId) ??
+            await _transport.selectInstance(targetId);
+        if (_disposed || _isBackgrounded || _reconnectSeq != token) {
+          return;
+        }
+        _replaceInstance(resumed);
+        _statusMessage = 'Reconnected to ${resumed.name}';
+        notifyListeners();
+        await _syncActiveSession();
+        return;
+      } catch (error) {
+        if (_disposed || _isBackgrounded || _reconnectSeq != token) {
+          return;
+        }
+        final lower = error.toString().toLowerCase();
+        final isPermanentRefusal = lower.contains('refused');
+        final hasNextAttempt = attempt + 1 < maxAttempts;
+        final withinBudget =
+            stopwatch.elapsed + _reconnectRetryDelay < _reconnectBudget;
+        if (isPermanentRefusal || !hasNextAttempt || !withinBudget) {
+          if (_setInstanceLink(targetId, LinkQuality.offline)) {
+            notifyListeners();
+          }
+          return;
+        }
+        await Future<void>.delayed(_reconnectRetryDelay);
+        if (_disposed || _isBackgrounded || _reconnectSeq != token) {
+          return;
+        }
+        await _safeNotifyNetworkChange();
+      }
+    }
+  }
+
+  bool _setInstanceLink(String instanceId, LinkQuality link) {
+    final index = _pairedInstances.indexWhere((d) => d.id == instanceId);
+    if (index == -1) return false;
+    if (_pairedInstances[index].link == link) return false;
+    final copy = List<PairedInstance>.of(_pairedInstances);
+    copy[index] = copy[index].copyWith(link: link);
+    _pairedInstances = copy;
+    return true;
+  }
+
+  bool _markReachableInstancesOffline() {
+    var changed = false;
+    final copy = List<PairedInstance>.of(_pairedInstances);
+    for (var i = 0; i < copy.length; i++) {
+      if (copy[i].link != LinkQuality.offline) {
+        copy[i] = copy[i].copyWith(link: LinkQuality.offline);
+        changed = true;
+      }
+    }
+    if (changed) {
+      _pairedInstances = copy;
+    }
+    return changed;
+  }
+
+  Future<void> _safeSuspendTransport() async {
+    try {
+      await _transport.suspendConnections();
+    } catch (_) {
+      // Best-effort suspend; never throw into OS lifecycle callbacks.
+    }
+  }
+
+  Future<void> _safeNotifyNetworkChange() async {
+    try {
+      await _transport.notifyNetworkChange();
+    } catch (_) {
+      // Best-effort path re-probe; reconnect handles reachability honestly.
+    }
+  }
+
   /// Updates whether the Devices tab is currently visible so Android's
   /// `WifiManager.MulticastLock` is acquired only while actively scanning on
   /// the Devices screen and released immediately on exit to save battery.
@@ -1249,11 +1529,11 @@ class CompanionController extends ChangeNotifier {
 
   Future<void> _syncMulticastLock() {
     _multicastLockQueue = _multicastLockQueue.then((_) async {
-      final shouldHold = !_disposed && _devicesTabActive;
+      final shouldHold = !_disposed && _devicesTabActive && !_isBackgrounded;
       if (shouldHold && !_multicastLockAcquired) {
         final acquired = await _multicastLockBridge.acquire();
         _multicastLockAcquired = acquired;
-        if (acquired && (_disposed || !_devicesTabActive)) {
+        if (acquired && (_disposed || !_devicesTabActive || _isBackgrounded)) {
           _multicastLockAcquired = false;
           await _multicastLockBridge.release();
         }

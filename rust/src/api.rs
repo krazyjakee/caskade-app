@@ -690,6 +690,110 @@ impl CompanionClientHandle {
         Ok(())
     }
 
+    /// Notifies the underlying `iroh` endpoint of a mobile network interface
+    /// transition (such as Wi-Fi <-> cellular handoff or OS resume) so it
+    /// immediately re-probes UDP sockets and direct/relay paths.
+    pub async fn notify_network_change(&self) -> Result<(), String> {
+        let client = self.live_client().await?;
+        client.network_change().await;
+        Ok(())
+    }
+
+    /// Cleanly closes all active `Purpose::Control` streams and clears cached
+    /// session handles so zero QUIC keep-alive or reader tasks drain battery
+    /// while the mobile app is backgrounded.
+    ///
+    /// Preserves `paired_peers`, the underlying `iroh` `Endpoint`, and
+    /// broadcast channels so resuming reconnects cleanly.
+    pub async fn suspend_control_sessions(&self) -> Result<(), String> {
+        let _client = self.live_client().await?;
+        let sessions: Vec<Arc<LiveControlSession>> = self
+            .control_sessions
+            .lock()
+            .await
+            .drain()
+            .map(|(_, session)| session)
+            .collect();
+        for session in sessions {
+            session.close();
+        }
+        Ok(())
+    }
+
+    /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
+    /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
+    /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),
+    /// resuming live [`CompanionEvent::State`] push streaming to subscribers.
+    pub async fn resume_control_session(
+        &self,
+        endpoint_id: String,
+    ) -> Result<InstanceState, String> {
+        const RESUME_RECONNECT_BUDGET: Duration = Duration::from_millis(2800);
+        const RESUME_ATTEMPT_TIMEOUT: Duration = Duration::from_millis(1200);
+        const RESUME_RETRY_BACKOFFS: [Duration; 2] =
+            [Duration::from_millis(150), Duration::from_millis(300)];
+
+        let client = self.live_client().await?;
+        let key = endpoint_id.trim().to_ascii_lowercase();
+
+        // Drop any stale cached handle first so we always open a fresh QUIC
+        // control stream over the current network interface.
+        if let Some(stale) = self.control_sessions.lock().await.remove(&key) {
+            stale.close();
+        }
+
+        let started = tokio::time::Instant::now();
+        client.network_change().await;
+
+        let mut last_error: Option<ClientError> = None;
+        for attempt in 0..=RESUME_RETRY_BACKOFFS.len() {
+            let elapsed = started.elapsed();
+            let attempt_timeout = if attempt == 0 {
+                RESUME_ATTEMPT_TIMEOUT
+            } else {
+                let Some(remaining) = RESUME_RECONNECT_BUDGET.checked_sub(elapsed) else {
+                    break;
+                };
+                if remaining < Duration::from_millis(200) {
+                    break;
+                }
+                remaining.min(RESUME_ATTEMPT_TIMEOUT)
+            };
+
+            match self
+                .dial_live_control_with_timeout(&key, attempt_timeout)
+                .await
+            {
+                Ok((session, initial_state)) => {
+                    let previous = self
+                        .control_sessions
+                        .lock()
+                        .await
+                        .insert(key, Arc::clone(&session));
+                    if let Some(previous) = previous {
+                        previous.close();
+                    }
+                    return Ok(initial_state);
+                }
+                Err(error) => {
+                    if matches!(error, ClientError::Refused | ClientError::Malformed) {
+                        return Err(error.to_string());
+                    }
+                    last_error = Some(error);
+                    if let Some(&backoff) = RESUME_RETRY_BACKOFFS.get(attempt) {
+                        if started.elapsed() + backoff >= RESUME_RECONNECT_BUDGET {
+                            break;
+                        }
+                        tokio::time::sleep(backoff).await;
+                        client.network_change().await;
+                    }
+                }
+            }
+        }
+
+        Err(last_error.unwrap_or(ClientError::TimedOut).to_string())
+    }
+
     /// Streams live [`CompanionEvent::State`] pushes received on the open
     /// `Purpose::Control` session for `endpoint_id` directly into Dart until
     /// shutdown or cancellation.
@@ -908,6 +1012,31 @@ impl CompanionClientHandle {
             _ => {
                 raw_session.close();
                 return Err(ClientError::Malformed.to_string());
+            }
+        };
+
+        let event_tx = self.control_channel(key).await;
+        let live = Arc::new(raw_session.into_live(Some(initial_state.clone()), event_tx));
+        Ok((live, initial_state))
+    }
+
+    async fn dial_live_control_with_timeout(
+        &self,
+        key: &str,
+        timeout: Duration,
+    ) -> Result<(Arc<LiveControlSession>, InstanceState), ClientError> {
+        let client = self.live_client().await.map_err(ClientError::Transport)?;
+        let peer = self.paired_peer(key).await.ok_or(ClientError::Refused)?;
+        let addr = self.resolved_peer_addr(&client, &peer);
+        let mut raw_session = client
+            .open_control_with_timeout(addr, peer.grant_out, timeout)
+            .await?;
+
+        let initial_state = match raw_session.next_event_with_timeout(timeout).await? {
+            CompanionEvent::State(state) => state,
+            _ => {
+                raw_session.close();
+                return Err(ClientError::Malformed);
             }
         };
 
@@ -2258,5 +2387,136 @@ mod tests {
 
         client.shutdown().await.unwrap();
         host.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn suspend_notify_network_change_and_resume_restores_live_control_stream() {
+        let host = LoopbackMockHostHandle::spawn(
+            InstanceState {
+                device_name: "Living room TV".into(),
+                active_account: Some("Alex".into()),
+                console_mode: true,
+                running_game_id: None,
+                running_game_title: None,
+                running_session_id: None,
+            },
+            Vec::new(),
+        )
+        .await
+        .unwrap();
+        let host_id = host.endpoint_id();
+
+        let client = CompanionClientHandle::bind_loopback("Phone".into())
+            .await
+            .unwrap();
+        client.pair_with_link(host.pairing_link()).await.unwrap();
+
+        // Connect live Purpose::Control session and attach subscriber.
+        let initial = client.connect_control(host_id.clone()).await.unwrap();
+        assert_eq!(initial.device_name, "Living room TV");
+        assert!(initial.running_game_id.is_none());
+
+        let initial_session = client
+            .control_sessions
+            .lock()
+            .await
+            .get(&host_id)
+            .cloned()
+            .expect("active control session must be cached");
+        assert!(!initial_session.is_closed());
+
+        let mut push_rx = client.control_channel(&host_id).await.subscribe();
+
+        // Suspend on mobile background: closes active QUIC stream and clears
+        // cached handles while preserving paired peers and endpoint.
+        client.suspend_control_sessions().await.unwrap();
+        assert!(
+            initial_session.is_closed(),
+            "suspended control session must be closed"
+        );
+        assert!(
+            client.control_sessions.lock().await.is_empty(),
+            "no active control sessions may remain while backgrounded"
+        );
+        assert_eq!(client.paired_peer_ids().await, vec![host_id.clone()]);
+
+        // Host updates state while the companion was locked / backgrounded.
+        host.push_state(InstanceState {
+            device_name: "Living room TV".into(),
+            active_account: Some("Alex".into()),
+            console_mode: true,
+            running_game_id: Some("celeste".into()),
+            running_game_title: Some("Celeste".into()),
+            running_session_id: Some("sess-bg".into()),
+        })
+        .await
+        .unwrap();
+
+        // Unlock / network transition: notify_network_change + resume_control_session
+        // must restore live Purpose::Control well within 3 seconds on LAN.
+        let started = tokio::time::Instant::now();
+        client.notify_network_change().await.unwrap();
+        let resumed = client
+            .resume_control_session(host_id.clone())
+            .await
+            .unwrap();
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "resume_control_session must restore LAN session within 3s, took {:?}",
+            started.elapsed()
+        );
+        assert_eq!(resumed.running_game_id.as_deref(), Some("celeste"));
+        assert_eq!(resumed.running_game_title.as_deref(), Some("Celeste"));
+
+        // Verify a new live session is cached and receives unsolicited host pushes.
+        let resumed_session = client
+            .control_sessions
+            .lock()
+            .await
+            .get(&host_id)
+            .cloned()
+            .expect("resumed control session must be cached");
+        assert!(!resumed_session.is_closed());
+
+        host.push_state(InstanceState {
+            device_name: "Living room TV".into(),
+            active_account: Some("Sam".into()),
+            console_mode: false,
+            running_game_id: Some("hades-ii".into()),
+            running_game_title: Some("Hades II".into()),
+            running_session_id: Some("sess-after-resume".into()),
+        })
+        .await
+        .unwrap();
+
+        let pushed = tokio::time::timeout(Duration::from_millis(500), push_rx.recv())
+            .await
+            .expect("unsolicited push must arrive promptly after resume")
+            .unwrap();
+        match pushed {
+            CompanionEvent::State(state) => {
+                assert_eq!(state.active_account.as_deref(), Some("Sam"));
+                assert_eq!(state.running_game_id.as_deref(), Some("hades-ii"));
+                assert!(!state.console_mode);
+            }
+            other => panic!("expected pushed State after resume, got {other:?}"),
+        }
+
+        // Shutdown host and verify resume fails honestly within bounded budget.
+        host.shutdown().await.unwrap();
+        client.suspend_control_sessions().await.unwrap();
+        let fail_started = tokio::time::Instant::now();
+        let err = client
+            .resume_control_session(host_id)
+            .await
+            .expect_err("offline host must fail resume cleanly");
+        assert!(!err.is_empty());
+        assert!(
+            fail_started.elapsed() < Duration::from_secs(4),
+            "offline resume must fail promptly instead of stalling, took {:?}",
+            fail_started.elapsed()
+        );
+
+        client.shutdown().await.unwrap();
     }
 }

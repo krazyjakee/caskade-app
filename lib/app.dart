@@ -8,6 +8,7 @@ import 'data/thumbnail_cache.dart';
 import 'platform/active_session_controls.dart';
 import 'platform/deep_link_handler.dart';
 import 'platform/multicast_lock.dart';
+import 'platform/network_monitor.dart';
 import 'platform/qr_scanner_bridge.dart';
 import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
@@ -37,6 +38,7 @@ class CaskadeApp extends StatefulWidget {
     this.transport,
     this.activeSessionBridge,
     this.multicastLockBridge,
+    this.networkMonitorBridge,
     this.deepLinkBridge,
     this.qrScannerBridge,
     this.linkInspector,
@@ -57,6 +59,11 @@ class CaskadeApp extends StatefulWidget {
   /// Injectable platform bridge for Android's Wi-Fi multicast lock while the
   /// Devices tab is open. Defaults to [createDefaultMulticastLockBridge].
   final MulticastLockBridge? multicastLockBridge;
+
+  /// Injectable platform bridge for OS network interface transition events
+  /// (Wi-Fi <-> cellular <-> offline). Defaults to
+  /// [createDefaultNetworkMonitorBridge].
+  final NetworkMonitorBridge? networkMonitorBridge;
 
   /// Injectable platform bridge for incoming `caskade://pair` OS deep links.
   final DeepLinkBridge? deepLinkBridge;
@@ -116,6 +123,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
       transport: transport,
       activeSessionBridge: widget.activeSessionBridge,
       multicastLockBridge: widget.multicastLockBridge,
+      networkMonitorBridge: widget.networkMonitorBridge,
       thumbnailCache: widget.thumbnailCache,
       libraryCache: widget.libraryCache,
     );
@@ -258,7 +266,8 @@ class _CompanionShell extends StatefulWidget {
   State<_CompanionShell> createState() => _CompanionShellState();
 }
 
-class _CompanionShellState extends State<_CompanionShell> {
+class _CompanionShellState extends State<_CompanionShell>
+    with WidgetsBindingObserver {
   int _tabIndex = 0;
   StreamSubscription<void>? _openRemoteSub;
   StreamSubscription<String>? _deepLinkSub;
@@ -277,6 +286,7 @@ class _CompanionShellState extends State<_CompanionShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.controller.consumePendingOpenRemote()) {
       _tabIndex = 2;
     }
@@ -291,6 +301,11 @@ class _CompanionShellState extends State<_CompanionShell> {
         unawaited(_consumeInitialDeepLink());
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(widget.controller.handleAppLifecycleState(state));
   }
 
   @override
@@ -317,6 +332,7 @@ class _CompanionShellState extends State<_CompanionShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.controller.setDevicesTabActive(false));
     unawaited(_openRemoteSub?.cancel());
     _openRemoteSub = null;

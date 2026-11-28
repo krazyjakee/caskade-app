@@ -72,7 +72,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 629298177;
+  int get rustContentHash => 930950720;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -152,6 +152,10 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
     required CompanionClientHandle that,
   });
 
+  Future<void> crateApiCompanionClientHandleNotifyNetworkChange({
+    required CompanionClientHandle that,
+  });
+
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
     required CompanionClientHandle that,
     required String rawLink,
@@ -163,6 +167,11 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
 
   Future<List<PairedPeerSummary>> crateApiCompanionClientHandlePairedPeers({
     required CompanionClientHandle that,
+  });
+
+  Future<InstanceState> crateApiCompanionClientHandleResumeControlSession({
+    required CompanionClientHandle that,
+    required String endpointId,
   });
 
   Future<CompanionEvent> crateApiCompanionClientHandleSendControlCommand({
@@ -191,6 +200,10 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
   });
 
   Stream<NearbyEventDto> crateApiCompanionClientHandleSubscribeNearbyInstances({
+    required CompanionClientHandle that,
+  });
+
+  Future<void> crateApiCompanionClientHandleSuspendControlSessions({
     required CompanionClientHandle that,
   });
 
@@ -785,6 +798,43 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<void> crateApiCompanionClientHandleNotifyNetworkChange({
+    required CompanionClientHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleNotifyNetworkChangeConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleNotifyNetworkChangeConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_notify_network_change",
+        argNames: ["that"],
+      );
+
+  @override
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
     required CompanionClientHandle that,
     required String rawLink,
@@ -801,7 +851,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -837,7 +887,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -873,7 +923,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -895,6 +945,45 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<InstanceState> crateApiCompanionClientHandleResumeControlSession({
+    required CompanionClientHandle that,
+    required String endpointId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_instance_state,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandleResumeControlSessionConstMeta,
+        argValues: [that, endpointId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleResumeControlSessionConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_resume_control_session",
+        argNames: ["that", "endpointId"],
+      );
+
+  @override
   Future<CompanionEvent> crateApiCompanionClientHandleSendControlCommand({
     required CompanionClientHandle that,
     required String endpointId,
@@ -913,7 +1002,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 19,
             port: port_,
           );
         },
@@ -949,7 +1038,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 20,
             port: port_,
           );
         },
@@ -989,7 +1078,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 21,
             port: port_,
           );
         },
@@ -1030,7 +1119,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 20,
+              funcId: 22,
               port: port_,
             );
           },
@@ -1073,7 +1162,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 21,
+              funcId: 23,
               port: port_,
             );
           },
@@ -1116,7 +1205,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 22,
+              funcId: 24,
               port: port_,
             );
           },
@@ -1142,6 +1231,44 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<void> crateApiCompanionClientHandleSuspendControlSessions({
+    required CompanionClientHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta:
+            kCrateApiCompanionClientHandleSuspendControlSessionsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiCompanionClientHandleSuspendControlSessionsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_suspend_control_sessions",
+        argNames: ["that"],
+      );
+
+  @override
   Future<bool> crateApiCompanionClientHandleWakePeer({
     required CompanionClientHandle that,
     required String endpointId,
@@ -1160,7 +1287,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1193,7 +1320,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1224,7 +1351,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1260,7 +1387,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1296,7 +1423,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1334,7 +1461,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1370,7 +1497,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1405,7 +1532,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1437,7 +1564,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1467,7 +1594,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1501,7 +1628,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1532,7 +1659,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 37,
             port: port_,
           );
         },
@@ -3716,6 +3843,12 @@ class CompanionClientHandleImpl extends RustOpaque
       .api
       .crateApiCompanionClientHandleNearbyInstances(that: this);
 
+  /// Notifies the underlying `iroh` endpoint of a mobile network interface
+  /// transition (such as Wi-Fi <-> cellular handoff or OS resume) so it
+  /// immediately re-probes UDP sockets and direct/relay paths.
+  Future<void> notifyNetworkChange() => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleNotifyNetworkChange(that: this);
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink}) =>
@@ -3736,6 +3869,17 @@ class CompanionClientHandleImpl extends RustOpaque
       .instance
       .api
       .crateApiCompanionClientHandlePairedPeers(that: this);
+
+  /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
+  /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
+  /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),
+  /// resuming live [`CompanionEvent::State`] push streaming to subscribers.
+  Future<InstanceState> resumeControlSession({required String endpointId}) =>
+      CaskadeCompanionBridge.instance.api
+          .crateApiCompanionClientHandleResumeControlSession(
+            that: this,
+            endpointId: endpointId,
+          );
 
   /// Sends a [`CompanionCommand`] over the live `Purpose::Control` session
   /// for `endpoint_id` (auto-connecting if needed) and awaits its matched
@@ -3795,6 +3939,15 @@ class CompanionClientHandleImpl extends RustOpaque
       .instance
       .api
       .crateApiCompanionClientHandleSubscribeNearbyInstances(that: this);
+
+  /// Cleanly closes all active `Purpose::Control` streams and clears cached
+  /// session handles so zero QUIC keep-alive or reader tasks drain battery
+  /// while the mobile app is backgrounded.
+  ///
+  /// Preserves `paired_peers`, the underlying `iroh` `Endpoint`, and
+  /// broadcast channels so resuming reconnects cleanly.
+  Future<void> suspendControlSessions() => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandleSuspendControlSessions(that: this);
 
   /// Sends Wake-on-LAN magic packets to `macs` for `endpoint_id` and polls
   /// until the Caskade instance becomes reachable (`Ok(true)`), the attempt

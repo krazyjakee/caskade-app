@@ -98,7 +98,7 @@ class DevicesScreen extends StatelessWidget {
               onWake:
                   !controller.isWaking(device.id) &&
                       device.canWake &&
-                      !device.link.isReachable
+                      device.link == LinkQuality.offline
                   ? () => controller.wakeInstance(device.id)
                   : null,
               onCancelWake: controller.isWaking(device.id)

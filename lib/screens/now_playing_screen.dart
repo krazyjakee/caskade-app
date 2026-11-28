@@ -74,7 +74,7 @@ class NowPlayingScreen extends StatelessWidget {
           onWake:
               !isWakingInstance &&
                   instance.canWake &&
-                  !instance.link.isReachable
+                  instance.link == LinkQuality.offline
               ? () => controller.wakeInstance(instance.id)
               : null,
           onCancelWake: isWakingInstance
