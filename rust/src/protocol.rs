@@ -1,56 +1,165 @@
 //! Companion remote-control wire types layered over `caskade/sync/1`.
 //!
-//! Each message is serialised as one JSON line, matching `caskade-sync`'s
-//! `FrameReader` / `FrameWriter` framing with a strict byte bound.
+//! Mirrors `crates/caskade-sync/src/control.rs` byte for byte on the wire.
 
 use serde::{Deserialize, Serialize};
 
 /// The ALPN spoken by Caskade's device sync and companion control sessions.
 pub const ALPN: &[u8] = b"caskade/sync/1";
 
+/// Maximum byte length accepted for a single opening line.
+pub const MAX_OPENING_BYTES: usize = 256;
+
 /// Maximum byte length accepted for a single companion control command frame.
 pub const MAX_COMMAND_BYTES: usize = 4096;
+
+/// Maximum byte length accepted for a single event or library page from host.
+pub const MAX_EVENT_BYTES: usize = 256 * 1024;
+
+/// Maximum games requested per `ListGames` page.
+pub const MAX_GAMES_PAGE: u32 = 200;
+
+/// Purpose announced in the `caskade/sync/1` opening frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Purpose {
+    Pair,
+    Forget,
+    Control,
+}
+
+/// Device kind wire values compatible with desktop Caskade 0.2.x.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeviceKind {
+    Desktop,
+    Laptop,
+    #[default]
+    Handheld,
+    Tv,
+}
+
+/// Device OS wire values compatible with desktop Caskade 0.2.x.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeviceOs {
+    Linux,
+    Windows,
+    Mac,
+}
+
+/// Device announcement payload exchanged during pairing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeviceInfo {
+    pub name: String,
+    pub kind: DeviceKind,
+    pub os: DeviceOs,
+}
 
 /// Commands sent from the companion app to a paired Caskade desktop instance
 /// on a session opened for `Purpose::Control`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum CompanionCommand {
-    /// Request the current instance state snapshot (account, console mode,
-    /// running game, library revision).
     GetState,
-    /// Start a library game through Caskade's normal launch pipeline (honouring
-    /// age limits, admin PINs, and save checks).
-    LaunchGame { game_id: String },
-    /// Stop the currently running game on the connected instance.
-    StopGame { game_id: Option<String> },
-    /// Switch the connected Caskade window between desktop and console modes.
-    SetConsoleMode { enabled: bool },
-    /// Deliver a normalised `caskade-input` action (`nav.up`, `confirm`,
-    /// `back`, `guide`, …) to the connected window.
-    PadAction { action: String },
-    /// Navigate the connected Caskade window to a top-level route (`/home`,
-    /// `/library`, `/collections`, `/store`, `/settings`).
-    OpenView { route: String },
-    /// Trigger an immediate library sync round.
+    ListGames {
+        #[serde(default)]
+        offset: u32,
+        #[serde(default)]
+        limit: u32,
+    },
+    ToggleFavourite {
+        game_id: String,
+    },
+    LaunchGame {
+        game_id: String,
+    },
+    StopGame {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        game_id: Option<String>,
+    },
+    SetConsoleMode {
+        enabled: bool,
+    },
+    PadAction {
+        action: String,
+    },
+    OpenView {
+        route: String,
+    },
     SyncNow,
 }
 
-/// Events pushed from a connected Caskade desktop instance back to the
-/// companion app on the same bidirectional `Purpose::Control` stream.
+/// Live state snapshot pushed by a connected Caskade host.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceState {
+    pub device_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_account: Option<String>,
+    pub console_mode: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running_game_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running_game_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running_session_id: Option<String>,
+}
+
+/// Availability status of a game on the host instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CompanionGameStatus {
+    Installed,
+    Available,
+    Emulated,
+    Missing,
+}
+
+/// Compact library summary returned by `ListGames`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanionGame {
+    pub id: String,
+    pub title: String,
+    pub platform: String,
+    pub source: String,
+    pub status: CompanionGameStatus,
+    pub playtime_ms: u64,
+    pub favorite: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_played_at_ms: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_date: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub genres: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+}
+
+/// Events and replies sent from a connected Caskade desktop instance back to
+/// the companion app on the same bidirectional `Purpose::Control` stream.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum CompanionEvent {
-    /// Full state snapshot sent after the session opens and on major changes.
-    State {
-        device_name: String,
-        active_account: String,
-        console_mode: bool,
-        running_game_id: Option<String>,
-        running_game_title: Option<String>,
+    State(InstanceState),
+    Games {
+        games: Vec<CompanionGame>,
+        total: u64,
     },
-    /// Acknowledgement or refusal for a specific command.
-    CommandResult { ok: bool, message: Option<String> },
+    CommandResult {
+        ok: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        message: Option<String>,
+    },
 }
 
 #[cfg(test)]
@@ -61,13 +170,20 @@ mod tests {
     fn companion_commands_round_trip_as_compact_json_lines() {
         let cases = [
             CompanionCommand::GetState,
+            CompanionCommand::ListGames {
+                offset: 0,
+                limit: 50,
+            },
+            CompanionCommand::ToggleFavourite {
+                game_id: "hades-ii".into(),
+            },
             CompanionCommand::LaunchGame {
                 game_id: "hades-ii".into(),
             },
             CompanionCommand::StopGame { game_id: None },
             CompanionCommand::SetConsoleMode { enabled: true },
             CompanionCommand::PadAction {
-                action: "nav.up".into(),
+                action: "details".into(),
             },
             CompanionCommand::OpenView {
                 route: "/library".into(),
@@ -87,14 +203,17 @@ mod tests {
 
     #[test]
     fn companion_events_round_trip() {
-        let event = CompanionEvent::State {
+        let event = CompanionEvent::State(InstanceState {
             device_name: "Living room TV".into(),
-            active_account: "Alex".into(),
+            active_account: Some("Alex".into()),
             console_mode: true,
             running_game_id: Some("hades-ii".into()),
             running_game_title: Some("Hades II".into()),
-        };
+            running_session_id: Some("sess-1".into()),
+        });
         let encoded = serde_json::to_string(&event).expect("serialise event");
+        assert!(encoded.contains(r#""type":"state""#));
+        assert!(encoded.contains(r#""deviceName":"Living room TV""#));
         let decoded: CompanionEvent = serde_json::from_str(&encoded).expect("deserialise event");
         assert_eq!(decoded, event);
     }

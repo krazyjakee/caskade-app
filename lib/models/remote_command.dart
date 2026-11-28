@@ -9,9 +9,10 @@ enum PadAction {
   navRight('nav.right', 'Right'),
   confirm('confirm', 'Select (A)'),
   back('back', 'Back (B)'),
-  quickLook('quick_look', 'Quick look (X)'),
+  quickLook('details', 'Quick look (X)'),
   search('search', 'Search (Y)'),
   menu('menu', 'Menu (Start)'),
+  view('view', 'View (Select)'),
   tabPrev('tab.prev', 'Previous tab (LB)'),
   tabNext('tab.next', 'Next tab (RB)'),
   pagePrev('page.prev', 'Page up (LT)'),
@@ -27,7 +28,7 @@ enum PadAction {
 
 /// Top-level views the companion can jump the connected Caskade window to.
 enum RemoteView {
-  home('/home', 'Home'),
+  home('/', 'Home'),
   library('/library', 'Library'),
   collections('/collections', 'Collections'),
   store('/store', 'Store'),

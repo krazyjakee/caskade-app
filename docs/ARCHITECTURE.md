@@ -42,13 +42,16 @@ Desktop Caskade already implements `Purpose::Play` for starting a game on anothe
 | Direction | Message | Effect |
 | --- | --- | --- |
 | Companion → Host | `getState` | Returns active account, console mode, and running game. |
+| Companion → Host | `listGames` | Returns a bounded page (up to 200) of library game summaries visible to the active account. |
+| Companion → Host | `toggleFavourite` | Toggles favourite state for a library game (requires signed-in account). |
 | Companion → Host | `launchGame` | Runs through desktop Caskade's normal launch pipeline (honouring age limits and admin PINs). |
 | Companion → Host | `stopGame` | Stops the running game on the connected instance. |
 | Companion → Host | `setConsoleMode` | Toggles desktop vs fullscreen console mode. |
-| Companion → Host | `padAction` | Injects a normalised `caskade-input` action (`nav.*`, `confirm`, `back`, `quick_look`, `search`, `menu`, `tab.*`, `page.*`, `guide`). |
-| Companion → Host | `openView` | Navigates the window to `/home`, `/library`, `/collections`, `/store`, or `/settings`. |
+| Companion → Host | `padAction` | Injects a normalised `caskade-input` action (`nav.*`, `confirm`, `back`, `details`, `search`, `menu`, `view`, `tab.*`, `page.*`, `guide`). |
+| Companion → Host | `openView` | Navigates the window to `/`, `/library`, `/collections`, `/store`, `/settings`, or `/activity`. |
 | Companion → Host | `syncNow` | Requests an immediate library sync round. |
-| Host → Companion | `state` | Live state snapshot pushed on connect and state changes. |
+| Host → Companion | `state` | Live state snapshot pushed on connect and on state changes. |
+| Host → Companion | `games` | Bounded page of library summaries answering `listGames`. |
 | Host → Companion | `commandResult` | Confirmation or human-readable refusal for a command. |
 
 ## Design tokens and writing

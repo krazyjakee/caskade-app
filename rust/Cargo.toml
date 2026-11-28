@@ -11,5 +11,11 @@ description = "Rust FFI bridge for the Caskade iOS and Android companion app ove
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
+iroh = "=1.0.3"
+iroh-tickets = "=1.0.0"
+postcard = { version = "1", features = ["use-std"] }
+rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "macros", "sync"] }

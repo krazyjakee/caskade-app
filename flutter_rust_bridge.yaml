@@ -1,6 +1,6 @@
 # Configuration for flutter_rust_bridge_codegen once native mobile builds
-# link against `caskade-sync` (`iroh` 1.0.3).
-rust_input: crate::protocol
+# compile `rust/` (`caskade-companion-bridge`) for iOS and Android ABIs.
+rust_input: crate::api
 rust_root: rust/
 dart_output: lib/bridge_generated
 dart_entrypoint_class_name: CaskadeCompanionBridge
