@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
@@ -209,6 +210,40 @@ class DemoCompanionTransport implements CompanionTransport {
     final updated = _paired[index].copyWith(lastSync: DateTime.now());
     _paired[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<GamesPage> listGamesPage(
+    String instanceId, {
+    int offset = 0,
+    int limit = GamesPage.maxPageSize,
+  }) async {
+    final instance = _findPaired(instanceId);
+    if (!instance.link.isReachable) {
+      throw StateError(
+        '${instance.name} is offline. Showing the last cached library.',
+      );
+    }
+    final clampedOffset = GamesPage.clampOffset(offset);
+    final clampedLimit = GamesPage.clampLimit(limit);
+    final total = _games.length;
+    if (clampedOffset >= total) {
+      return GamesPage(
+        games: const [],
+        total: total,
+        offset: clampedOffset,
+        limit: clampedLimit,
+      );
+    }
+    final end = (clampedOffset + clampedLimit) > total
+        ? total
+        : clampedOffset + clampedLimit;
+    return GamesPage(
+      games: List.unmodifiable(_games.sublist(clampedOffset, end)),
+      total: total,
+      offset: clampedOffset,
+      limit: clampedLimit,
+    );
   }
 
   @override

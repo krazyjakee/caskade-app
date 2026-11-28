@@ -117,99 +117,102 @@ class GameListCard extends StatelessWidget {
                       style: TextStyle(color: palette.fgMuted, fontSize: 12),
                     ),
                     SizedBox(height: palette.isCompact ? 6 : 8),
-                    Row(
-                      children: [
-                        if (isStarting)
-                          StartingStatusBadge(
-                            awaitingConfirmation: awaitingHostConfirmation,
-                          )
-                        else if (isStopping)
-                          const StoppingStatusBadge()
-                        else if (isRunning)
-                          const _RunningPill()
-                        else
-                          GameStatusBadge(status: game.status),
-                        const Spacer(),
-                        if (isStarting)
-                          FilledButton.icon(
-                            onPressed: null,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          if (isStarting)
+                            StartingStatusBadge(
+                              awaitingConfirmation: awaitingHostConfirmation,
+                            )
+                          else if (isStopping)
+                            const StoppingStatusBadge()
+                          else if (isRunning)
+                            const _RunningPill()
+                          else
+                            GameStatusBadge(status: game.status),
+                          const Spacer(),
+                          if (isStarting)
+                            FilledButton.icon(
+                              onPressed: null,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 34),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
                               ),
+                              icon: SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: awaitingHostConfirmation
+                                      ? palette.warning
+                                      : palette.accentAlt,
+                                ),
+                              ),
+                              label: const Text('Starting…'),
+                            )
+                          else if (isStopping)
+                            OutlinedButton.icon(
+                              onPressed: null,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: palette.danger,
+                                side: BorderSide(
+                                  color: palette.danger.withValues(alpha: 0.5),
+                                ),
+                                minimumSize: const Size(0, 34),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                              icon: SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: palette.danger,
+                                ),
+                              ),
+                              label: const Text('Stopping…'),
+                            )
+                          else if (isRunning)
+                            OutlinedButton.icon(
+                              onPressed: onPlayOrStop,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: palette.danger,
+                                side: BorderSide(
+                                  color: palette.danger.withValues(alpha: 0.5),
+                                ),
+                                minimumSize: const Size(0, 34),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                              icon: const Icon(Icons.stop_rounded, size: 16),
+                              label: const Text('Stop…'),
+                            )
+                          else if (game.status.canPlay)
+                            FilledButton.icon(
+                              onPressed: canLaunch ? onPlayOrStop : null,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 34),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.play_arrow_rounded,
+                                size: 16,
+                              ),
+                              label: const Text('Play'),
                             ),
-                            icon: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: awaitingHostConfirmation
-                                    ? palette.warning
-                                    : palette.accentAlt,
-                              ),
-                            ),
-                            label: const Text('Starting…'),
-                          )
-                        else if (isStopping)
-                          OutlinedButton.icon(
-                            onPressed: null,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: palette.danger,
-                              side: BorderSide(
-                                color: palette.danger.withValues(alpha: 0.5),
-                              ),
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                            ),
-                            icon: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: palette.danger,
-                              ),
-                            ),
-                            label: const Text('Stopping…'),
-                          )
-                        else if (isRunning)
-                          OutlinedButton.icon(
-                            onPressed: onPlayOrStop,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: palette.danger,
-                              side: BorderSide(
-                                color: palette.danger.withValues(alpha: 0.5),
-                              ),
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                            ),
-                            icon: const Icon(Icons.stop_rounded, size: 16),
-                            label: const Text('Stop…'),
-                          )
-                        else if (game.status.canPlay)
-                          FilledButton.icon(
-                            onPressed: canLaunch ? onPlayOrStop : null,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.play_arrow_rounded,
-                              size: 16,
-                            ),
-                            label: const Text('Play'),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

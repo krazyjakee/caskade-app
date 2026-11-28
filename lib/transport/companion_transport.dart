@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
@@ -85,6 +86,14 @@ abstract class CompanionTransport {
 
   /// Requests an immediate library sync with `instanceId`.
   Future<PairedInstance> syncNow(String instanceId);
+
+  /// Fetches a bounded page (`1..=200`) of library summaries from `instanceId`
+  /// via `CompanionCommand::ListGames { offset, limit }`.
+  Future<GamesPage> listGamesPage(
+    String instanceId, {
+    int offset = 0,
+    int limit = GamesPage.maxPageSize,
+  });
 
   /// Sends a Wake-on-LAN packet to an offline paired instance and waits until
   /// it responds over LAN.

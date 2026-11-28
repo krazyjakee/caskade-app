@@ -2548,6 +2548,25 @@
           ]
         },
         {
+          "name": "sqlite3",
+          "version": "3.9.2",
+          "ecosystem": "dart",
+          "repository": "https://github.com/simolus3/sqlite3.dart/tree/main/sqlite3",
+          "copyright": [
+            "Copyright (c) 2020 Simon Binder"
+          ]
+        },
+        {
+          "name": "yaml",
+          "version": "3.1.4",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/yaml",
+          "copyright": [
+            "Copyright (c) 2014, the Dart project authors.",
+            "Copyright (c) 2006, Kirill Simonov."
+          ]
+        },
+        {
           "name": "block2",
           "version": "0.6.2",
           "ecosystem": "rust",
@@ -3277,10 +3296,28 @@
           ]
         },
         {
+          "name": "code_assets",
+          "version": "2.2.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/native/tree/main/pkgs/code_assets",
+          "copyright": [
+            "Copyright 2025, the Dart project authors."
+          ]
+        },
+        {
           "name": "collection",
           "version": "1.19.1",
           "ecosystem": "dart",
           "repository": "https://github.com/dart-lang/core/tree/main/pkgs/collection",
+          "copyright": [
+            "Copyright 2015, the Dart project authors."
+          ]
+        },
+        {
+          "name": "crypto",
+          "version": "3.0.8",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/core/tree/main/pkgs/crypto",
           "copyright": [
             "Copyright 2015, the Dart project authors."
           ]
@@ -3292,6 +3329,24 @@
           "repository": "https://github.com/flutter/packages/tree/main/packages/cupertino_ui",
           "copyright": [
             "Copyright 2013 The Flutter Authors"
+          ]
+        },
+        {
+          "name": "ffi",
+          "version": "2.2.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/native/tree/main/pkgs/ffi",
+          "copyright": [
+            "Copyright 2019, the Dart project authors."
+          ]
+        },
+        {
+          "name": "file",
+          "version": "7.0.1",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/file",
+          "copyright": [
+            "Copyright 2017, the Dart project authors. All rights reserved."
           ]
         },
         {
@@ -3310,6 +3365,24 @@
           "repository": "https://flutter.dev",
           "copyright": [
             "Copyright 2014 The Flutter Authors. All rights reserved."
+          ]
+        },
+        {
+          "name": "glob",
+          "version": "2.2.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/glob",
+          "copyright": [
+            "Copyright 2014, the Dart project authors."
+          ]
+        },
+        {
+          "name": "hooks",
+          "version": "2.2.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/native/tree/main/pkgs/hooks",
+          "copyright": [
+            "Copyright 2025, the Dart project authors."
           ]
         },
         {
@@ -3358,12 +3431,57 @@
           ]
         },
         {
+          "name": "native_toolchain_c",
+          "version": "0.19.6",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/native/tree/main/pkgs/native_toolchain_c",
+          "copyright": [
+            "Copyright 2023, the Dart project authors."
+          ]
+        },
+        {
           "name": "path",
           "version": "1.9.1",
           "ecosystem": "dart",
           "repository": "https://github.com/dart-lang/core/tree/main/pkgs/path",
           "copyright": [
             "Copyright 2014, the Dart project authors."
+          ]
+        },
+        {
+          "name": "platform",
+          "version": "3.2.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/core/tree/main/pkgs/platform",
+          "copyright": [
+            "Copyright 2017, the Dart project authors. All rights reserved."
+          ]
+        },
+        {
+          "name": "process",
+          "version": "5.0.6",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/process",
+          "copyright": [
+            "Copyright 2013, the Dart project authors."
+          ]
+        },
+        {
+          "name": "pub_semver",
+          "version": "2.2.1",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/pub_semver",
+          "copyright": [
+            "Copyright 2014, the Dart project authors."
+          ]
+        },
+        {
+          "name": "record_use",
+          "version": "1.1.1",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/native/tree/main/pkgs/record_use",
+          "copyright": [
+            "Copyright 2024, the Dart project authors."
           ]
         },
         {
@@ -3375,6 +3493,42 @@
             "Copyright 2014 The Flutter Authors. All rights reserved."
           ],
           "notice": "Flutter Engine and its bundled third-party components. Full upstream engine notices ship with the Flutter SDK."
+        },
+        {
+          "name": "source_span",
+          "version": "1.10.2",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/source_span",
+          "copyright": [
+            "Copyright 2014, the Dart project authors."
+          ]
+        },
+        {
+          "name": "string_scanner",
+          "version": "1.4.1",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/string_scanner",
+          "copyright": [
+            "Copyright 2014, the Dart project authors."
+          ]
+        },
+        {
+          "name": "term_glyph",
+          "version": "1.2.2",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/term_glyph",
+          "copyright": [
+            "Copyright 2017, the Dart project authors."
+          ]
+        },
+        {
+          "name": "typed_data",
+          "version": "1.4.0",
+          "ecosystem": "dart",
+          "repository": "https://github.com/dart-lang/core/tree/main/pkgs/typed_data",
+          "copyright": [
+            "Copyright 2015, the Dart project authors."
+          ]
         },
         {
           "name": "vector_math",

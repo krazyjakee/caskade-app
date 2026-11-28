@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/library_cache.dart';
 import '../models/game.dart';
 import '../state/companion_controller.dart';
+import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/game_card.dart';
 import '../widgets/launch_wait_banner.dart';
@@ -44,7 +46,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final controller = widget.controller;
     final instance = controller.activeInstance;
     final pendingLaunch = controller.activePendingLaunch;
-    final games = controller.visibleGames;
+    final totalGames = controller.totalVisibleGames;
+    final isOfflineCached =
+        !controller.isSyncingLibrary &&
+        (instance == null || !instance.link.isReachable) &&
+        controller.totalCachedGames > 0;
     final canLaunch =
         instance != null &&
         instance.link.isReachable &&
@@ -146,6 +152,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
             },
           ),
         ),
+        if (controller.isSyncingLibrary || isOfflineCached)
+          Padding(
+            padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 0),
+            child: _LibrarySyncStrip(
+              isSyncing: controller.isSyncingLibrary,
+              syncedCount: controller.syncedLibraryCount,
+              expectedTotal: controller.syncExpectedTotal,
+              cachedCount: controller.totalCachedGames,
+              visibleCount: totalGames,
+            ),
+          ),
         if (pendingLaunch != null)
           Padding(
             padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 2),
@@ -153,57 +170,73 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         const SizedBox(height: 8),
         Expanded(
-          child: games.isEmpty
+          child: totalGames == 0
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No games match that filter.',
+                      controller.isSyncingLibrary
+                          ? 'Syncing library…'
+                          : 'No games match that filter.',
                       style: TextStyle(color: palette.fgMuted, fontSize: 14),
                     ),
                   ),
                 )
-              : ListView.separated(
+              : ListView.builder(
                   padding: EdgeInsets.fromLTRB(
                     horizontalPad,
                     4,
                     horizontalPad,
                     24,
                   ),
-                  itemCount: games.length,
-                  separatorBuilder: (_, _) =>
-                      SizedBox(height: palette.listItemSpacing),
+                  itemCount: totalGames,
+                  prototypeItem: Padding(
+                    padding: EdgeInsets.only(bottom: palette.listItemSpacing),
+                    child: const _GameListCardSkeleton(),
+                  ),
                   itemBuilder: (context, index) {
-                    final game = games[index];
+                    final game = controller.gameAtVisibleIndex(index);
+                    if (game == null) {
+                      controller.ensureVisiblePageLoaded(index);
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          bottom: palette.listItemSpacing,
+                        ),
+                        child: const _GameListCardSkeleton(),
+                      );
+                    }
                     final isRunning = instance?.runningGameId == game.id;
                     final isStarting = controller.isLaunchingGame(game.id);
                     final isStopping = controller.isStoppingGameById(game.id);
-                    return GameListCard(
-                      game: game,
-                      isRunning: isRunning,
-                      isStarting: isStarting,
-                      awaitingHostConfirmation:
-                          isStarting &&
-                          (pendingLaunch?.awaitingHostConfirmation ?? false),
-                      isStopping: isStopping,
-                      canLaunch: canLaunch,
-                      thumbnailCache: controller.thumbnailCache,
-                      onTap: () => _openDetails(context, game),
-                      onPlayOrStop: () {
-                        if (isRunning) {
-                          unawaited(
-                            _confirmStop(
-                              context,
-                              game.title,
-                              instance?.name ?? 'your computer',
-                            ),
-                          );
-                        } else {
-                          unawaited(controller.launchGame(game.id));
-                        }
-                      },
-                      onToggleFavourite: () =>
-                          controller.toggleFavourite(game.id),
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: palette.listItemSpacing),
+                      child: GameListCard(
+                        game: game,
+                        isRunning: isRunning,
+                        isStarting: isStarting,
+                        awaitingHostConfirmation:
+                            isStarting &&
+                            (pendingLaunch?.awaitingHostConfirmation ?? false),
+                        isStopping: isStopping,
+                        canLaunch: canLaunch,
+                        thumbnailCache: controller.thumbnailCache,
+                        onTap: () => _openDetails(context, game),
+                        onPlayOrStop: () {
+                          if (isRunning) {
+                            unawaited(
+                              _confirmStop(
+                                context,
+                                game.title,
+                                instance?.name ?? 'your computer',
+                              ),
+                            );
+                          } else {
+                            unawaited(controller.launchGame(game.id));
+                          }
+                        },
+                        onToggleFavourite: () =>
+                            controller.toggleFavourite(game.id),
+                      ),
                     );
                   },
                 ),
@@ -238,13 +271,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           final controller = widget.controller;
           final instance = controller.activeInstance;
           final pendingLaunch = controller.activePendingLaunch;
-          GameSummary game = initialGame;
-          for (final item in controller.allGames) {
-            if (item.id == initialGame.id) {
-              game = item;
-              break;
-            }
-          }
+          final game = controller.gameById(initialGame.id) ?? initialGame;
           final isRunning = instance?.runningGameId == game.id;
           final isStarting = controller.isLaunchingGame(game.id);
           final isStopping = controller.isStoppingGameById(game.id);
@@ -453,4 +480,207 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
   }
+}
+
+/// Non-intrusive inline strip shown during quiet background library refreshes
+/// or while browsing an offline cached snapshot.
+class _LibrarySyncStrip extends StatelessWidget {
+  const _LibrarySyncStrip({
+    required this.isSyncing,
+    required this.syncedCount,
+    required this.expectedTotal,
+    required this.cachedCount,
+    required this.visibleCount,
+  });
+
+  final bool isSyncing;
+  final int syncedCount;
+  final int? expectedTotal;
+  final int cachedCount;
+  final int visibleCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final showProgress =
+        isSyncing &&
+        expectedTotal != null &&
+        expectedTotal! > GamesPage.maxPageSize;
+    final label = isSyncing
+        ? showProgress
+              ? 'Syncing library… ${_formatCount(syncedCount)} / ${_formatCount(expectedTotal!)}'
+              : 'Syncing library…'
+        : 'Offline snapshot';
+    final countLabel = cachedCount == 1
+        ? '1 cached'
+        : '${_formatCount(visibleCount)} / ${_formatCount(cachedCount)} cached';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: palette.surfaceOverlay,
+        borderRadius: BorderRadius.circular(palette.radiusControl),
+        border: Border.all(
+          color: isSyncing
+              ? palette.accentAlt.withValues(alpha: 0.35)
+              : palette.border,
+        ),
+      ),
+      child: Row(
+        children: [
+          if (isSyncing)
+            SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.75,
+                color: palette.accentAlt,
+              ),
+            )
+          else
+            Icon(Icons.cloud_off_rounded, size: 14, color: palette.fgMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.fgMuted, fontSize: 12),
+            ),
+          ),
+          if (cachedCount > 0) ...[
+            const SizedBox(width: 8),
+            Text(
+              isSyncing && expectedTotal == null
+                  ? '${_formatCount(cachedCount)} cached'
+                  : countLabel,
+              style: CaskadeTheme.monoBadgeStyle.copyWith(
+                color: palette.fgSubtle,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Lightweight token-styled placeholder card shown briefly while a virtualised
+/// library page loads from the local SQLite cache.
+class _GameListCardSkeleton extends StatelessWidget {
+  const _GameListCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final titleRowHeight = textScaler
+        .scale(15 * 1.45)
+        .ceilToDouble()
+        .clamp(40.0, double.infinity);
+    final subtitleHeight = textScaler
+        .scale(12 * 1.45)
+        .ceilToDouble()
+        .clamp(18.0, double.infinity);
+    final actionRowHeight = textScaler
+        .scale(14 * 1.45 + 16)
+        .ceilToDouble()
+        .clamp(48.0, double.infinity);
+    final blockColor = palette.surfaceOverlay;
+    return Material(
+      color: palette.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(palette.radiusPanel),
+        side: BorderSide(color: palette.border),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(palette.cardPadding),
+        child: Row(
+          children: [
+            Container(
+              width: palette.isCompact ? 54 : 60,
+              height: palette.isCompact ? 68 : 76,
+              decoration: BoxDecoration(
+                color: blockColor,
+                borderRadius: BorderRadius.circular(palette.radiusCard),
+              ),
+            ),
+            SizedBox(width: palette.isCompact ? 10 : 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: titleRowHeight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 15,
+                        width: 160,
+                        decoration: BoxDecoration(
+                          color: blockColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  SizedBox(
+                    height: subtitleHeight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 12,
+                        width: 120,
+                        decoration: BoxDecoration(
+                          color: blockColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: palette.isCompact ? 6 : 8),
+                  SizedBox(
+                    height: actionRowHeight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 24,
+                        width: 84,
+                        decoration: BoxDecoration(
+                          color: blockColor,
+                          borderRadius: BorderRadius.circular(
+                            palette.radiusControl,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _formatCount(int value) {
+  final raw = value.toString();
+  if (raw.length <= 3) return raw;
+  final buffer = StringBuffer();
+  final firstGroup = raw.length % 3;
+  var index = 0;
+  if (firstGroup > 0) {
+    buffer.write(raw.substring(0, firstGroup));
+    index = firstGroup;
+  }
+  while (index < raw.length) {
+    if (buffer.isNotEmpty) buffer.write(',');
+    buffer.write(raw.substring(index, index + 3));
+    index += 3;
+  }
+  return buffer.toString();
 }

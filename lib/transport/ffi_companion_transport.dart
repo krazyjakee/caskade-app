@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../bridge_generated/api.dart' as bridge_api;
 import '../bridge_generated/protocol.dart' as bridge_protocol;
+import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
@@ -86,6 +87,13 @@ class FfiCompanionTransport implements CompanionTransport {
 
   @override
   Future<PairedInstance> syncNow(String instanceId) => _unlinked('syncNow');
+
+  @override
+  Future<GamesPage> listGamesPage(
+    String instanceId, {
+    int offset = 0,
+    int limit = GamesPage.maxPageSize,
+  }) => _unlinked('listGamesPage');
 
   @override
   Future<PairedInstance> wakeInstance(String instanceId) =>

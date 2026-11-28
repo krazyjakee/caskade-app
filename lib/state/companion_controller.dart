@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
@@ -87,6 +89,7 @@ class CompanionController extends ChangeNotifier {
     bool activeSessionControlsEnabled = true,
     MulticastLockBridge? multicastLockBridge,
     ThumbnailDiskCache? thumbnailCache,
+    LibraryCache? libraryCache,
     DateTime Function()? now,
   }) : _transport = transport,
        _launchGuidanceDelay = launchGuidanceDelay,
@@ -98,6 +101,8 @@ class CompanionController extends ChangeNotifier {
        _multicastLockBridge =
            multicastLockBridge ?? createDefaultMulticastLockBridge(),
        _ownsMulticastLockBridge = multicastLockBridge == null,
+       _libraryCache = libraryCache ?? LibraryCache.inMemory(),
+       _ownsLibraryCache = libraryCache == null,
        _now = now ?? DateTime.now {
     _thumbnailCache =
         thumbnailCache ??
@@ -115,6 +120,14 @@ class CompanionController extends ChangeNotifier {
     );
   }
 
+  /// Number of games loaded per virtual page from [LibraryCache] into Dart
+  /// memory, matching `GamesPage.maxPageSize` (200).
+  static const int virtualPageSize = GamesPage.maxPageSize;
+
+  /// Maximum number of virtual pages retained concurrently in Dart memory
+  /// (5 pages × 200 rows = 1,000 rows max regardless of total library size).
+  static const int maxCachedWindowPages = 5;
+
   final CompanionTransport _transport;
   final Duration _launchGuidanceDelay;
   final Duration _wakeTimeout;
@@ -122,6 +135,8 @@ class CompanionController extends ChangeNotifier {
   final bool _ownsActiveSessionBridge;
   final MulticastLockBridge _multicastLockBridge;
   final bool _ownsMulticastLockBridge;
+  final LibraryCache _libraryCache;
+  final bool _ownsLibraryCache;
   final DateTime Function() _now;
   late final ThumbnailDiskCache _thumbnailCache;
   StreamSubscription<ActiveSessionAction>? _activeSessionActionSub;
@@ -150,9 +165,25 @@ class CompanionController extends ChangeNotifier {
   String? _errorMessage;
   List<PairedInstance> _pairedInstances = const [];
   List<NearbyInstance> _nearbyInstances = const [];
-  List<GameSummary> _games = const [];
   String? _activeInstanceId;
+  String? _cachedFallbackInstanceId;
   CodePairingSession? _activePairing;
+
+  final LinkedHashMap<int, List<GameSummary>> _pageWindow =
+      LinkedHashMap<int, List<GameSummary>>();
+  final Set<int> _pendingWindowPages = <int>{};
+  int _windowVersion = 0;
+  int _totalVisibleGames = 0;
+  int _totalCachedGames = 0;
+  List<GameSummary> _recentlyPlayed = const [];
+
+  bool _isSyncingLibrary = false;
+  int _syncedLibraryCount = 0;
+  int? _syncExpectedTotal;
+  int _librarySyncSeq = 0;
+  Future<void>? _activeLibrarySync;
+  final Map<String, bool> _syncFavouriteOverrides = <String, bool>{};
+  final Map<String, DateTime> _syncLastPlayedOverrides = <String, DateTime>{};
 
   PendingLaunch? _pendingLaunch;
   Timer? _launchWaitTimer;
@@ -182,7 +213,14 @@ class CompanionController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<PairedInstance> get pairedInstances => _pairedInstances;
   List<NearbyInstance> get nearbyInstances => _nearbyInstances;
-  List<GameSummary> get allGames => _games;
+
+  /// Bounded snapshot of games currently held in the sliding page cache.
+  ///
+  /// For large libraries, prefer [totalVisibleGames], [gameAtVisibleIndex],
+  /// [ensureVisiblePageLoaded], and [gameById] so Dart memory stays bounded.
+  List<GameSummary> get allGames =>
+      List.unmodifiable([for (final page in _pageWindow.values) ...page]);
+
   CodePairingSession? get activePairing => _activePairing;
   PendingLaunch? get pendingLaunch => _pendingLaunch;
   String? get launchingGameId => _pendingLaunch?.gameId;
@@ -206,6 +244,33 @@ class CompanionController extends ChangeNotifier {
   Stream<void> get openRemoteRequests => _openRemoteRequests.stream;
   ThumbnailDiskCache get thumbnailCache => _thumbnailCache;
   bool get isDevicesTabActive => _devicesTabActive;
+  LibraryCache get libraryCache => _libraryCache;
+
+  /// Total number of cached games matching the active filter and search query.
+  int get totalVisibleGames => _totalVisibleGames;
+
+  /// Total number of cached games stored for the active instance.
+  int get totalCachedGames => _totalCachedGames;
+
+  /// Number of virtual pages currently retained in Dart memory (never exceeds
+  /// [maxCachedWindowPages]).
+  int get cachedWindowPageCount => _pageWindow.length;
+
+  /// Total number of `GameSummary` objects currently retained in Dart memory.
+  int get cachedWindowGameCount =>
+      _pageWindow.values.fold(0, (sum, page) => sum + page.length);
+
+  /// Whether a paginated background `ListGames` sync is currently in progress.
+  bool get isSyncingLibrary => _isSyncingLibrary;
+
+  /// Number of games fetched so far during the current background sync pass.
+  int get syncedLibraryCount => _syncedLibraryCount;
+
+  /// Total library size reported by the host during the current sync pass.
+  int? get syncExpectedTotal => _syncExpectedTotal;
+
+  /// In-flight background library sync future, if any.
+  Future<void>? get activeLibrarySync => _activeLibrarySync;
 
   /// Consumes a cold-launch "Open remote" request captured before the shell
   /// subscribed to [openRemoteRequests].
@@ -263,6 +328,7 @@ class CompanionController extends ChangeNotifier {
     _disposed = true;
     _devicesTabActive = false;
     ++_wakeSequence;
+    ++_librarySyncSeq;
     _cancelActiveWakeAttempt();
     _stopWakeTimers();
     _launchWaitTimer?.cancel();
@@ -284,60 +350,124 @@ class CompanionController extends ChangeNotifier {
     if (_ownsActiveSessionBridge) {
       _activeSessionBridge.dispose();
     }
+    if (_ownsLibraryCache) {
+      _libraryCache.close();
+    }
     super.dispose();
   }
 
   /// Most recently played games for the Now Playing shelf.
-  List<GameSummary> get recentlyPlayed {
-    final played = _games.where((g) => g.lastPlayed != null).toList()
-      ..sort((a, b) => b.lastPlayed!.compareTo(a.lastPlayed!));
-    return played;
+  List<GameSummary> get recentlyPlayed => _recentlyPlayed;
+
+  /// Returns the first virtual page (`<= 200` items) of filtered and sorted
+  /// games for small libraries and backwards compatibility.
+  ///
+  /// For large libraries, use [totalVisibleGames], [gameAtVisibleIndex], and
+  /// [ensureVisiblePageLoaded] so memory remains bounded.
+  List<GameSummary> get visibleGames {
+    final page0 = _pageWindow[0];
+    if (page0 != null) return List.unmodifiable(page0);
+    final instanceId = _activeCacheInstanceId;
+    if (instanceId == null ||
+        _totalVisibleGames == 0 ||
+        _libraryCache.isClosed) {
+      return const [];
+    }
+    return _libraryCache
+        .queryPage(
+          instanceId: instanceId,
+          filter: _filter,
+          sort: _sort,
+          searchQuery: _searchQuery,
+          offset: 0,
+          limit: virtualPageSize,
+        )
+        .games;
   }
 
-  /// Filtered and sorted games for the Library view.
-  List<GameSummary> get visibleGames {
-    final query = _searchQuery.trim().toLowerCase();
-    final filtered = _games.where((game) {
-      final matchesFilter = switch (_filter) {
-        LibraryFilter.all => true,
-        LibraryFilter.installed => game.status == GameStatus.installed,
-        LibraryFilter.recentlyPlayed => game.lastPlayed != null,
-        LibraryFilter.emulated => game.status == GameStatus.emulated,
-        LibraryFilter.favourites => game.favourite,
-      };
-      if (!matchesFilter) return false;
-      if (query.isEmpty) return true;
-      return game.title.toLowerCase().contains(query) ||
-          game.platform.toLowerCase().contains(query) ||
-          game.source.toLowerCase().contains(query) ||
-          game.genres.any((g) => g.toLowerCase().contains(query));
-    }).toList();
+  /// Looks up a single game summary from the in-memory sliding window or
+  /// directly from the indexed SQLite cache.
+  GameSummary? gameById(String gameId) => _findGame(gameId);
 
-    filtered.sort((a, b) {
-      return switch (_sort) {
-        LibrarySort.title => a.title.toLowerCase().compareTo(
-          b.title.toLowerCase(),
-        ),
-        LibrarySort.playtime => b.playtime.compareTo(a.playtime),
-        LibrarySort.recentlyPlayed => () {
-          final aPlayed = a.lastPlayed;
-          final bPlayed = b.lastPlayed;
-          if (aPlayed == null && bPlayed == null) {
-            return a.title.compareTo(b.title);
-          }
-          if (aPlayed == null) return 1;
-          if (bPlayed == null) return -1;
-          return bPlayed.compareTo(aPlayed);
-        }(),
-      };
+  /// Returns the cached game at [index] in the current filtered/sorted view,
+  /// or `null` if its virtual page is not yet loaded into the sliding window.
+  ///
+  /// When `null` is returned for `0 <= index < totalVisibleGames`, call
+  /// [ensureVisiblePageLoaded] to hydrate that page asynchronously without
+  /// triggering state notifications during `build`.
+  GameSummary? gameAtVisibleIndex(int index) {
+    if (index < 0 || index >= _totalVisibleGames) return null;
+    final pageIndex = index ~/ virtualPageSize;
+    final page = _pageWindow.remove(pageIndex);
+    if (page == null) return null;
+    // Promote accessed page to most-recently-used.
+    _pageWindow[pageIndex] = page;
+    final localIndex = index % virtualPageSize;
+    return localIndex < page.length ? page[localIndex] : null;
+  }
+
+  /// Schedules loading the SQLite cache page containing [index] into the
+  /// bounded sliding window and notifies listeners once ready.
+  void ensureVisiblePageLoaded(int index) {
+    if (_disposed ||
+        _libraryCache.isClosed ||
+        index < 0 ||
+        index >= _totalVisibleGames) {
+      return;
+    }
+    final pageIndex = index ~/ virtualPageSize;
+    if (_pageWindow.containsKey(pageIndex) ||
+        _pendingWindowPages.contains(pageIndex)) {
+      return;
+    }
+    final instanceId = _activeCacheInstanceId;
+    if (instanceId == null) return;
+    final version = _windowVersion;
+    _pendingWindowPages.add(pageIndex);
+
+    scheduleMicrotask(() {
+      _pendingWindowPages.remove(pageIndex);
+      if (_disposed ||
+          _libraryCache.isClosed ||
+          _windowVersion != version ||
+          _activeCacheInstanceId != instanceId) {
+        return;
+      }
+      final page = _libraryCache.queryPage(
+        instanceId: instanceId,
+        filter: _filter,
+        sort: _sort,
+        searchQuery: _searchQuery,
+        offset: pageIndex * virtualPageSize,
+        limit: virtualPageSize,
+      );
+      _totalVisibleGames = page.total;
+      if (page.games.isNotEmpty) {
+        _putWindowPage(pageIndex, page.games);
+      }
+      notifyListeners();
     });
-    return filtered;
   }
 
   Future<void> initialize() async {
-    _loading = true;
     _errorMessage = null;
-    notifyListeners();
+
+    // Local-first startup: if SQLite already holds a cached snapshot, show it
+    // immediately without waiting for network or transport startup.
+    final cachedInstanceId = _libraryCache.isClosed
+        ? null
+        : _libraryCache.mostRecentInstanceId();
+    if (cachedInstanceId != null &&
+        _libraryCache.countGames(cachedInstanceId) > 0) {
+      _cachedFallbackInstanceId = cachedInstanceId;
+      _refreshWindowFromCache();
+      _loading = false;
+      notifyListeners();
+    } else {
+      _loading = true;
+      notifyListeners();
+    }
+
     var loaded = false;
     try {
       final snapshot = await _transport.loadInitial();
@@ -347,8 +477,29 @@ class CompanionController extends ChangeNotifier {
         _allNearbyById.putIfAbsent(instance.id, () => instance);
       }
       _rebuildNearbyInstances();
-      _games = List.of(snapshot.games);
       _activeInstanceId = snapshot.activeInstanceId;
+
+      final targetInstanceId = activeInstance?.id ?? _activeInstanceId;
+      if (targetInstanceId != null && !_libraryCache.isClosed) {
+        _cachedFallbackInstanceId = targetInstanceId;
+        if (_libraryCache.countGames(targetInstanceId) == 0 &&
+            snapshot.games.isNotEmpty) {
+          final gen = _libraryCache.nextSyncGeneration(targetInstanceId);
+          _libraryCache.replacePage(
+            instanceId: targetInstanceId,
+            games: snapshot.games,
+            generation: gen,
+          );
+          _libraryCache.pruneStaleGeneration(
+            instanceId: targetInstanceId,
+            generation: gen,
+            syncedAt: _now(),
+          );
+        }
+        _refreshWindowFromCache();
+      } else if (_cachedFallbackInstanceId == null) {
+        _refreshWindowFromCache();
+      }
       loaded = true;
     } catch (error) {
       if (_disposed) return;
@@ -359,7 +510,12 @@ class CompanionController extends ChangeNotifier {
         notifyListeners();
       }
     }
+
     if (loaded && !_disposed) {
+      final current = activeInstance;
+      if (current != null && current.link.isReachable) {
+        unawaited(_startLibrarySync(current.id, quiet: true));
+      }
       await _syncActiveSession();
       final pendingAction = await _activeSessionBridge.takePendingAction();
       if (!_disposed && pendingAction != null) {
@@ -404,18 +560,21 @@ class CompanionController extends ChangeNotifier {
   void setFilter(LibraryFilter filter) {
     if (_filter == filter) return;
     _filter = filter;
+    _refreshWindowFromCache();
     notifyListeners();
   }
 
   void setSort(LibrarySort sort) {
     if (_sort == sort) return;
     _sort = sort;
+    _refreshWindowFromCache();
     notifyListeners();
   }
 
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
+    _refreshWindowFromCache();
     notifyListeners();
   }
 
@@ -436,10 +595,16 @@ class CompanionController extends ChangeNotifier {
     try {
       final selected = await _transport.selectInstance(instanceId);
       if (_disposed) return;
+      _cancelLibrarySync();
       _activeInstanceId = selected.id;
+      _cachedFallbackInstanceId = selected.id;
       _replaceInstance(selected);
+      _refreshWindowFromCache();
       _statusMessage = 'Connected to ${selected.name}';
       notifyListeners();
+      if (selected.link.isReachable) {
+        unawaited(_startLibrarySync(selected.id, quiet: true));
+      }
       await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
@@ -456,6 +621,9 @@ class CompanionController extends ChangeNotifier {
       _replaceInstance(updated);
       _statusMessage = 'Synced with ${updated.name}';
       notifyListeners();
+      if (updated.link.isReachable && updated.id == activeInstance?.id) {
+        await _startLibrarySync(updated.id, quiet: false);
+      }
       await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
@@ -541,6 +709,9 @@ class CompanionController extends ChangeNotifier {
       _replaceInstance(updated);
       _statusMessage = '${updated.name} is awake';
       notifyListeners();
+      if (updated.link.isReachable && updated.id == activeInstance?.id) {
+        unawaited(_startLibrarySync(updated.id, quiet: true));
+      }
       await _syncActiveSession();
       return true;
     } on _WakeCancelledException {
@@ -605,9 +776,15 @@ class CompanionController extends ChangeNotifier {
       _activePairing = null;
       _pairedInstances = [..._pairedInstances, paired];
       _rebuildNearbyInstances();
+      _cancelLibrarySync();
       _activeInstanceId = paired.id;
+      _cachedFallbackInstanceId = paired.id;
+      _refreshWindowFromCache();
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
+      if (paired.link.isReachable) {
+        unawaited(_startLibrarySync(paired.id, quiet: true));
+      }
       await _syncActiveSession();
       return true;
     } catch (error) {
@@ -633,9 +810,15 @@ class CompanionController extends ChangeNotifier {
       if (_disposed) return null;
       _pairedInstances = [..._pairedInstances, paired];
       _rebuildNearbyInstances();
+      _cancelLibrarySync();
       _activeInstanceId = paired.id;
+      _cachedFallbackInstanceId = paired.id;
+      _refreshWindowFromCache();
       _statusMessage = 'Paired with ${paired.name}';
       notifyListeners();
+      if (paired.link.isReachable) {
+        unawaited(_startLibrarySync(paired.id, quiet: true));
+      }
       await _syncActiveSession();
       return null;
     } catch (error) {
@@ -661,17 +844,27 @@ class CompanionController extends ChangeNotifier {
       }
       await _transport.forgetInstance(instanceId);
       if (_disposed) return;
+      if (!_libraryCache.isClosed) {
+        _libraryCache.clearInstance(instanceId);
+      }
       _pairedInstances = _pairedInstances
           .where((d) => d.id != instanceId)
           .toList();
       _rebuildNearbyInstances();
       if (_activeInstanceId == instanceId) {
+        _cancelLibrarySync();
         _activeInstanceId = _pairedInstances.isEmpty
             ? null
             : _pairedInstances.first.id;
+        _cachedFallbackInstanceId = _activeInstanceId;
+        _refreshWindowFromCache();
       }
       _statusMessage = 'Device forgotten';
       notifyListeners();
+      final nextActive = activeInstance;
+      if (nextActive != null && nextActive.link.isReachable) {
+        unawaited(_startLibrarySync(nextActive.id, quiet: true));
+      }
       await _syncActiveSession();
     } catch (error) {
       if (_disposed) return;
@@ -758,15 +951,28 @@ class CompanionController extends ChangeNotifier {
         _pendingLaunch = null;
       }
       _replaceInstance(updated);
-      final idx = _games.indexWhere((g) => g.id == gameId);
-      if (idx != -1) {
-        _games = [
-          for (var i = 0; i < _games.length; i++)
-            if (i == idx)
-              _games[i].copyWith(lastPlayed: DateTime.now())
-            else
-              _games[i],
-        ];
+      final playedAt = _now();
+      if (_isSyncingLibrary) {
+        _syncLastPlayedOverrides[gameId] = playedAt;
+      }
+      if (!_libraryCache.isClosed) {
+        final updatedGame = _libraryCache.updateLastPlayed(
+          instanceId: target.id,
+          gameId: gameId,
+          lastPlayed: playedAt,
+        );
+        if (updatedGame != null) {
+          if (_sort == LibrarySort.recentlyPlayed ||
+              _filter == LibraryFilter.recentlyPlayed) {
+            _refreshWindowFromCache();
+          } else {
+            _updateWindowGameInPlace(updatedGame);
+            _recentlyPlayed = _libraryCache.getRecentlyPlayed(
+              target.id,
+              limit: 20,
+            );
+          }
+        }
       }
       _statusMessage =
           'Playing ${updated.runningGameTitle ?? gameTitle} on ${updated.name}';
@@ -826,10 +1032,24 @@ class CompanionController extends ChangeNotifier {
     try {
       final updated = await _transport.toggleFavourite(gameId);
       if (_disposed) return;
-      _games = [
-        for (final game in _games)
-          if (game.id == updated.id) updated else game,
-      ];
+      if (_isSyncingLibrary) {
+        _syncFavouriteOverrides[updated.id] = updated.favourite;
+      }
+      final cacheInstanceId = _activeCacheInstanceId;
+      if (cacheInstanceId != null && !_libraryCache.isClosed) {
+        _libraryCache.updateFavourite(
+          instanceId: cacheInstanceId,
+          gameId: updated.id,
+          favourite: updated.favourite,
+        );
+        if (_filter == LibraryFilter.favourites) {
+          _refreshWindowFromCache();
+        } else {
+          _updateWindowGameInPlace(updated);
+        }
+      } else {
+        _updateWindowGameInPlace(updated);
+      }
       notifyListeners();
     } catch (error) {
       if (_disposed) return;
@@ -1102,11 +1322,199 @@ class CompanionController extends ChangeNotifier {
     return _transport.fetchGameThumbnail(instance.id, gameId, kind);
   }
 
-  GameSummary? _findGame(String gameId) {
-    for (final game in _games) {
-      if (game.id == gameId) return game;
+  String? get _activeCacheInstanceId =>
+      activeInstance?.id ?? _activeInstanceId ?? _cachedFallbackInstanceId;
+
+  void _putWindowPage(int pageIndex, List<GameSummary> games) {
+    _pageWindow.remove(pageIndex);
+    _pageWindow[pageIndex] = games;
+    while (_pageWindow.length > maxCachedWindowPages) {
+      _pageWindow.remove(_pageWindow.keys.first);
     }
-    return null;
+  }
+
+  void _refreshWindowFromCache() {
+    if (_libraryCache.isClosed) return;
+    ++_windowVersion;
+    _pageWindow.clear();
+    _pendingWindowPages.clear();
+    final instanceId = _activeCacheInstanceId;
+    if (instanceId == null) {
+      _totalVisibleGames = 0;
+      _totalCachedGames = 0;
+      _recentlyPlayed = const [];
+      return;
+    }
+    final page0 = _libraryCache.queryPage(
+      instanceId: instanceId,
+      filter: _filter,
+      sort: _sort,
+      searchQuery: _searchQuery,
+      offset: 0,
+      limit: virtualPageSize,
+    );
+    _totalVisibleGames = page0.total;
+    _totalCachedGames = _libraryCache.countGames(instanceId);
+    if (page0.games.isNotEmpty) {
+      _putWindowPage(0, page0.games);
+    }
+    _recentlyPlayed = _libraryCache.getRecentlyPlayed(instanceId, limit: 20);
+  }
+
+  void _updateWindowGameInPlace(GameSummary updated) {
+    for (final entry in _pageWindow.entries.toList()) {
+      final list = entry.value;
+      final index = list.indexWhere((g) => g.id == updated.id);
+      if (index != -1) {
+        final copy = List<GameSummary>.of(list);
+        copy[index] = updated;
+        _pageWindow[entry.key] = List.unmodifiable(copy);
+      }
+    }
+    final recentIdx = _recentlyPlayed.indexWhere((g) => g.id == updated.id);
+    if (recentIdx != -1) {
+      final copy = List<GameSummary>.of(_recentlyPlayed);
+      copy[recentIdx] = updated;
+      _recentlyPlayed = List.unmodifiable(copy);
+    }
+  }
+
+  void _cancelLibrarySync() {
+    ++_librarySyncSeq;
+    _isSyncingLibrary = false;
+    _syncedLibraryCount = 0;
+    _syncExpectedTotal = null;
+    _activeLibrarySync = null;
+    _syncFavouriteOverrides.clear();
+    _syncLastPlayedOverrides.clear();
+  }
+
+  Future<void> _startLibrarySync(String instanceId, {required bool quiet}) {
+    final future = _syncLibraryPages(instanceId, quiet: quiet);
+    _activeLibrarySync = future;
+    return future;
+  }
+
+  Future<void> _syncLibraryPages(
+    String instanceId, {
+    required bool quiet,
+  }) async {
+    if (_disposed || _libraryCache.isClosed) return;
+    final syncToken = ++_librarySyncSeq;
+    final generation = _libraryCache.nextSyncGeneration(instanceId);
+    _syncFavouriteOverrides.clear();
+    _syncLastPlayedOverrides.clear();
+
+    _isSyncingLibrary = true;
+    _syncedLibraryCount = 0;
+    _syncExpectedTotal = null;
+    notifyListeners();
+
+    try {
+      var offset = 0;
+      var expectedTotal = 0;
+      var receivedAnyPage = false;
+
+      while (true) {
+        if (_disposed ||
+            _libraryCache.isClosed ||
+            _librarySyncSeq != syncToken) {
+          return;
+        }
+        final page = await _transport.listGamesPage(
+          instanceId,
+          offset: offset,
+          limit: GamesPage.maxPageSize,
+        );
+        if (_disposed ||
+            _libraryCache.isClosed ||
+            _librarySyncSeq != syncToken) {
+          return;
+        }
+
+        receivedAnyPage = true;
+        expectedTotal = page.total;
+        _syncExpectedTotal = expectedTotal;
+
+        if (page.games.isNotEmpty) {
+          final merged = _applyLocalSyncOverrides(page.games);
+          _libraryCache.replacePage(
+            instanceId: instanceId,
+            games: merged,
+            generation: generation,
+          );
+          _syncedLibraryCount += page.games.length;
+        }
+
+        if (_activeCacheInstanceId == instanceId &&
+            (offset == 0 || _totalCachedGames == 0)) {
+          _refreshWindowFromCache();
+        }
+        notifyListeners();
+
+        offset += page.games.length;
+        if (page.games.isEmpty || offset >= expectedTotal) {
+          break;
+        }
+      }
+
+      if (_disposed || _libraryCache.isClosed || _librarySyncSeq != syncToken) {
+        return;
+      }
+
+      if (receivedAnyPage) {
+        _libraryCache.pruneStaleGeneration(
+          instanceId: instanceId,
+          generation: generation,
+          syncedAt: _now(),
+        );
+        if (_activeCacheInstanceId == instanceId) {
+          _refreshWindowFromCache();
+        }
+      }
+    } catch (error) {
+      if (_disposed || _librarySyncSeq != syncToken) return;
+      if (!quiet) {
+        _errorMessage = _formatError(error);
+      }
+    } finally {
+      if (!_disposed && _librarySyncSeq == syncToken) {
+        _isSyncingLibrary = false;
+        _syncExpectedTotal = null;
+        _activeLibrarySync = null;
+        _syncFavouriteOverrides.clear();
+        _syncLastPlayedOverrides.clear();
+        notifyListeners();
+      }
+    }
+  }
+
+  List<GameSummary> _applyLocalSyncOverrides(List<GameSummary> games) {
+    if (_syncFavouriteOverrides.isEmpty && _syncLastPlayedOverrides.isEmpty) {
+      return games;
+    }
+    return [
+      for (final game in games)
+        if (_syncFavouriteOverrides.containsKey(game.id) ||
+            _syncLastPlayedOverrides.containsKey(game.id))
+          game.copyWith(
+            favourite: _syncFavouriteOverrides[game.id],
+            lastPlayed: _syncLastPlayedOverrides[game.id],
+          )
+        else
+          game,
+    ];
+  }
+
+  GameSummary? _findGame(String gameId) {
+    for (final page in _pageWindow.values) {
+      for (final game in page) {
+        if (game.id == gameId) return game;
+      }
+    }
+    final instanceId = _activeCacheInstanceId;
+    if (instanceId == null || _libraryCache.isClosed) return null;
+    return _libraryCache.getGameById(instanceId, gameId);
   }
 
   void _replaceInstance(PairedInstance updated) {

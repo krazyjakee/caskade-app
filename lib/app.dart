@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'data/library_cache.dart';
 import 'data/thumbnail_cache.dart';
 import 'platform/active_session_controls.dart';
 import 'platform/multicast_lock.dart';
@@ -26,6 +27,7 @@ class CaskadeApp extends StatefulWidget {
     this.multicastLockBridge,
     this.appearanceController,
     this.thumbnailCache,
+    this.libraryCache,
     super.key,
   });
 
@@ -48,6 +50,9 @@ class CaskadeApp extends StatefulWidget {
   /// Injectable LRU thumbnail cache for disk persistence or tests.
   final ThumbnailDiskCache? thumbnailCache;
 
+  /// Injectable SQLite FTS5 library cache for offline snapshots or tests.
+  final LibraryCache? libraryCache;
+
   @override
   State<CaskadeApp> createState() => _CaskadeAppState();
 }
@@ -65,6 +70,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
       activeSessionBridge: widget.activeSessionBridge,
       multicastLockBridge: widget.multicastLockBridge,
       thumbnailCache: widget.thumbnailCache,
+      libraryCache: widget.libraryCache,
     );
     _ownsAppearanceController = widget.appearanceController == null;
     _appearanceController =
