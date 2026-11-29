@@ -35,10 +35,12 @@ case "$artifact" in
     # and stderr over time. Capture both: verification still fails closed via
     # the command's exit status, while the fingerprint parser sees either form.
     output="$("$apksigner" verify --verbose --print-certs "$artifact" 2>&1)"
-    mapfile -t fingerprints < <(
-      sed -nE 's/^.*certificate SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+)[[:space:]]*$/\1/p' <<<"$output" |
-        tr '[:upper:]' '[:lower:]' | tr -d ':' | sort -u
-    )
+    fingerprints=()
+    while IFS= read -r fp; do
+      [ -n "$fp" ] && fingerprints+=("$fp")
+    done <<EOF
+$(sed -nE 's/^.*certificate SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+)[[:space:]]*$/\1/p' <<<"$output" | tr '[:upper:]' '[:lower:]' | tr -d ':' | sort -u)
+EOF
     ;;
   *.aab)
     # AABs use the JAR signature scheme. Upload keys are intentionally
@@ -50,9 +52,12 @@ case "$artifact" in
       exit 1
     fi
     output="$(keytool -printcert -jarfile "$artifact")"
-    mapfile -t fingerprints < <(
-      awk -F': ' '/SHA256:/ {gsub(":", "", $2); print tolower($2); exit}' <<<"$output"
-    )
+    fingerprints=()
+    while IFS= read -r fp; do
+      [ -n "$fp" ] && fingerprints+=("$fp")
+    done <<EOF
+$(awk -F': ' '/SHA256:/ {gsub(":", "", $2); print tolower($2); exit}' <<<"$output")
+EOF
     ;;
   *)
     echo "Expected an .apk or .aab artifact, got: $artifact" >&2

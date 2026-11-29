@@ -244,9 +244,12 @@ void main() {
         await tester.tap(find.text('About Caskade Companion'));
         await tester.pumpAndSettle();
 
+        final bundled = LegalNoticesBundle.parse(
+          File('assets/notices.generated.json').readAsStringSync(),
+        );
         expect(find.text('About'), findsOneWidget);
         expect(find.text('Caskade Companion'), findsOneWidget);
-        expect(find.text('Version 0.1.0 (build 1)'), findsOneWidget);
+        expect(find.text(bundled.app.formattedVersion), findsOneWidget);
         expect(find.text('Third-party licences'), findsOneWidget);
       },
     );
