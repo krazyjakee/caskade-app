@@ -2111,8 +2111,7 @@
   "devicesWolInvalidMac": "Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.",
   "@devicesWolInvalidMac": {
     "description": "Validation error shown when the entered Wake-on-LAN MAC address is invalid."
-  }
-,
+  },
   "installQueueTitle": "Install queue",
   "@installQueueTitle": {
     "description": "Title of the Install queue screen and tooltip of the toolbar button that opens it."
@@ -2486,5 +2485,173 @@
   "qrScannerAddUrlInsteadSemantics": "Add URL instead",
   "@qrScannerAddUrlInsteadSemantics": {
     "description": "Accessible label without ellipsis for the Add URL instead button."
+  },
+  "streamToPhone": "Stream to this phone",
+  "@streamToPhone": {
+    "description": "Button on a game page, and the title of its sheet, for streaming the game from the connected computer to this phone through the Moonlight app."
+  },
+  "streamSetUpPrompt": "Set up streaming…",
+  "@streamSetUpPrompt": {
+    "description": "Button opening the steps that set up Moonlight on this phone for streaming from the connected computer."
+  },
+  "streamSetUpSemantics": "Set up streaming",
+  "@streamSetUpSemantics": {
+    "description": "Accessible label without ellipsis for the Set up streaming button."
+  },
+  "streamSheetIntro": "Moonlight plays {gameTitle} from {instanceName} on this phone, over your home network.",
+  "@streamSheetIntro": {
+    "description": "Introduction at the top of the streaming sheet. Moonlight is the name of a separate streaming app.",
+    "placeholders": {
+      "gameTitle": {
+        "type": "String",
+        "example": "Hades II"
+      },
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamStepGetMoonlight": "Get Moonlight, the free streaming app.",
+  "@streamStepGetMoonlight": {
+    "description": "First step of the streaming setup, shown when Moonlight may not be installed."
+  },
+  "streamMoonlightInstalled": "Moonlight is installed.",
+  "@streamMoonlightInstalled": {
+    "description": "First step of the streaming setup, shown when Moonlight is already installed."
+  },
+  "streamActionGetMoonlight": "Get Moonlight",
+  "@streamActionGetMoonlight": {
+    "description": "Button opening Moonlight's page in the phone's app store."
+  },
+  "streamStepChoosePc": "Open Moonlight and choose {instanceName}.",
+  "@streamStepChoosePc": {
+    "description": "Second step of the streaming setup.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamActionOpenMoonlight": "Open Moonlight",
+  "@streamActionOpenMoonlight": {
+    "description": "Button opening the Moonlight app."
+  },
+  "streamStepEnterCode": "Moonlight shows a four-digit code. Enter it here.",
+  "@streamStepEnterCode": {
+    "description": "Third step of the streaming setup, when the code can be sent from this phone."
+  },
+  "streamStepEnterCodeOnHost": "Moonlight shows a four-digit code. Enter it on {instanceName} in Settings → Streaming.",
+  "@streamStepEnterCodeOnHost": {
+    "description": "Third step of the streaming setup, when the code must be typed on the computer itself.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamCodeLabel": "Code from Moonlight",
+  "@streamCodeLabel": {
+    "description": "Label of the field for the four-digit pairing code Moonlight shows."
+  },
+  "streamPaired": "Moonlight is paired with {instanceName}.",
+  "@streamPaired": {
+    "description": "Shown after the pairing code was accepted.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamStepStart": "Then press Stream to play.",
+  "@streamStepStart": {
+    "description": "Last step of the streaming setup on Android, where Caskade can open the game in Moonlight."
+  },
+  "streamStepChooseGame": "Then choose {appName} in Moonlight.",
+  "@streamStepChooseGame": {
+    "description": "Last step of the streaming setup on iPhone and iPad, where the user picks the game in Moonlight.",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "example": "Hades II"
+      }
+    }
+  },
+  "streamActionStream": "Stream",
+  "@streamActionStream": {
+    "description": "Button starting the game in Moonlight on this phone."
+  },
+  "streamIosNote": "On iPhone and iPad, Caskade can't open Moonlight for you yet.",
+  "@streamIosNote": {
+    "description": "Note in the streaming sheet on iOS, where Moonlight can't be opened from another app."
+  },
+  "streamCouldNotOpen": "Couldn't open Moonlight. Is it installed?",
+  "@streamCouldNotOpen": {
+    "description": "Error when Moonlight couldn't be opened."
+  },
+  "streamCouldNotOpenStore": "Couldn't open the app store.",
+  "@streamCouldNotOpenStore": {
+    "description": "Error when the app store page for Moonlight couldn't be opened."
+  },
+  "streamPairErrorInvalidCode": "The code is four digits.",
+  "@streamPairErrorInvalidCode": {
+    "description": "Error for a pairing code that isn't four digits."
+  },
+  "streamPairErrorNoRequest": "{instanceName} isn't waiting for a code. Choose {instanceName} in Moonlight first.",
+  "@streamPairErrorNoRequest": {
+    "description": "Error when the computer has no pending Moonlight pairing.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamPairErrorSeveral": "Several devices are pairing with {instanceName}. Enter the code on {instanceName} in Settings → Streaming.",
+  "@streamPairErrorSeveral": {
+    "description": "Error when several devices are pairing with the computer at once.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamPairErrorNotHosting": "{instanceName} isn't hosting streams right now.",
+  "@streamPairErrorNotHosting": {
+    "description": "Error when the computer has streaming hosting off or not running.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamPairErrorForbidden": "Only an admin can pair Moonlight. Sign in as an admin on {instanceName}, or enter the code there.",
+  "@streamPairErrorForbidden": {
+    "description": "Error when the account signed in on the computer isn't an admin.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamPairErrorDisabled": "{instanceName} doesn't take remote control requests. Enter the code there instead.",
+  "@streamPairErrorDisabled": {
+    "description": "Error when remote control is turned off on the computer.",
+    "placeholders": {
+      "instanceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "streamPairErrorGeneric": "Couldn't pair Moonlight. Try again.",
+  "@streamPairErrorGeneric": {
+    "description": "Error when pairing failed for another reason."
   }
 }

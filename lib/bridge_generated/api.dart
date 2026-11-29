@@ -153,6 +153,17 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
   /// immediately re-probes UDP sockets and direct/relay paths.
   Future<void> notifyNetworkChange();
 
+  /// Relays the four-digit code the phone's Moonlight shows while it pairs
+  /// with `endpoint_id`'s streaming host (`CompanionCommand::PairStream`).
+  ///
+  /// The code is checked first: anything but four digits is refused before
+  /// it is sent. Returns the host's `CompanionEvent::CommandResult`: `ok`,
+  /// or a refusal with a `code` (see [`crate::protocol::result_code`]).
+  Future<CompanionEvent> pairStream({
+    required String endpointId,
+    required String code,
+  });
+
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.
   Future<PairedPeerSummary> pairWithLink({required String rawLink});

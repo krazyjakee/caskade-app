@@ -51,13 +51,23 @@ Desktop Caskade already implements `Purpose::Play` for starting a game on anothe
 | Companion → Host | `openView` | Navigates the window to `/`, `/library`, `/collections`, `/store`, `/settings`, or `/activity`. |
 | Companion → Host | `syncNow` | Requests an immediate library sync round. |
 | Companion → Host | `requestInstall` | `{"type":"requestInstall","url":"…"}`: asks the host to queue an install from an `https://`, `http://` or `magnet:` URL (a `caskade://install?url=…` link is unwrapped first) for its user to confirm. Local paths, `file:` URLs and `?path=` links are refused before sending, and again by the host. |
-| Host → Companion | `state` | Live state snapshot pushed on connect and on state changes; `canRequestInstall` says whether `requestInstall` is accepted right now (omitted, so `false`, on older hosts). |
+| Companion → Host | `pairStream` | `{"type":"pairStream","code":"4821"}`: relays the four-digit code the phone's Moonlight shows while pairing with the host's streaming host. Anything but four digits is refused before sending; the host enters it for the one device waiting to pair, for an admin with remote control on. |
+| Host → Companion | `state` | Live state snapshot pushed on connect and on state changes; `canRequestInstall` says whether `requestInstall` is accepted right now, `streamHostId` is the id Moonlight knows the host's streaming host by while it hosts, and `canPairStream` says whether `pairStream` is accepted (each omitted on older hosts). |
 | Host → Companion | `games` | Bounded page of library summaries answering `listGames`. |
-| Host → Companion | `commandResult` | Confirmation or human-readable refusal for a command, with an optional `code` (`disabled`, `forbidden`, `invalidUrl`, `unavailable`) and, for `requestInstall`, the host's `requestId`. Both are omitted when absent, so older replies still parse. |
+| Host → Companion | `commandResult` | Confirmation or human-readable refusal for a command, with an optional `code` (`disabled`, `forbidden`, `invalidUrl`, `unavailable`, and for `pairStream` also `notHosting`, `noPairRequest`, `severalPairRequests`, `invalidCode`) and, for `requestInstall`, the host's `requestId`. Both are omitted when absent, so older replies still parse. |
 
 ## Install requests and the offline queue
 
 Scanning a game's QR code (the unified scanner on **Install queue** routes `caskade://pair` codes to pairing and install links to installing; **Devices → Scan QR code…** also takes `caskade://install` codes), opening a `caskade://install?url=…` deep link, or **Add URL…** validates the link on the phone (`lib/models/install_request.dart`, mirrored by `rust/src/install_url.rs`) and shows a confirmation sheet with the link's host or magnet `dn` name and a target-device selector. Download URLs can carry signed tokens, so logs, `toString()` and the UI show only that host or name.
+
+### Streaming to the phone
+
+While the host hosts streams, `ListGames` gives each game it offers a `streamApp`, its app name on the host, cached with the game (`stream_app` in the library cache). The game page then shows **Stream to this phone**, which hands the game to the phone's own Moonlight (`MoonlightBridge`, channel `dev.caskade.app/moonlight`):
+
+- **Android**: `MoonlightChannel.kt` opens Moonlight's exported `com.limelight.ShortcutTrampoline` with `UUID` (`streamHostId`) and `AppName` (`streamApp`). Moonlight must already be paired with the host; when it isn't installed, Stream shows the setup steps instead. The manifest's `<queries>` names `com.limelight` so the app can see it.
+- **iOS**: Moonlight registers no URL scheme, so it can't be checked for or opened from another app (moonlight-stream/moonlight-ios#742). `MoonlightChannel.swift` only opens its App Store page, and the steps end with "choose the game in Moonlight".
+
+The setup steps (`StreamSheet`) are: get Moonlight, open it and choose the computer, enter the four-digit code it shows (relayed with `pairStream` when `canPairStream`, otherwise entered on the computer in Settings → Streaming), then stream.
 
 An online target that reports `canRequestInstall` gets `requestInstall` straight away; otherwise the request is saved to the **Install queue** (`InstallQueueController`, persisted in SQLite by `InstallQueueStore`: id, target, URL, label, created time, status `queued`/`sending`/`sent`/`failed`, last error). When a target with waiting requests comes back online, a banner offers to send them; each request is sent at most once at a time. The queue screen groups requests by device with **Send now**, **Change device…**, **Move to top**, **Remove**, **Send all**, **Clear completed** and **Clear all…**.
 

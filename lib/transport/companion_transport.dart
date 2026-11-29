@@ -9,6 +9,7 @@ import '../models/game.dart';
 import '../models/game_detail.dart';
 import '../models/install_request.dart';
 import '../models/remote_command.dart';
+import '../models/stream_handoff.dart';
 
 /// Exception thrown when a paired Caskade host explicitly refuses a remote
 /// command via `CommandResult { ok: false, message: ... }` (for example an
@@ -32,6 +33,14 @@ class InstallRequestRefusedException extends CommandRefusedException {
   const InstallRequestRefusedException(super.message, {this.code});
 
   final InstallRefusalCode? code;
+}
+
+/// A host's refusal of a Moonlight pairing code relayed with
+/// `CompanionCommand::PairStream`, with the wire `code` when it gave one.
+class StreamPairingRefusedException extends CommandRefusedException {
+  const StreamPairingRefusedException(super.message, {this.code});
+
+  final StreamPairRefusalCode? code;
 }
 
 /// A host's acceptance of `CompanionCommand::RequestInstall`: the install now
@@ -78,6 +87,8 @@ class InstanceStatePush {
     this.wolMacs = const <String>[],
     this.powerCapabilities = HostPowerCapabilities.none,
     this.canRequestInstall = false,
+    this.streamHostId,
+    this.canPairStream = false,
     this.link = LinkQuality.lan,
   });
 
@@ -91,6 +102,8 @@ class InstanceStatePush {
   final List<String> wolMacs;
   final HostPowerCapabilities powerCapabilities;
   final bool canRequestInstall;
+  final String? streamHostId;
+  final bool canPairStream;
   final LinkQuality link;
 }
 
@@ -232,6 +245,18 @@ abstract class CompanionTransport {
     String instanceId,
     InstallLink link,
   );
+
+  /// Relays the four-digit [code] the phone's Moonlight shows while it pairs
+  /// with `instanceId`'s streaming host (`CompanionCommand::PairStream`).
+  ///
+  /// Throws [StreamPairingRefusedException] when the host refuses, and
+  /// [StateError] when it can't be reached.
+  Future<void> pairStream(String instanceId, String code) async {
+    throw const StreamPairingRefusedException(
+      'This connection can\'t pair Moonlight.',
+      code: StreamPairRefusalCode.unavailable,
+    );
+  }
 
   /// Persists a manual Wake-on-LAN MAC override for `instanceId`, or clears it
   /// when [wakeMacs] is empty so future host-advertised `wolMacs` can be

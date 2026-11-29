@@ -8,12 +8,16 @@ import '../models/game.dart';
 import '../models/game_detail.dart';
 import '../models/install_request.dart';
 import '../models/remote_command.dart';
+import '../models/stream_handoff.dart';
 import 'companion_transport.dart';
 
 /// Offline fixture transport for UI development, previews, and widget tests.
 ///
 /// Mirrors Caskade's `CASKADE_FIXTURES=1` philosophy: realistic household
 /// devices, pairing flows, and library games with zero network access.
+/// The demo living-room TV's streaming host id, as its Moonlight knows it.
+const String demoStreamHostId = '5d1c6a2e-8f43-4b7a-9c0e-2a6b3f4d5e71';
+
 class DemoCompanionTransport implements CompanionTransport {
   DemoCompanionTransport()
     : _paired = [
@@ -35,6 +39,8 @@ class DemoCompanionTransport implements CompanionTransport {
             shutdown: true,
           ),
           canRequestInstall: true,
+          streamHostId: demoStreamHostId,
+          canPairStream: true,
           runningGameId: 'hades-ii',
           runningGameTitle: 'Hades II',
           lastSync: DateTime.now().subtract(const Duration(minutes: 2)),
@@ -83,6 +89,7 @@ class DemoCompanionTransport implements CompanionTransport {
           genres: const ['Roguelike', 'Action'],
           summary:
               'Battle beyond the Underworld using dark sorcery to take on the Titan of Time.',
+          streamApp: 'Hades II',
         ),
         GameSummary(
           id: 'celeste',
@@ -98,6 +105,7 @@ class DemoCompanionTransport implements CompanionTransport {
           genres: const ['Platformer', 'Indie'],
           summary:
               'Help Madeline survive her inner demons on her journey to the top of Celeste Mountain.',
+          streamApp: 'Celeste',
         ),
         GameSummary(
           id: 'metroid-prime',
@@ -113,6 +121,7 @@ class DemoCompanionTransport implements CompanionTransport {
           genres: const ['Action', 'Adventure'],
           summary:
               'Explore Tallon IV from Samus Aran’s visor in this atmospheric sci-fi classic.',
+          streamApp: 'Metroid Prime',
         ),
         GameSummary(
           id: 'hollow-knight',
@@ -128,6 +137,7 @@ class DemoCompanionTransport implements CompanionTransport {
           genres: const ['Metroidvania', 'Adventure'],
           summary:
               'Forge your own path through Hallownest, a vast ruined kingdom of insects and heroes.',
+          streamApp: 'Hollow Knight',
         ),
         GameSummary(
           id: 'chrono-trigger',
@@ -173,6 +183,7 @@ class DemoCompanionTransport implements CompanionTransport {
           genres: const ['Exploration', 'Mystery'],
           summary:
               'Unravel the mysteries of a handcrafted solar system trapped in an endless time loop.',
+          streamApp: 'Outer Wilds',
         ),
       ];
 
@@ -261,6 +272,8 @@ class DemoCompanionTransport implements CompanionTransport {
         discoveredWolMacs: nextDiscovered,
         powerCapabilities: push.powerCapabilities,
         canRequestInstall: push.canRequestInstall,
+        streamHostId: push.streamHostId,
+        canPairStream: push.canPairStream,
         runningGameId: push.runningGameId,
         runningGameTitle: push.runningGameTitle,
         link: current.link.isReachable ? current.link : push.link,
@@ -608,6 +621,49 @@ class DemoCompanionTransport implements CompanionTransport {
     return InstallRequestReceipt(
       requestId: 'demo-install-${_sentInstallRequests.length}',
     );
+  }
+
+  final List<(String instanceId, String code)> _sentStreamCodes =
+      <(String, String)>[];
+
+  /// Moonlight pairing codes relayed to each instance, in order.
+  List<(String instanceId, String code)> get sentStreamCodes =>
+      List<(String, String)>.unmodifiable(_sentStreamCodes);
+
+  /// Makes the next [pairStream] fail with this code (tests).
+  StreamPairRefusalCode? nextStreamPairRefusal;
+
+  @override
+  Future<void> pairStream(String instanceId, String code) async {
+    final index = _indexOfPaired(instanceId);
+    if (index == -1) {
+      throw StateError('That device isn\'t paired.');
+    }
+    final instance = _paired[index];
+    if (!instance.link.isReachable) {
+      throw StateError('${instance.name} is out of reach.');
+    }
+    if (!isStreamPairingCode(code)) {
+      throw const StreamPairingRefusedException(
+        'The code is four digits.',
+        code: StreamPairRefusalCode.invalidCode,
+      );
+    }
+    if (!instance.hostsStreams) {
+      throw StreamPairingRefusedException(
+        '${instance.name} isn\'t hosting streams.',
+        code: StreamPairRefusalCode.notHosting,
+      );
+    }
+    final refusal = nextStreamPairRefusal;
+    if (refusal != null) {
+      nextStreamPairRefusal = null;
+      throw StreamPairingRefusedException(
+        'The demo host refused the code.',
+        code: refusal,
+      );
+    }
+    _sentStreamCodes.add((instanceId, code.trim()));
   }
 
   @override

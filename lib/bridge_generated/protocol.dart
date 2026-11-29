@@ -48,6 +48,12 @@ sealed class CompanionCommand with _$CompanionCommand {
   /// first, and never log it: download URLs can carry signed tokens.
   const factory CompanionCommand.requestInstall({required String url}) =
       CompanionCommand_RequestInstall;
+
+  /// Relays the four-digit code the phone's own stream client (Moonlight)
+  /// shows while it pairs with the host's streaming host; the host enters
+  /// it for the one device waiting to pair.
+  const factory CompanionCommand.pairStream({required String code}) =
+      CompanionCommand_PairStream;
 }
 
 @freezed
@@ -89,6 +95,10 @@ class CompanionGame {
   final List<String> genres;
   final String description;
 
+  /// The game's app name on the host's streaming host, for the phone's
+  /// stream client to start it by, while the host offers it.
+  final String? streamApp;
+
   const CompanionGame({
     required this.id,
     required this.title,
@@ -101,6 +111,7 @@ class CompanionGame {
     this.releaseDate,
     required this.genres,
     required this.description,
+    this.streamApp,
   });
 
   @override
@@ -115,7 +126,8 @@ class CompanionGame {
       lastPlayedAtMs.hashCode ^
       releaseDate.hashCode ^
       genres.hashCode ^
-      description.hashCode;
+      description.hashCode ^
+      streamApp.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -132,7 +144,8 @@ class CompanionGame {
           lastPlayedAtMs == other.lastPlayedAtMs &&
           releaseDate == other.releaseDate &&
           genres == other.genres &&
-          description == other.description;
+          description == other.description &&
+          streamApp == other.streamApp;
 }
 
 /// Availability status of a game on the host instance.
@@ -184,6 +197,14 @@ class InstanceState {
   /// now: remote control is on and the active account may install.
   final bool canRequestInstall;
 
+  /// The id stream clients (Moonlight) know the host's streaming host by
+  /// (its `/serverinfo` `uniqueid`), while it hosts and answers.
+  final String? streamHostId;
+
+  /// Whether the host accepts [`CompanionCommand::PairStream`] right now:
+  /// it hosts streams, remote control is on and an admin is signed in.
+  final bool canPairStream;
+
   const InstanceState({
     required this.deviceName,
     this.activeAccount,
@@ -194,6 +215,8 @@ class InstanceState {
     required this.wolMacs,
     required this.powerCapabilities,
     required this.canRequestInstall,
+    this.streamHostId,
+    required this.canPairStream,
   });
 
   @override
@@ -206,7 +229,9 @@ class InstanceState {
       runningSessionId.hashCode ^
       wolMacs.hashCode ^
       powerCapabilities.hashCode ^
-      canRequestInstall.hashCode;
+      canRequestInstall.hashCode ^
+      streamHostId.hashCode ^
+      canPairStream.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -221,7 +246,9 @@ class InstanceState {
           runningSessionId == other.runningSessionId &&
           wolMacs == other.wolMacs &&
           powerCapabilities == other.powerCapabilities &&
-          canRequestInstall == other.canRequestInstall;
+          canRequestInstall == other.canRequestInstall &&
+          streamHostId == other.streamHostId &&
+          canPairStream == other.canPairStream;
 }
 
 /// System power action a paired companion can request on a desktop host.

@@ -151,6 +151,12 @@ pub enum CompanionCommand {
     RequestInstall {
         url: String,
     },
+    /// Relays the four-digit code the phone's own stream client (Moonlight)
+    /// shows while it pairs with the host's streaming host; the host enters
+    /// it for the one device waiting to pair.
+    PairStream {
+        code: String,
+    },
 }
 
 /// Why a [`CompanionEvent::CommandResult`] refused a command (`code`), for the
@@ -164,6 +170,15 @@ pub mod result_code {
     pub const INVALID_URL: &str = "invalidUrl";
     /// The host couldn't queue the request.
     pub const UNAVAILABLE: &str = "unavailable";
+    /// `PairStream`: the host isn't hosting streams.
+    pub const NOT_HOSTING: &str = "notHosting";
+    /// `PairStream`: no device is waiting to pair with the streaming host.
+    pub const NO_PAIR_REQUEST: &str = "noPairRequest";
+    /// `PairStream`: several devices are waiting to pair, so the code must be
+    /// entered on the host itself.
+    pub const SEVERAL_PAIR_REQUESTS: &str = "severalPairRequests";
+    /// `PairStream`: the code isn't four digits.
+    pub const INVALID_CODE: &str = "invalidCode";
 }
 
 const fn is_false(value: &bool) -> bool {
@@ -194,6 +209,14 @@ pub struct InstanceState {
     /// now: remote control is on and the active account may install.
     #[serde(default, skip_serializing_if = "is_false")]
     pub can_request_install: bool,
+    /// The id stream clients (Moonlight) know the host's streaming host by
+    /// (its `/serverinfo` `uniqueid`), while it hosts and answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream_host_id: Option<String>,
+    /// Whether the host accepts [`CompanionCommand::PairStream`] right now:
+    /// it hosts streams, remote control is on and an admin is signed in.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub can_pair_stream: bool,
 }
 
 /// Availability status of a game on the host instance.
@@ -225,6 +248,10 @@ pub struct CompanionGame {
     pub genres: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// The game's app name on the host's streaming host, for the phone's
+    /// stream client to start it by, while the host offers it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream_app: Option<String>,
 }
 
 /// Events and replies sent from a connected Caskade desktop instance back to
@@ -396,8 +423,12 @@ mod tests {
             wol_macs: vec!["a4:bb:6d:12:34:56".into()],
             power_capabilities: caps,
             can_request_install: true,
+            stream_host_id: Some("HOST-UNIQUE-ID".into()),
+            can_pair_stream: true,
         });
         let encoded = serde_json::to_string(&event).expect("serialise event");
+        assert!(encoded.contains(r#""streamHostId":"HOST-UNIQUE-ID""#));
+        assert!(encoded.contains(r#""canPairStream":true"#));
         assert!(encoded.contains(r#""type":"state""#));
         assert!(encoded.contains(r#""deviceName":"Living room TV""#));
         assert!(encoded.contains(r#""wolMacs":["a4:bb:6d:12:34:56"]"#));
@@ -424,6 +455,8 @@ mod tests {
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
                 can_request_install: false,
+                stream_host_id: None,
+                can_pair_stream: false,
             })
         );
         // Empty wol_macs, empty power_capabilities and a false
@@ -432,6 +465,47 @@ mod tests {
         assert!(!legacy_reencoded.contains("wolMacs"));
         assert!(!legacy_reencoded.contains("powerCapabilities"));
         assert!(!legacy_reencoded.contains("canRequestInstall"));
+        assert!(!legacy_reencoded.contains("streamHostId"));
+        assert!(!legacy_reencoded.contains("canPairStream"));
+    }
+
+    #[test]
+    fn pair_stream_and_stream_apps_keep_the_desktop_wire_contract() {
+        let command = CompanionCommand::PairStream {
+            code: "0420".into(),
+        };
+        let encoded = serde_json::to_string(&command).unwrap();
+        assert_eq!(encoded, r#"{"type":"pairStream","code":"0420"}"#);
+        assert_eq!(
+            serde_json::from_str::<CompanionCommand>(&encoded).unwrap(),
+            command
+        );
+
+        let game: CompanionGame = serde_json::from_str(
+            r#"{"id":"g-1","title":"Hades II","platform":"PC","source":"","status":"installed","playtimeMs":0,"favorite":false,"streamApp":"Hades II"}"#,
+        )
+        .unwrap();
+        assert_eq!(game.stream_app.as_deref(), Some("Hades II"));
+        let older: CompanionGame = serde_json::from_str(
+            r#"{"id":"g-1","title":"Hades II","platform":"PC","source":"","status":"installed","playtimeMs":0,"favorite":false}"#,
+        )
+        .unwrap();
+        assert_eq!(older.stream_app, None);
+        assert!(!serde_json::to_string(&older).unwrap().contains("streamApp"));
+
+        for code in [
+            result_code::NOT_HOSTING,
+            result_code::NO_PAIR_REQUEST,
+            result_code::SEVERAL_PAIR_REQUESTS,
+            result_code::INVALID_CODE,
+        ] {
+            let refused = CompanionEvent::refused(code, "no");
+            assert!(
+                serde_json::to_string(&refused)
+                    .unwrap()
+                    .contains(&format!(r#""code":"{code}""#))
+            );
+        }
     }
 
     #[test]

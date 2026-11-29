@@ -13,6 +13,7 @@ import '../models/game.dart';
 import '../models/game_detail.dart';
 import '../models/install_request.dart';
 import '../models/remote_command.dart';
+import '../models/stream_handoff.dart';
 import '../platform/secure_keystore.dart';
 import 'companion_transport.dart';
 
@@ -55,6 +56,7 @@ GameSummary mapCompanionGame(bridge_protocol.CompanionGame game) {
     releaseYear: _parseReleaseYear(game.releaseDate),
     genres: List<String>.unmodifiable(game.genres),
     summary: game.description,
+    streamApp: game.streamApp,
   );
 }
 
@@ -75,6 +77,8 @@ InstanceStatePush mapInstanceStatePush(
     wolMacs: WakeMacParser.normaliseList(state.wolMacs),
     powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
     canRequestInstall: state.canRequestInstall,
+    streamHostId: state.streamHostId,
+    canPairStream: state.canPairStream,
   );
 }
 
@@ -100,6 +104,30 @@ InstallRequestReceipt mapInstallRequestReply(
             ? message
             : 'Install request was refused.',
         code: InstallRefusalCode.tryParse(code),
+      );
+    default:
+      throw StateError(
+        'Received an unexpected reply from Caskade. Make sure both apps are up to date.',
+      );
+  }
+}
+
+/// Maps the host's reply to `CompanionCommand::PairStream`, throwing
+/// [StreamPairingRefusedException] with the wire `code` when it was refused.
+void mapStreamPairReply(bridge_protocol.CompanionEvent reply) {
+  switch (reply) {
+    case bridge_protocol.CompanionEvent_CommandResult(ok: true):
+      return;
+    case bridge_protocol.CompanionEvent_CommandResult(
+      ok: false,
+      :final message,
+      :final code,
+    ):
+      throw StreamPairingRefusedException(
+        (message != null && message.trim().isNotEmpty)
+            ? message
+            : 'The pairing code was refused.',
+        code: StreamPairRefusalCode.tryParse(code),
       );
     default:
       throw StateError(
@@ -882,6 +910,21 @@ class FfiCompanionTransport implements CompanionTransport {
   });
 
   @override
+  Future<void> pairStream(String instanceId, String code) => _guard(() async {
+    if (!isStreamPairingCode(code)) {
+      throw const StreamPairingRefusedException(
+        'The code is four digits.',
+        code: StreamPairRefusalCode.invalidCode,
+      );
+    }
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    final reply = await client.pairStream(endpointId: key, code: code.trim());
+    mapStreamPairReply(reply);
+  });
+
+  @override
   Future<PairedInstance?> setWakeMacOverride(
     String instanceId,
     List<String> wakeMacs,
@@ -1107,6 +1150,8 @@ class FfiCompanionTransport implements CompanionTransport {
       discoveredWolMacs: nextDiscovered,
       powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
       canRequestInstall: state.canRequestInstall,
+      streamHostId: state.streamHostId,
+      canPairStream: state.canPairStream,
       runningGameId: state.runningGameId,
       runningGameTitle: state.runningGameTitle,
       link: current.link.isReachable ? current.link : LinkQuality.lan,

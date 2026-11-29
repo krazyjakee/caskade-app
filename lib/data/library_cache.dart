@@ -135,9 +135,15 @@ class LibraryCache {
         genres_text TEXT NOT NULL,
         summary TEXT NOT NULL,
         sync_generation INTEGER NOT NULL,
+        stream_app TEXT,
         PRIMARY KEY (instance_id, id)
       );
     ''');
+    // Caches from before streaming to the phone lack the stream app's name.
+    final columns = _db.select('PRAGMA table_info(games);');
+    if (!columns.any((column) => column['name'] == 'stream_app')) {
+      _db.execute('ALTER TABLE games ADD COLUMN stream_app TEXT;');
+    }
 
     _db.execute('''
       CREATE INDEX IF NOT EXISTS idx_games_instance_last_played
@@ -263,8 +269,9 @@ class LibraryCache {
           genres_json,
           genres_text,
           summary,
-          sync_generation
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          sync_generation,
+          stream_app
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(instance_id, id) DO UPDATE SET
           title = excluded.title,
           platform = excluded.platform,
@@ -278,7 +285,8 @@ class LibraryCache {
           genres_json = excluded.genres_json,
           genres_text = excluded.genres_text,
           summary = excluded.summary,
-          sync_generation = excluded.sync_generation;
+          sync_generation = excluded.sync_generation,
+          stream_app = excluded.stream_app;
       ''');
       try {
         for (final page in pages) {
@@ -299,6 +307,7 @@ class LibraryCache {
               game.genres.join(' '),
               game.summary,
               generation,
+              game.streamApp,
             ]);
           }
         }
@@ -444,7 +453,8 @@ class LibraryCache {
         g.last_played_ms,
         g.release_year,
         g.genres_json,
-        g.summary
+        g.summary,
+        g.stream_app
       FROM games g$joins
       WHERE $whereSql
       ORDER BY $orderBy
@@ -489,7 +499,8 @@ class LibraryCache {
         last_played_ms,
         release_year,
         genres_json,
-        summary
+        summary,
+        stream_app
       FROM games
       WHERE instance_id = ? AND id = ?
       LIMIT 1;
@@ -548,7 +559,8 @@ class LibraryCache {
         last_played_ms,
         release_year,
         genres_json,
-        summary
+        summary,
+        stream_app
       FROM games
       WHERE instance_id = ? AND last_played_ms IS NOT NULL
       ORDER BY last_played_ms DESC, title COLLATE NOCASE ASC, id ASC
@@ -650,6 +662,7 @@ class LibraryCache {
       releaseYear: row['release_year'] as int?,
       genres: genres,
       summary: row['summary'] as String,
+      streamApp: row['stream_app'] as String?,
     );
   }
 

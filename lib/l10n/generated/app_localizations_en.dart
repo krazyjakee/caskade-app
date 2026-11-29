@@ -1642,4 +1642,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qrScannerAddUrlInsteadSemantics => 'Add URL instead';
+
+  @override
+  String get streamToPhone => 'Stream to this phone';
+
+  @override
+  String get streamSetUpPrompt => 'Set up streaming…';
+
+  @override
+  String get streamSetUpSemantics => 'Set up streaming';
+
+  @override
+  String streamSheetIntro(String gameTitle, String instanceName) {
+    return 'Moonlight plays $gameTitle from $instanceName on this phone, over your home network.';
+  }
+
+  @override
+  String get streamStepGetMoonlight => 'Get Moonlight, the free streaming app.';
+
+  @override
+  String get streamMoonlightInstalled => 'Moonlight is installed.';
+
+  @override
+  String get streamActionGetMoonlight => 'Get Moonlight';
+
+  @override
+  String streamStepChoosePc(String instanceName) {
+    return 'Open Moonlight and choose $instanceName.';
+  }
+
+  @override
+  String get streamActionOpenMoonlight => 'Open Moonlight';
+
+  @override
+  String get streamStepEnterCode =>
+      'Moonlight shows a four-digit code. Enter it here.';
+
+  @override
+  String streamStepEnterCodeOnHost(String instanceName) {
+    return 'Moonlight shows a four-digit code. Enter it on $instanceName in Settings → Streaming.';
+  }
+
+  @override
+  String get streamCodeLabel => 'Code from Moonlight';
+
+  @override
+  String streamPaired(String instanceName) {
+    return 'Moonlight is paired with $instanceName.';
+  }
+
+  @override
+  String get streamStepStart => 'Then press Stream to play.';
+
+  @override
+  String streamStepChooseGame(String appName) {
+    return 'Then choose $appName in Moonlight.';
+  }
+
+  @override
+  String get streamActionStream => 'Stream';
+
+  @override
+  String get streamIosNote =>
+      'On iPhone and iPad, Caskade can\'t open Moonlight for you yet.';
+
+  @override
+  String get streamCouldNotOpen => 'Couldn\'t open Moonlight. Is it installed?';
+
+  @override
+  String get streamCouldNotOpenStore => 'Couldn\'t open the app store.';
+
+  @override
+  String get streamPairErrorInvalidCode => 'The code is four digits.';
+
+  @override
+  String streamPairErrorNoRequest(String instanceName) {
+    return '$instanceName isn\'t waiting for a code. Choose $instanceName in Moonlight first.';
+  }
+
+  @override
+  String streamPairErrorSeveral(String instanceName) {
+    return 'Several devices are pairing with $instanceName. Enter the code on $instanceName in Settings → Streaming.';
+  }
+
+  @override
+  String streamPairErrorNotHosting(String instanceName) {
+    return '$instanceName isn\'t hosting streams right now.';
+  }
+
+  @override
+  String streamPairErrorForbidden(String instanceName) {
+    return 'Only an admin can pair Moonlight. Sign in as an admin on $instanceName, or enter the code there.';
+  }
+
+  @override
+  String streamPairErrorDisabled(String instanceName) {
+    return '$instanceName doesn\'t take remote control requests. Enter the code there instead.';
+  }
+
+  @override
+  String get streamPairErrorGeneric => 'Couldn\'t pair Moonlight. Try again.';
 }

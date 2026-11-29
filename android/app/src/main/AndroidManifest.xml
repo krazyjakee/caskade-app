@@ -60,5 +60,8 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- The phone's Moonlight, which streams games from a paired Caskade
+             (MoonlightChannel): seen only to check it's installed and open it. -->
+        <package android:name="com.limelight" />
     </queries>
 </manifest>

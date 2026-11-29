@@ -46,6 +46,7 @@ class GameSummary {
     this.releaseYear,
     this.genres = const [],
     this.summary = '',
+    this.streamApp,
   });
 
   final String id;
@@ -60,6 +61,13 @@ class GameSummary {
   final int? releaseYear;
   final List<String> genres;
   final String summary;
+
+  /// The game's app name on its instance's streaming host
+  /// (`CompanionGame.streamApp`), which the phone's Moonlight starts it by;
+  /// `null` when the host doesn't offer it.
+  final String? streamApp;
+
+  bool get canStream => streamApp != null;
 
   GameSummary copyWith({
     bool? favourite,
@@ -80,6 +88,7 @@ class GameSummary {
       releaseYear: releaseYear,
       genres: genres,
       summary: summary,
+      streamApp: streamApp,
     );
   }
 

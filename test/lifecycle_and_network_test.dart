@@ -558,6 +558,7 @@ void main() {
               shutdown: false,
             ),
             canRequestInstall: false,
+            canPairStream: false,
           ),
           games: const <bridge_protocol.CompanionGame>[],
         );
@@ -601,6 +602,7 @@ void main() {
                 shutdown: false,
               ),
               canRequestInstall: false,
+              canPairStream: false,
             ),
           );
 
@@ -643,6 +645,7 @@ void main() {
                 shutdown: false,
               ),
               canRequestInstall: false,
+              canPairStream: false,
             ),
           );
           await resumedPush.future.timeout(const Duration(seconds: 2));
@@ -685,6 +688,7 @@ void main() {
                 shutdown: false,
               ),
               canRequestInstall: false,
+              canPairStream: false,
             ),
           );
           await postHandoffPush.future.timeout(const Duration(seconds: 2));

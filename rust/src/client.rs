@@ -788,7 +788,8 @@ impl ExpectedReply {
             | CompanionCommand::OpenView { .. }
             | CompanionCommand::SyncNow
             | CompanionCommand::PowerAction { .. }
-            | CompanionCommand::RequestInstall { .. } => Self::CommandResult,
+            | CompanionCommand::RequestInstall { .. }
+            | CompanionCommand::PairStream { .. } => Self::CommandResult,
         }
     }
 }
@@ -1234,6 +1235,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2038,6 +2041,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2057,6 +2062,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2075,6 +2082,7 @@ mod tests {
                         release_date: Some("2018-01-25".into()),
                         genres: vec!["Platformer".into()],
                         description: "Climb Celeste Mountain.".into(),
+                        stream_app: None,
                     }],
                     total: 1,
                 })
@@ -2100,6 +2108,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2127,6 +2137,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2260,6 +2272,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2339,6 +2353,8 @@ mod tests {
                         wol_macs: Vec::new(),
                         power_capabilities: PowerCapabilities::default(),
                         can_request_install: false,
+                        stream_host_id: None,
+                        can_pair_stream: false,
                     }))
                     .await
                     .unwrap();

@@ -8,6 +8,7 @@ Flutter companion app for **iOS** and **Android** to browse your [Caskade](https
 - **Library**: Search, filter (`All Games`, `Installed`, `Recently Played`, `Emulated`, `Favourites`), sort, star favourites, inspect details, and start games remotely.
 - **Couch Remote**: Drive Caskade's console mode and desktop shell from your phone with a tactile D-pad, `A`/`B`/`X`/`Y`, bumpers, `Guide`, and direct view shortcuts.
 - **Install from QR codes**: Scan a game's QR code, open a `caskade://install?url=…` link, or add a download URL to send it to a paired desktop for confirmation; requests for an offline desktop wait in the **Install queue** and are offered again when it comes back.
+- **Stream to this phone**: Play a game from a computer that hosts streams on this phone through the free Moonlight app. On Android, Stream opens the game in Moonlight directly; on iPhone and iPad, Caskade walks you through choosing it there. The code Moonlight shows while pairing can be typed into Caskade instead of on the computer.
 - **Devices & Pairing**: Discover nearby Caskade instances over mDNS, pair with a 6-digit verification code or a single-use `caskade://pair` link, switch between household machines, and forget devices cleanly.
 
 ## Architecture

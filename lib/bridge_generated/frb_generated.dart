@@ -72,7 +72,7 @@ class CaskadeCompanionBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2062176523;
+  int get rustContentHash => -1373268999;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -154,6 +154,12 @@ abstract class CaskadeCompanionBridgeApi extends BaseApi {
 
   Future<void> crateApiCompanionClientHandleNotifyNetworkChange({
     required CompanionClientHandle that,
+  });
+
+  Future<CompanionEvent> crateApiCompanionClientHandlePairStream({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required String code,
   });
 
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
@@ -854,6 +860,46 @@ class CaskadeCompanionBridgeApiImpl
       );
 
   @override
+  Future<CompanionEvent> crateApiCompanionClientHandlePairStream({
+    required CompanionClientHandle that,
+    required String endpointId,
+    required String code,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCompanionClientHandle(
+            that,
+            serializer,
+          );
+          sse_encode_String(endpointId, serializer);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_companion_event,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCompanionClientHandlePairStreamConstMeta,
+        argValues: [that, endpointId, code],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCompanionClientHandlePairStreamConstMeta =>
+      const TaskConstMeta(
+        debugName: "CompanionClientHandle_pair_stream",
+        argNames: ["that", "endpointId", "code"],
+      );
+
+  @override
   Future<PairedPeerSummary> crateApiCompanionClientHandlePairWithLink({
     required CompanionClientHandle that,
     required String rawLink,
@@ -870,7 +916,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -906,7 +952,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -942,7 +988,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -982,7 +1028,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -1022,7 +1068,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1060,7 +1106,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -1101,7 +1147,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1143,7 +1189,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1179,7 +1225,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1219,7 +1265,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1260,7 +1306,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 25,
+              funcId: 26,
               port: port_,
             );
           },
@@ -1303,7 +1349,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 26,
+              funcId: 27,
               port: port_,
             );
           },
@@ -1346,7 +1392,7 @@ class CaskadeCompanionBridgeApiImpl
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 27,
+              funcId: 28,
               port: port_,
             );
           },
@@ -1386,7 +1432,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1428,7 +1474,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1461,7 +1507,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1492,7 +1538,7 @@ class CaskadeCompanionBridgeApiImpl
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1528,7 +1574,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1564,7 +1610,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1602,7 +1648,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1638,7 +1684,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1673,7 +1719,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1705,7 +1751,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1735,7 +1781,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1769,7 +1815,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1800,7 +1846,7 @@ class CaskadeCompanionBridgeApiImpl
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 41,
             port: port_,
           );
         },
@@ -2068,6 +2114,8 @@ class CaskadeCompanionBridgeApiImpl
         );
       case 12:
         return CompanionCommand_RequestInstall(url: dco_decode_String(raw[1]));
+      case 13:
+        return CompanionCommand_PairStream(code: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
     }
@@ -2106,8 +2154,8 @@ class CaskadeCompanionBridgeApiImpl
   CompanionGame dco_decode_companion_game(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return CompanionGame(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -2120,6 +2168,7 @@ class CaskadeCompanionBridgeApiImpl
       releaseDate: dco_decode_opt_String(arr[8]),
       genres: dco_decode_list_String(arr[9]),
       description: dco_decode_String(arr[10]),
+      streamApp: dco_decode_opt_String(arr[11]),
     );
   }
 
@@ -2221,8 +2270,8 @@ class CaskadeCompanionBridgeApiImpl
   InstanceState dco_decode_instance_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return InstanceState(
       deviceName: dco_decode_String(arr[0]),
       activeAccount: dco_decode_opt_String(arr[1]),
@@ -2233,6 +2282,8 @@ class CaskadeCompanionBridgeApiImpl
       wolMacs: dco_decode_list_String(arr[6]),
       powerCapabilities: dco_decode_power_capabilities(arr[7]),
       canRequestInstall: dco_decode_bool(arr[8]),
+      streamHostId: dco_decode_opt_String(arr[9]),
+      canPairStream: dco_decode_bool(arr[10]),
     );
   }
 
@@ -2723,6 +2774,9 @@ class CaskadeCompanionBridgeApiImpl
       case 12:
         var var_url = sse_decode_String(deserializer);
         return CompanionCommand_RequestInstall(url: var_url);
+      case 13:
+        var var_code = sse_decode_String(deserializer);
+        return CompanionCommand_PairStream(code: var_code);
       default:
         throw UnimplementedError('');
     }
@@ -2776,6 +2830,7 @@ class CaskadeCompanionBridgeApiImpl
     var var_releaseDate = sse_decode_opt_String(deserializer);
     var var_genres = sse_decode_list_String(deserializer);
     var var_description = sse_decode_String(deserializer);
+    var var_streamApp = sse_decode_opt_String(deserializer);
     return CompanionGame(
       id: var_id,
       title: var_title,
@@ -2788,6 +2843,7 @@ class CaskadeCompanionBridgeApiImpl
       releaseDate: var_releaseDate,
       genres: var_genres,
       description: var_description,
+      streamApp: var_streamApp,
     );
   }
 
@@ -2916,6 +2972,8 @@ class CaskadeCompanionBridgeApiImpl
     var var_wolMacs = sse_decode_list_String(deserializer);
     var var_powerCapabilities = sse_decode_power_capabilities(deserializer);
     var var_canRequestInstall = sse_decode_bool(deserializer);
+    var var_streamHostId = sse_decode_opt_String(deserializer);
+    var var_canPairStream = sse_decode_bool(deserializer);
     return InstanceState(
       deviceName: var_deviceName,
       activeAccount: var_activeAccount,
@@ -2926,6 +2984,8 @@ class CaskadeCompanionBridgeApiImpl
       wolMacs: var_wolMacs,
       powerCapabilities: var_powerCapabilities,
       canRequestInstall: var_canRequestInstall,
+      streamHostId: var_streamHostId,
+      canPairStream: var_canPairStream,
     );
   }
 
@@ -3545,6 +3605,9 @@ class CaskadeCompanionBridgeApiImpl
       case CompanionCommand_RequestInstall(url: final url):
         sse_encode_i_32(12, serializer);
         sse_encode_String(url, serializer);
+      case CompanionCommand_PairStream(code: final code):
+        sse_encode_i_32(13, serializer);
+        sse_encode_String(code, serializer);
     }
   }
 
@@ -3593,6 +3656,7 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_opt_String(self.releaseDate, serializer);
     sse_encode_list_String(self.genres, serializer);
     sse_encode_String(self.description, serializer);
+    sse_encode_opt_String(self.streamApp, serializer);
   }
 
   @protected
@@ -3701,6 +3765,8 @@ class CaskadeCompanionBridgeApiImpl
     sse_encode_list_String(self.wolMacs, serializer);
     sse_encode_power_capabilities(self.powerCapabilities, serializer);
     sse_encode_bool(self.canRequestInstall, serializer);
+    sse_encode_opt_String(self.streamHostId, serializer);
+    sse_encode_bool(self.canPairStream, serializer);
   }
 
   @protected
@@ -4101,6 +4167,22 @@ class CompanionClientHandleImpl extends RustOpaque
   /// immediately re-probes UDP sockets and direct/relay paths.
   Future<void> notifyNetworkChange() => CaskadeCompanionBridge.instance.api
       .crateApiCompanionClientHandleNotifyNetworkChange(that: this);
+
+  /// Relays the four-digit code the phone's Moonlight shows while it pairs
+  /// with `endpoint_id`'s streaming host (`CompanionCommand::PairStream`).
+  ///
+  /// The code is checked first: anything but four digits is refused before
+  /// it is sent. Returns the host's `CompanionEvent::CommandResult`: `ok`,
+  /// or a refusal with a `code` (see [`crate::protocol::result_code`]).
+  Future<CompanionEvent> pairStream({
+    required String endpointId,
+    required String code,
+  }) => CaskadeCompanionBridge.instance.api
+      .crateApiCompanionClientHandlePairStream(
+        that: this,
+        endpointId: endpointId,
+        code: code,
+      );
 
   /// Pairs with a desktop Caskade instance using a `caskade://pair?t=…` link
   /// without exposing the exchanged capability grants to Dart.

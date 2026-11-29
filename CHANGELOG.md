@@ -6,6 +6,7 @@ All notable changes to the Caskade Companion app (`caskade-app`) are documented 
 
 ### Added
 
+- Stream to this phone: a game page offers to stream the game from a computer that hosts streams through the phone's own Moonlight app. Android opens the game in Moonlight directly; iOS shows the steps, since Moonlight can't be opened from another app there yet. The four-digit code Moonlight shows while pairing can be entered in the app and is relayed to the computer.
 - Install games from a QR code, a `caskade://install?url=…` link or a pasted https/http/magnet link: the paired computer asks its user to confirm before anything downloads. Requests for an offline computer wait in an Install Queue (send now, change device, move to top, remove, send all, clear) that survives restarts and offers to send when the computer is back (#34).
 - Live camera preview and on-device QR decoding (CameraX with ZXing on Android, AVFoundation on iOS); no ML Kit or Play services (#33).
 - iOS privacy manifest (`PrivacyInfo.xcprivacy`) and `ITSAppUsesNonExemptEncryption = false` (#28).

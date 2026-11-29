@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
+import '../platform/moonlight_bridge.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
@@ -16,6 +17,7 @@ import '../widgets/launch_wait_banner.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stop_game_dialog.dart';
+import '../widgets/stream_sheet.dart';
 
 /// Full-screen game detail page mirroring Caskade's Game view essentials for
 /// mobile: hero header with one-press Play/Stop & favourite toggle, release
@@ -26,12 +28,17 @@ class GameDetailScreen extends StatelessWidget {
     required this.controller,
     required this.gameId,
     this.initialGame,
+    this.moonlight,
     super.key,
   });
 
   final CompanionController controller;
   final String gameId;
   final GameSummary? initialGame;
+
+  /// This phone's Moonlight, for streaming the game here; the platform's
+  /// by default.
+  final MoonlightBridge? moonlight;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +71,7 @@ class GameDetailScreen extends StatelessWidget {
                   controller: controller,
                   gameId: gameId,
                   initialGame: initialGame,
+                  moonlight: moonlight,
                   padding: EdgeInsets.fromLTRB(
                     horizontalPad,
                     basePad.top,
@@ -89,6 +97,7 @@ class GameDetailView extends StatefulWidget {
     required this.gameId,
     this.initialGame,
     this.padding,
+    this.moonlight,
     super.key,
   });
 
@@ -96,6 +105,10 @@ class GameDetailView extends StatefulWidget {
   final String gameId;
   final GameSummary? initialGame;
   final EdgeInsetsGeometry? padding;
+
+  /// This phone's Moonlight, for streaming the game here; the platform's
+  /// by default.
+  final MoonlightBridge? moonlight;
 
   @override
   State<GameDetailView> createState() => _GameDetailViewState();
@@ -107,6 +120,8 @@ class _GameDetailViewState extends State<GameDetailView> {
   String? _loadedInstanceId;
   bool _loadingDetails = true;
   int _loadSeq = 0;
+  late MoonlightBridge _moonlight =
+      widget.moonlight ?? createDefaultMoonlightBridge();
 
   @override
   void initState() {
@@ -117,6 +132,9 @@ class _GameDetailViewState extends State<GameDetailView> {
   @override
   void didUpdateWidget(covariant GameDetailView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.moonlight != widget.moonlight) {
+      _moonlight = widget.moonlight ?? createDefaultMoonlightBridge();
+    }
     if (oldWidget.gameId != widget.gameId ||
         oldWidget.controller != widget.controller) {
       _selectedReleaseId = null;
@@ -162,6 +180,34 @@ class _GameDetailViewState extends State<GameDetailView> {
     if (confirmed) {
       await widget.controller.stopRunningGame();
     }
+  }
+
+  /// Streams [game] to this phone: straight into Moonlight where it can be
+  /// opened and is installed, otherwise through the setup steps.
+  Future<void> _stream(PairedInstance instance, GameSummary game) async {
+    final moonlight = _moonlight;
+    if (moonlight.canOpenMoonlight && await moonlight.isInstalled() == true) {
+      if (!mounted) return;
+      await startStream(
+        context,
+        moonlight: moonlight,
+        instance: instance,
+        game: game,
+      );
+      return;
+    }
+    if (!mounted) return;
+    await _setUpStream(instance, game);
+  }
+
+  Future<void> _setUpStream(PairedInstance instance, GameSummary game) {
+    return showStreamSheet(
+      context,
+      moonlight: _moonlight,
+      instance: instance,
+      game: game,
+      pairStream: widget.controller.pairStream,
+    );
   }
 
   @override
@@ -211,6 +257,13 @@ class _GameDetailViewState extends State<GameDetailView> {
             selectedCanPlay &&
             !controller.isLaunching &&
             !controller.isStoppingGame;
+        final canStream =
+            instance != null &&
+            instance.link.isReachable &&
+            instance.hostsStreams &&
+            game.canStream &&
+            !isStarting &&
+            !isStopping;
 
         final effectiveTags = _mergeTags(details.tags, game.genres);
         final effectiveTotalPlaytime = details.totalPlaytime > Duration.zero
@@ -231,6 +284,8 @@ class _GameDetailViewState extends State<GameDetailView> {
               isStopping: isStopping,
               awaitingConfirmation: awaitingConfirmation,
               canLaunch: canLaunch,
+              canStream: canStream,
+              opensMoonlight: _moonlight.canOpenMoonlight,
               pendingLaunch: isStarting ? pendingLaunch : null,
               controller: controller,
               onPlay: () {
@@ -252,6 +307,12 @@ class _GameDetailViewState extends State<GameDetailView> {
               },
               onToggleFavourite: () {
                 unawaited(controller.toggleFavourite(game.id));
+              },
+              onStream: () {
+                if (instance != null) unawaited(_stream(instance, game));
+              },
+              onSetUpStream: () {
+                if (instance != null) unawaited(_setUpStream(instance, game));
               },
             ),
             if (details.releases.isNotEmpty) ...[
@@ -301,11 +362,15 @@ class _HeroHeaderPanel extends StatelessWidget {
     required this.isStopping,
     required this.awaitingConfirmation,
     required this.canLaunch,
+    required this.canStream,
+    required this.opensMoonlight,
     required this.pendingLaunch,
     required this.controller,
     required this.onPlay,
     required this.onStop,
     required this.onToggleFavourite,
+    required this.onStream,
+    required this.onSetUpStream,
   });
 
   final GameSummary game;
@@ -318,11 +383,20 @@ class _HeroHeaderPanel extends StatelessWidget {
   final bool isStopping;
   final bool awaitingConfirmation;
   final bool canLaunch;
+
+  /// Whether the game can be streamed from the instance to this phone.
+  final bool canStream;
+
+  /// Whether Stream opens Moonlight directly, so the setup steps get a
+  /// button of their own.
+  final bool opensMoonlight;
   final PendingLaunch? pendingLaunch;
   final CompanionController controller;
   final VoidCallback onPlay;
   final VoidCallback onStop;
   final VoidCallback onToggleFavourite;
+  final VoidCallback onStream;
+  final VoidCallback onSetUpStream;
 
   @override
   Widget build(BuildContext context) {
@@ -535,6 +609,31 @@ class _HeroHeaderPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (canStream) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onStream,
+              icon: const ExcludeSemantics(
+                child: Icon(Icons.cast_rounded, size: 18),
+              ),
+              label: Text(l10n.streamToPhone),
+            ),
+            if (opensMoonlight)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: l10n.streamSetUpSemantics,
+                  excludeSemantics: true,
+                  onTap: onSetUpStream,
+                  child: TextButton(
+                    onPressed: onSetUpStream,
+                    child: Text(l10n.streamSetUpPrompt),
+                  ),
+                ),
+              ),
+          ],
           if (!isRunning &&
               !isStarting &&
               !isStopping &&

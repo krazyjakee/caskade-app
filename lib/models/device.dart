@@ -156,6 +156,8 @@ class PairedInstance {
     this.discoveredWolMacs = const [],
     this.powerCapabilities = HostPowerCapabilities.none,
     this.canRequestInstall = false,
+    this.streamHostId,
+    this.canPairStream = false,
     this.runningGameId,
     this.runningGameTitle,
     this.lastSync,
@@ -195,6 +197,15 @@ class PairedInstance {
   /// and its active account may install (`InstanceState.canRequestInstall`).
   final bool canRequestInstall;
 
+  /// The id the phone's Moonlight knows this instance's streaming host by
+  /// (`InstanceState.streamHostId`), while it hosts streams; `null` otherwise.
+  final String? streamHostId;
+
+  /// Whether the host takes a relayed Moonlight pairing code right now
+  /// (`InstanceState.canPairStream`): it hosts, remote control is on and an
+  /// admin is signed in.
+  final bool canPairStream;
+
   final String? runningGameId;
   final String? runningGameTitle;
   final DateTime? lastSync;
@@ -205,6 +216,9 @@ class PairedInstance {
 
   /// Whether an install request can be sent to this instance right now.
   bool get canSendInstallRequests => link.isReachable && canRequestInstall;
+
+  /// Whether games can be streamed from this instance to this phone.
+  bool get hostsStreams => streamHostId != null;
   bool get isPlaying => runningGameId != null;
 
   PairedInstance copyWith({
@@ -221,6 +235,8 @@ class PairedInstance {
     List<String>? discoveredWolMacs,
     HostPowerCapabilities? powerCapabilities,
     bool? canRequestInstall,
+    Object? streamHostId = _unset,
+    bool? canPairStream,
     Object? runningGameId = _unset,
     Object? runningGameTitle = _unset,
     DateTime? lastSync,
@@ -241,6 +257,10 @@ class PairedInstance {
       discoveredWolMacs: discoveredWolMacs ?? this.discoveredWolMacs,
       powerCapabilities: powerCapabilities ?? this.powerCapabilities,
       canRequestInstall: canRequestInstall ?? this.canRequestInstall,
+      streamHostId: identical(streamHostId, _unset)
+          ? this.streamHostId
+          : streamHostId as String?,
+      canPairStream: canPairStream ?? this.canPairStream,
       runningGameId: identical(runningGameId, _unset)
           ? this.runningGameId
           : runningGameId as String?,

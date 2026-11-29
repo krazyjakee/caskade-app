@@ -17,12 +17,14 @@ class MainActivity : FlutterActivity() {
     private lateinit var deepLinkChannelHandler: DeepLinkChannel
     private lateinit var qrScannerChannelHandler: QrScannerChannel
     private lateinit var networkMonitorChannelHandler: NetworkMonitorChannel
+    private lateinit var moonlightChannelHandler: MoonlightChannel
     private var activeSessionChannel: MethodChannel? = null
     private var secureKeystoreChannel: MethodChannel? = null
     private var multicastLockChannel: MethodChannel? = null
     private var deepLinkChannel: MethodChannel? = null
     private var qrScannerChannel: MethodChannel? = null
     private var networkMonitorChannel: MethodChannel? = null
+    private var moonlightChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +59,9 @@ class MainActivity : FlutterActivity() {
         }
         if (!::networkMonitorChannelHandler.isInitialized) {
             networkMonitorChannelHandler = NetworkMonitorChannel(this)
+        }
+        if (!::moonlightChannelHandler.isInitialized) {
+            moonlightChannelHandler = MoonlightChannel(this)
         }
     }
 
@@ -114,6 +119,13 @@ class MainActivity : FlutterActivity() {
         networkMonitorChannelHandler.attach(netChannel)
         netChannel.setMethodCallHandler(networkMonitorChannelHandler::handle)
         networkMonitorChannel = netChannel
+
+        val streamChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            MoonlightChannel.CHANNEL_NAME,
+        )
+        streamChannel.setMethodCallHandler(moonlightChannelHandler::handle)
+        moonlightChannel = streamChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -142,6 +154,8 @@ class MainActivity : FlutterActivity() {
         }
         networkMonitorChannel?.setMethodCallHandler(null)
         networkMonitorChannel = null
+        moonlightChannel?.setMethodCallHandler(null)
+        moonlightChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

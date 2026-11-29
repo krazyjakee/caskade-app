@@ -1647,4 +1647,107 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get qrScannerAddUrlInsteadSemantics => 'Lägg till URL istället';
+
+  @override
+  String get streamToPhone => 'Streama till den här telefonen';
+
+  @override
+  String get streamSetUpPrompt => 'Konfigurera streaming…';
+
+  @override
+  String get streamSetUpSemantics => 'Konfigurera streaming';
+
+  @override
+  String streamSheetIntro(String gameTitle, String instanceName) {
+    return 'Moonlight spelar $gameTitle från $instanceName på den här telefonen, via ditt hemnätverk.';
+  }
+
+  @override
+  String get streamStepGetMoonlight =>
+      'Skaffa Moonlight, den kostnadsfria streamingappen.';
+
+  @override
+  String get streamMoonlightInstalled => 'Moonlight är installerat.';
+
+  @override
+  String get streamActionGetMoonlight => 'Skaffa Moonlight';
+
+  @override
+  String streamStepChoosePc(String instanceName) {
+    return 'Öppna Moonlight och välj $instanceName.';
+  }
+
+  @override
+  String get streamActionOpenMoonlight => 'Öppna Moonlight';
+
+  @override
+  String get streamStepEnterCode =>
+      'Moonlight visar en fyrsiffrig kod. Ange den här.';
+
+  @override
+  String streamStepEnterCodeOnHost(String instanceName) {
+    return 'Moonlight visar en fyrsiffrig kod. Ange den på $instanceName i Inställningar → Streaming.';
+  }
+
+  @override
+  String get streamCodeLabel => 'Kod från Moonlight';
+
+  @override
+  String streamPaired(String instanceName) {
+    return 'Moonlight är parkopplat med $instanceName.';
+  }
+
+  @override
+  String get streamStepStart => 'Tryck sedan på Streama för att spela.';
+
+  @override
+  String streamStepChooseGame(String appName) {
+    return 'Välj sedan $appName i Moonlight.';
+  }
+
+  @override
+  String get streamActionStream => 'Streama';
+
+  @override
+  String get streamIosNote =>
+      'På iPhone och iPad kan Caskade inte öppna Moonlight åt dig än.';
+
+  @override
+  String get streamCouldNotOpen =>
+      'Kunde inte öppna Moonlight. Är det installerat?';
+
+  @override
+  String get streamCouldNotOpenStore => 'Kunde inte öppna appbutiken.';
+
+  @override
+  String get streamPairErrorInvalidCode => 'Koden har fyra siffror.';
+
+  @override
+  String streamPairErrorNoRequest(String instanceName) {
+    return '$instanceName väntar inte på någon kod. Välj $instanceName i Moonlight först.';
+  }
+
+  @override
+  String streamPairErrorSeveral(String instanceName) {
+    return 'Flera enheter parkopplas med $instanceName. Ange koden på $instanceName i Inställningar → Streaming.';
+  }
+
+  @override
+  String streamPairErrorNotHosting(String instanceName) {
+    return '$instanceName är inte värd för streaming just nu.';
+  }
+
+  @override
+  String streamPairErrorForbidden(String instanceName) {
+    return 'Bara en administratör kan parkoppla Moonlight. Logga in som administratör på $instanceName, eller ange koden där.';
+  }
+
+  @override
+  String streamPairErrorDisabled(String instanceName) {
+    return '$instanceName tar inte emot fjärrstyrningsförfrågningar. Ange koden där istället.';
+  }
+
+  @override
+  String get streamPairErrorGeneric =>
+      'Kunde inte parkoppla Moonlight. Försök igen.';
 }

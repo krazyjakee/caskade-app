@@ -301,6 +301,7 @@ void main() {
               shutdown: false,
             ),
             canRequestInstall: false,
+            canPairStream: false,
           ),
           games: <bridge_protocol.CompanionGame>[
             bridge_protocol.CompanionGame(
@@ -437,6 +438,7 @@ void main() {
               shutdown: false,
             ),
             canRequestInstall: false,
+            canPairStream: false,
           ),
         );
         await startedCompleter.future.timeout(
@@ -474,6 +476,7 @@ void main() {
               shutdown: false,
             ),
             canRequestInstall: false,
+            canPairStream: false,
           ),
         );
         await exitedCompleter.future.timeout(const Duration(milliseconds: 500));

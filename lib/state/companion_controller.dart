@@ -1069,6 +1069,8 @@ class CompanionController extends ChangeNotifier {
         existing.link == nextLink &&
         existing.powerCapabilities == push.powerCapabilities &&
         existing.canRequestInstall == push.canRequestInstall &&
+        existing.streamHostId == push.streamHostId &&
+        existing.canPairStream == push.canPairStream &&
         existing.wakeMacsAutoDiscovered == nextAutoDiscovered &&
         listEquals(existing.wakeMacs, nextWakeMacs) &&
         listEquals(existing.discoveredWolMacs, nextDiscovered);
@@ -1083,6 +1085,8 @@ class CompanionController extends ChangeNotifier {
       discoveredWolMacs: nextDiscovered,
       powerCapabilities: push.powerCapabilities,
       canRequestInstall: push.canRequestInstall,
+      streamHostId: push.streamHostId,
+      canPairStream: push.canPairStream,
       runningGameId: push.runningGameId,
       runningGameTitle: push.runningGameTitle,
       link: nextLink,
@@ -1097,6 +1101,11 @@ class CompanionController extends ChangeNotifier {
   /// The paired instance with [instanceId], if any.
   PairedInstance? pairedInstanceById(String instanceId) =>
       _findInstance(instanceId);
+
+  /// Relays the code the phone's Moonlight shows while pairing with
+  /// [instanceId]'s streaming host. See [CompanionTransport.pairStream].
+  Future<void> pairStream(String instanceId, String code) =>
+      _transport.pairStream(instanceId, code);
 
   /// Asks [instanceId] to queue an install from [link] for its user to
   /// confirm. See [CompanionTransport.requestInstall]; the install queue

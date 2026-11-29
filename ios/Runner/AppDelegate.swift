@@ -27,5 +27,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NetworkMonitorChannel") {
       NetworkMonitorChannel.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MoonlightChannel") {
+      MoonlightChannel.register(with: registrar)
+    }
   }
 }

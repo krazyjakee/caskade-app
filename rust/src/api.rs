@@ -934,6 +934,25 @@ impl CompanionClientHandle {
             .await
     }
 
+    /// Relays the four-digit code the phone's Moonlight shows while it pairs
+    /// with `endpoint_id`'s streaming host (`CompanionCommand::PairStream`).
+    ///
+    /// The code is checked first: anything but four digits is refused before
+    /// it is sent. Returns the host's `CompanionEvent::CommandResult`: `ok`,
+    /// or a refusal with a `code` (see [`crate::protocol::result_code`]).
+    pub async fn pair_stream(
+        &self,
+        endpoint_id: String,
+        code: String,
+    ) -> Result<CompanionEvent, String> {
+        let code = code.trim().to_owned();
+        if code.len() != 4 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("The code is four digits.".to_owned());
+        }
+        self.send_control_command(endpoint_id, CompanionCommand::PairStream { code })
+            .await
+    }
+
     /// Persists a manual Wake-on-LAN MAC address override (when `user_edited`
     /// is `true` and `wake_macs` is non-empty) or clears the manual override
     /// so future host-advertised `InstanceState.wol_macs` updates can be
@@ -1600,6 +1619,28 @@ impl LoopbackMockHostHandle {
                                                         }
                                                     }
                                                 }
+                                                CompanionCommand::PairStream { code } => {
+                                                    let can_pair =
+                                                        state_tx.borrow().can_pair_stream;
+                                                    if !can_pair {
+                                                        CompanionEvent::refused(
+                                                            result_code::NOT_HOSTING,
+                                                            "This host isn't hosting streams.",
+                                                        )
+                                                    } else if code == "0000" {
+                                                        CompanionEvent::refused(
+                                                            result_code::NO_PAIR_REQUEST,
+                                                            "No device is waiting to pair.",
+                                                        )
+                                                    } else {
+                                                        CompanionEvent::CommandResult {
+                                                            ok: true,
+                                                            message: None,
+                                                            code: None,
+                                                            request_id: None,
+                                                        }
+                                                    }
+                                                }
                                                 CompanionCommand::PowerAction { action } => {
                                                     let caps = state_tx.borrow().power_capabilities;
                                                     if caps.supports(action) {
@@ -1788,6 +1829,8 @@ pub fn empty_state(device_name: String) -> InstanceState {
         wol_macs: Vec::new(),
         power_capabilities: PowerCapabilities::default(),
         can_request_install: false,
+        stream_host_id: None,
+        can_pair_stream: false,
     }
 }
 
@@ -2195,6 +2238,8 @@ mod tests {
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
                     can_request_install: false,
+                    stream_host_id: None,
+                    can_pair_stream: false,
                 }))
                 .await
                 .unwrap();
@@ -2438,6 +2483,8 @@ mod tests {
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
                 can_request_install: false,
+                stream_host_id: None,
+                can_pair_stream: false,
             },
             vec![CompanionGame {
                 id: "hades-ii".into(),
@@ -2451,6 +2498,7 @@ mod tests {
                 release_date: Some("2025-05-06".into()),
                 genres: vec!["Roguelike".into()],
                 description: "Battle beyond the Underworld.".into(),
+                stream_app: None,
             }],
         )
         .await
@@ -2513,6 +2561,8 @@ mod tests {
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
             can_request_install: false,
+            stream_host_id: None,
+            can_pair_stream: false,
         })
         .await
         .unwrap();
@@ -2577,6 +2627,8 @@ mod tests {
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
                 can_request_install: false,
+                stream_host_id: None,
+                can_pair_stream: false,
             },
             Vec::new(),
         )
@@ -2629,6 +2681,8 @@ mod tests {
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
             can_request_install: false,
+            stream_host_id: None,
+            can_pair_stream: false,
         })
         .await
         .unwrap();
@@ -2669,6 +2723,8 @@ mod tests {
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
             can_request_install: false,
+            stream_host_id: None,
+            can_pair_stream: false,
         })
         .await
         .unwrap();
@@ -2733,6 +2789,8 @@ mod tests {
                     shutdown: false,
                 },
                 can_request_install: false,
+                stream_host_id: None,
+                can_pair_stream: false,
             },
             Vec::new(),
         )
@@ -2962,6 +3020,83 @@ mod tests {
                 ..
             } if code == result_code::DISABLED
         ));
+
+        client.shutdown().await.unwrap();
+        host.shutdown().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pair_stream_checks_the_code_and_reports_host_results_over_loopback_quic() {
+        let vault_dir = TempApiVault::new("pair_stream");
+        let mut state = empty_state("Living room TV".into());
+        state.stream_host_id = Some("HOST-UNIQUE-ID".into());
+        state.can_pair_stream = true;
+        let host = LoopbackMockHostHandle::spawn(state.clone(), Vec::new())
+            .await
+            .unwrap();
+        let host_id = host.endpoint_id();
+        let client = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            vec![0x73u8; 32],
+            DeviceInfo {
+                name: "Companion Phone".to_owned(),
+                kind: DeviceKind::Handheld,
+                os: DeviceOs::Linux,
+            },
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+        client.pair_with_link(host.pairing_link()).await.unwrap();
+        let connected = client.connect_control(host_id.clone()).await.unwrap();
+        assert_eq!(connected.stream_host_id.as_deref(), Some("HOST-UNIQUE-ID"));
+        assert!(connected.can_pair_stream);
+
+        let reply = client
+            .pair_stream(host_id.clone(), " 4821 ".into())
+            .await
+            .unwrap();
+        assert!(matches!(
+            reply,
+            CompanionEvent::CommandResult { ok: true, .. }
+        ));
+        let refused = client
+            .pair_stream(host_id.clone(), "0000".into())
+            .await
+            .unwrap();
+        assert!(matches!(
+            refused,
+            CompanionEvent::CommandResult {
+                ok: false,
+                code: Some(ref code),
+                ..
+            } if code == result_code::NO_PAIR_REQUEST
+        ));
+
+        // Codes that aren't four digits never reach the host.
+        for bad in ["", "123", "12345", "12a4"] {
+            assert!(
+                client
+                    .pair_stream(host_id.clone(), bad.into())
+                    .await
+                    .is_err(),
+                "{bad:?}"
+            );
+        }
+        let sent: Vec<String> = host
+            .recorded_commands()
+            .await
+            .into_iter()
+            .filter(|line| line.contains("pairStream"))
+            .collect();
+        assert_eq!(
+            sent,
+            vec![
+                r#"{"type":"pairStream","code":"4821"}"#.to_owned(),
+                r#"{"type":"pairStream","code":"0000"}"#.to_owned(),
+            ]
+        );
 
         client.shutdown().await.unwrap();
         host.shutdown().await.unwrap();

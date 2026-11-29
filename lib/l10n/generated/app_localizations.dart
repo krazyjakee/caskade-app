@@ -2729,6 +2729,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add URL instead'**
   String get qrScannerAddUrlInsteadSemantics;
+
+  /// Button on a game page, and the title of its sheet, for streaming the game from the connected computer to this phone through the Moonlight app.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream to this phone'**
+  String get streamToPhone;
+
+  /// Button opening the steps that set up Moonlight on this phone for streaming from the connected computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up streaming…'**
+  String get streamSetUpPrompt;
+
+  /// Accessible label without ellipsis for the Set up streaming button.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up streaming'**
+  String get streamSetUpSemantics;
+
+  /// Introduction at the top of the streaming sheet. Moonlight is the name of a separate streaming app.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonlight plays {gameTitle} from {instanceName} on this phone, over your home network.'**
+  String streamSheetIntro(String gameTitle, String instanceName);
+
+  /// First step of the streaming setup, shown when Moonlight may not be installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Moonlight, the free streaming app.'**
+  String get streamStepGetMoonlight;
+
+  /// First step of the streaming setup, shown when Moonlight is already installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonlight is installed.'**
+  String get streamMoonlightInstalled;
+
+  /// Button opening Moonlight's page in the phone's app store.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Moonlight'**
+  String get streamActionGetMoonlight;
+
+  /// Second step of the streaming setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Moonlight and choose {instanceName}.'**
+  String streamStepChoosePc(String instanceName);
+
+  /// Button opening the Moonlight app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Moonlight'**
+  String get streamActionOpenMoonlight;
+
+  /// Third step of the streaming setup, when the code can be sent from this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonlight shows a four-digit code. Enter it here.'**
+  String get streamStepEnterCode;
+
+  /// Third step of the streaming setup, when the code must be typed on the computer itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonlight shows a four-digit code. Enter it on {instanceName} in Settings → Streaming.'**
+  String streamStepEnterCodeOnHost(String instanceName);
+
+  /// Label of the field for the four-digit pairing code Moonlight shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from Moonlight'**
+  String get streamCodeLabel;
+
+  /// Shown after the pairing code was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moonlight is paired with {instanceName}.'**
+  String streamPaired(String instanceName);
+
+  /// Last step of the streaming setup on Android, where Caskade can open the game in Moonlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Then press Stream to play.'**
+  String get streamStepStart;
+
+  /// Last step of the streaming setup on iPhone and iPad, where the user picks the game in Moonlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Then choose {appName} in Moonlight.'**
+  String streamStepChooseGame(String appName);
+
+  /// Button starting the game in Moonlight on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream'**
+  String get streamActionStream;
+
+  /// Note in the streaming sheet on iOS, where Moonlight can't be opened from another app.
+  ///
+  /// In en, this message translates to:
+  /// **'On iPhone and iPad, Caskade can\'t open Moonlight for you yet.'**
+  String get streamIosNote;
+
+  /// Error when Moonlight couldn't be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Moonlight. Is it installed?'**
+  String get streamCouldNotOpen;
+
+  /// Error when the app store page for Moonlight couldn't be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the app store.'**
+  String get streamCouldNotOpenStore;
+
+  /// Error for a pairing code that isn't four digits.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is four digits.'**
+  String get streamPairErrorInvalidCode;
+
+  /// Error when the computer has no pending Moonlight pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'{instanceName} isn\'t waiting for a code. Choose {instanceName} in Moonlight first.'**
+  String streamPairErrorNoRequest(String instanceName);
+
+  /// Error when several devices are pairing with the computer at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Several devices are pairing with {instanceName}. Enter the code on {instanceName} in Settings → Streaming.'**
+  String streamPairErrorSeveral(String instanceName);
+
+  /// Error when the computer has streaming hosting off or not running.
+  ///
+  /// In en, this message translates to:
+  /// **'{instanceName} isn\'t hosting streams right now.'**
+  String streamPairErrorNotHosting(String instanceName);
+
+  /// Error when the account signed in on the computer isn't an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an admin can pair Moonlight. Sign in as an admin on {instanceName}, or enter the code there.'**
+  String streamPairErrorForbidden(String instanceName);
+
+  /// Error when remote control is turned off on the computer.
+  ///
+  /// In en, this message translates to:
+  /// **'{instanceName} doesn\'t take remote control requests. Enter the code there instead.'**
+  String streamPairErrorDisabled(String instanceName);
+
+  /// Error when pairing failed for another reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t pair Moonlight. Try again.'**
+  String get streamPairErrorGeneric;
 }
 
 class _AppLocalizationsDelegate
