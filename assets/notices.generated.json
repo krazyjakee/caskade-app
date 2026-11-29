@@ -1142,7 +1142,7 @@
         },
         {
           "name": "libc",
-          "version": "0.2.191",
+          "version": "0.2.189",
           "ecosystem": "rust",
           "repository": "https://github.com/rust-lang/libc",
           "copyright": []
@@ -2819,7 +2819,7 @@
         },
         {
           "name": "mio",
-          "version": "1.2.5",
+          "version": "1.2.4",
           "ecosystem": "rust",
           "repository": "https://github.com/tokio-rs/mio",
           "copyright": [

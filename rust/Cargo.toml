@@ -1,5 +1,4 @@
 [workspace]
-exclude = ["vendor"]
 
 [package]
 name = "caskade-companion-bridge"
@@ -16,6 +15,10 @@ aes-gcm = { version = "0.10", default-features = false, features = ["aes", "allo
 flutter_rust_bridge = "=2.13.0"
 futures-util = "0.3"
 iroh = "=1.0.3"
+# libc 0.2.190 limited Apple's route and in6 types to macOS, which breaks
+# netwatch 0.19 and netdev 0.46 (iroh 1.0.3's stack) on iOS. Held at 0.2.189
+# (so mio stays at 1.2.4) until iroh moves to netwatch 0.20 / netdev 0.47+.
+libc = "=0.2.189"
 iroh-mdns-address-lookup = "=0.4.0"
 iroh-tickets = "=1.0.0"
 n0-future = "0.3"
@@ -33,9 +36,3 @@ zeroize = { version = "1", features = ["derive"] }
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
-# netwatch 0.19 (iroh 1.0.3) needs netdev 0.46, which stopped compiling for iOS
-# when libc 0.2.190 limited `in6_ifreq` to macOS. vendor/netdev-0.46.3 is
-# 0.46.3 with netdev 0.48's iOS fix backported (two cfg gates). Drop it once
-# iroh moves to netwatch 0.20 (netdev 0.47+).
-[patch.crates-io]
-netdev = { path = "vendor/netdev-0.46.3" }
