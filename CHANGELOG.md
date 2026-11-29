@@ -4,6 +4,8 @@ All notable changes to the Caskade Companion app (`caskade-app`) are documented 
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-11-29
+
 ### Added
 
 - Stream to this phone: a game page offers to stream the game from a computer that hosts streams through the phone's own Moonlight app. Android opens the game in Moonlight directly; iOS shows the steps, since Moonlight can't be opened from another app there yet. The four-digit code Moonlight shows while pairing can be entered in the app and is relayed to the computer.
