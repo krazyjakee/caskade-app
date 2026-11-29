@@ -1,0 +1,83 @@
+{
+  "locale": "sv",
+  "app_store_locale": "sv",
+  "google_play_locale": "sv-SE",
+  "screenshots_language": "sv",
+  "support_url": "https://github.com/krazyjakee/caskade-app/issues",
+  "privacy_policy_url": "https://github.com/krazyjakee/caskade-app/blob/main/docs/PRIVACY.md",
+  "app_store": {
+    "name": "Caskade Companion",
+    "subtitle": "Styr Caskade från soffan",
+    "promotional_text": "Parkoppla med Caskade i ditt lokala nätverk, bläddra i biblioteket och starta spel från soffan. Inget konto och ingen molntjänst.",
+    "keywords": "spelstartare,fjärrkontroll,bibliotek,handkontroll,parkoppling,wake on lan,konsolläge,emulator",
+    "description": [
+      "Caskade Companion gör din mobil eller surfplatta till biblioteksvy och fjärrkontroll för Caskade, spelbiblioteket och startprogrammet på din dator eller tv.",
+      "",
+      "Hem",
+      "• Se vad som spelas på den anslutna datorn och stoppa spelet med ett tryck.",
+      "• Slå på eller av konsolläge och starta en synkning av biblioteket.",
+      "• Väck en dator i viloläge med Wake-on-LAN. Om värddatorn tillåter det kan du också försätta den i viloläge, starta om den eller stänga av den.",
+      "",
+      "Bibliotek",
+      "• Sök, filtrera och sortera dina spel: installerade, nyligen spelade, emulerade eller favoriter.",
+      "• Markera favoriter, se versioner, speltid, sparfiler och prestationer, och starta ett spel på distans.",
+      "• Det senast synkade biblioteket finns kvar när du är offline.",
+      "",
+      "Fjärrkontroll",
+      "• Styr Caskades konsolläge och skrivbordsskal med styrkors, A, B, X och Y, axelknappar och Guide.",
+      "• Hoppa direkt till en vy eller skriv i Caskade med mobilens tangentbord.",
+      "",
+      "Enheter och parkoppling",
+      "• Hitta Caskade-datorer i ditt lokala nätverk och parkoppla genom att jämföra en sexsiffrig kod, eller genom att skanna eller öppna en engångslänk för parkoppling.",
+      "• Växla mellan datorerna i hushållet och glöm dem du inte längre använder.",
+      "",
+      "Integritet",
+      "• Inget konto, ingen molntjänst och ingen analys. Appen pratar direkt med dina egna parkopplade datorer över en krypterad anslutning, och parkopplingsnycklarna stannar i enhetens säkra nyckellager.",
+      "",
+      "Dessutom: fyra teman, stöd för hög kontrast och minskad rörelse, layouter för surfplattor samt svenska och engelska.",
+      "",
+      "Caskade Companion kräver att Caskade körs på en dator i ditt nätverk. Caskade är gratis och har öppen källkod: https://github.com/krazyjakee/caskade"
+    ],
+    "release_notes": {
+      "0.0.1": "Första versionen: bläddra i ditt Caskade-bibliotek, starta och stoppa spel, använd mobilen som fjärrkontroll i konsolläge och parkoppla med Caskade-datorer i ditt lokala nätverk.",
+      "1.0.0": "Första stabila versionen av Caskade Companion. Bläddra i ditt Caskade-bibliotek, starta och stoppa spel, styr konsolläget med fjärrkontrollen, väck datorer i viloläge och parkoppla med en sexsiffrig kod eller en parkopplingslänk."
+    }
+  },
+  "google_play": {
+    "title": "Caskade Companion",
+    "short_description": "Bläddra i ditt Caskade-bibliotek, starta spel och styr med mobilen.",
+    "full_description": [
+      "Caskade Companion gör din mobil eller surfplatta till biblioteksvy och fjärrkontroll för Caskade, spelbiblioteket och startprogrammet på din dator eller tv.",
+      "",
+      "Hem",
+      "• Se vad som spelas på den anslutna datorn och stoppa spelet med ett tryck.",
+      "• Slå på eller av konsolläge och starta en synkning av biblioteket.",
+      "• Väck en dator i viloläge med Wake-on-LAN. Om värddatorn tillåter det kan du också försätta den i viloläge, starta om den eller stänga av den.",
+      "• Medan ett spel körs kan du stoppa det eller öppna fjärrkontrollen från en valfri avisering.",
+      "",
+      "Bibliotek",
+      "• Sök, filtrera och sortera dina spel: installerade, nyligen spelade, emulerade eller favoriter.",
+      "• Markera favoriter, se versioner, speltid, sparfiler och prestationer, och starta ett spel på distans.",
+      "• Det senast synkade biblioteket finns kvar när du är offline.",
+      "",
+      "Fjärrkontroll",
+      "• Styr Caskades konsolläge och skrivbordsskal med styrkors, A, B, X och Y, axelknappar och Guide.",
+      "• Hoppa direkt till en vy eller skriv i Caskade med mobilens tangentbord.",
+      "",
+      "Enheter och parkoppling",
+      "• Hitta Caskade-datorer i ditt lokala nätverk och parkoppla genom att jämföra en sexsiffrig kod, eller genom att skanna eller öppna en engångslänk för parkoppling.",
+      "• Växla mellan datorerna i hushållet och glöm dem du inte längre använder.",
+      "",
+      "Integritet",
+      "• Inget konto, ingen molntjänst och ingen analys. Appen pratar direkt med dina egna parkopplade datorer över en krypterad anslutning, och parkopplingsnycklarna stannar i enhetens säkra nyckellager.",
+      "",
+      "Dessutom: fyra teman, stöd för hög kontrast och minskad rörelse, layouter för surfplattor samt svenska och engelska.",
+      "",
+      "Caskade Companion kräver att Caskade körs på en dator i ditt nätverk. Caskade är gratis och har öppen källkod: https://github.com/krazyjakee/caskade"
+    ],
+    "release_notes": {
+      "0.0.1": "Första versionen: bläddra i ditt Caskade-bibliotek, starta och stoppa spel, använd mobilen som fjärrkontroll i konsolläge och parkoppla med Caskade-datorer i ditt lokala nätverk.",
+      "1.0.0": "Första stabila versionen av Caskade Companion. Bläddra i ditt Caskade-bibliotek, starta och stoppa spel, styr konsolläget med fjärrkontrollen, väck datorer i viloläge och parkoppla med en sexsiffrig kod eller en parkopplingslänk."
+    }
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "_comment": "Capture-only demo household for store screenshots. Fictional games and devices; never a live host. Strings are plain or {en, sv}. check-dimensions.py scans games and hosts.ios (everything iOS screenshots show) for other platforms' names; iOS hosts must use os \"mac\".",
+  "pairingCode": "274615",
+  "detailGameId": "lanterns-of-vell",
+  "games": [
+    {
+      "id": "emberline-odyssey",
+      "title": "Emberline Odyssey",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "installed",
+      "playtimeMinutes": 2535,
+      "favourite": true,
+      "accentSeed": 0,
+      "lastPlayedMinutesAgo": 12,
+      "releaseYear": 2025,
+      "genres": { "en": ["Action", "Roguelike"], "sv": ["Action", "Roguelike"] },
+      "summary": {
+        "en": "Fight your way up a burning lighthouse, one run at a time.",
+        "sv": "Kämpa dig uppför en brinnande fyr, en runda i taget."
+      },
+      "details": {
+        "ageRating": "PEGI 12",
+        "tags": {
+          "en": ["Action", "Roguelike", "Controller friendly", "Single-player"],
+          "sv": ["Action", "Roguelike", "Handkontroll", "En spelare"]
+        },
+        "releases": [
+          {
+            "id": "emberline-odyssey:local",
+            "label": { "en": "Local (PC)", "sv": "Lokal (PC)" },
+            "store": { "en": "Local", "sv": "Lokal" },
+            "platform": "PC",
+            "status": "installed",
+            "playtimeMinutes": 2535,
+            "installSizeBytes": 9663676416,
+            "preferred": true
+          }
+        ],
+        "playtimeSources": [
+          { "source": { "en": "Local", "sv": "Lokal" }, "minutes": 2535 }
+        ],
+        "sessions": [
+          { "host": 0, "startedMinutesAgo": 120, "durationMinutes": 95 },
+          { "host": 0, "startedMinutesAgo": 1620, "durationMinutes": 52 }
+        ],
+        "achievements": {
+          "unlocked": 28,
+          "total": 45,
+          "recent": {
+            "en": ["Keeper of the Flame", "Top of the Tower"],
+            "sv": ["Lågans väktare", "Högst upp i tornet"]
+          }
+        },
+        "saves": {
+          "slots": 3,
+          "location": { "en": "Local + Caskade sync", "sv": "Lokalt + Caskade-synk" },
+          "syncedMinutesAgo": 12
+        }
+      }
+    },
+    {
+      "id": "lanterns-of-vell",
+      "title": "Lanterns of Vell",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "installed",
+      "playtimeMinutes": 1120,
+      "favourite": true,
+      "accentSeed": 1,
+      "lastPlayedMinutesAgo": 1440,
+      "releaseYear": 2023,
+      "genres": { "en": ["Platformer", "Indie"], "sv": ["Plattform", "Indie"] },
+      "summary": {
+        "en": "Guide a lamplighter through a drowned city and bring the old lanterns back to life.",
+        "sv": "Led en lykttändare genom en översvämmad stad och väck de gamla lyktorna till liv."
+      },
+      "details": {
+        "ageRating": "PEGI 7",
+        "tags": {
+          "en": ["Platformer", "Indie", "Precision", "Controller friendly"],
+          "sv": ["Plattform", "Indie", "Precision", "Handkontroll"]
+        },
+        "releases": [
+          {
+            "id": "lanterns-of-vell:local",
+            "label": { "en": "Local (PC)", "sv": "Lokal (PC)" },
+            "store": { "en": "Local", "sv": "Lokal" },
+            "platform": "PC",
+            "status": "installed",
+            "playtimeMinutes": 910,
+            "installSizeBytes": 1288490188,
+            "preferred": true
+          },
+          {
+            "id": "lanterns-of-vell:classic",
+            "label": { "en": "Classic edition (Emulated)", "sv": "Klassisk utgåva (emulerad)" },
+            "store": { "en": "Emulator", "sv": "Emulator" },
+            "platform": "Arcade",
+            "status": "emulated",
+            "playtimeMinutes": 210,
+            "installSizeBytes": 4194304
+          }
+        ],
+        "playtimeSources": [
+          { "source": { "en": "Local", "sv": "Lokal" }, "minutes": 910 },
+          { "source": { "en": "Emulated", "sv": "Emulerad" }, "minutes": 210 }
+        ],
+        "sessions": [
+          { "host": 0, "startedMinutesAgo": 1440, "durationMinutes": 45 },
+          { "host": 1, "startedMinutesAgo": 5760, "durationMinutes": 75 }
+        ],
+        "achievements": {
+          "unlocked": 22,
+          "total": 32,
+          "recent": {
+            "en": ["Every Light Lit", "Tide Walker", "Old Harbour"],
+            "sv": ["Alla ljus tända", "Tidvattenvandrare", "Gamla hamnen"]
+          }
+        },
+        "saves": {
+          "slots": 3,
+          "location": { "en": "Local + Caskade sync", "sv": "Lokalt + Caskade-synk" },
+          "syncedMinutesAgo": 1440
+        }
+      }
+    },
+    {
+      "id": "neon-drift-89",
+      "title": "Neon Drift 89",
+      "platform": "Arcade",
+      "source": { "en": "Emulator", "sv": "Emulator" },
+      "status": "emulated",
+      "playtimeMinutes": 560,
+      "favourite": true,
+      "accentSeed": 2,
+      "lastPlayedMinutesAgo": 4320,
+      "releaseYear": 1989,
+      "genres": { "en": ["Racing", "Arcade"], "sv": ["Racing", "Arcade"] },
+      "summary": {
+        "en": "Night-time street racing with a synth soundtrack and three-minute laps.",
+        "sv": "Gatuacing om natten med syntmusik och varv på tre minuter."
+      }
+    },
+    {
+      "id": "the-hollow-orchard",
+      "title": "The Hollow Orchard",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "installed",
+      "playtimeMinutes": 3660,
+      "favourite": false,
+      "accentSeed": 3,
+      "lastPlayedMinutesAgo": 8640,
+      "releaseYear": 2021,
+      "genres": { "en": ["Adventure", "Exploration"], "sv": ["Äventyr", "Utforskning"] },
+      "summary": {
+        "en": "Explore an orchard that grows back differently every season.",
+        "sv": "Utforska en fruktträdgård som växer upp på nytt varje årstid."
+      }
+    },
+    {
+      "id": "chronicle-of-ashwood",
+      "title": "Chronicle of Ashwood",
+      "platform": { "en": "Retro console", "sv": "Retrokonsol" },
+      "source": { "en": "Emulator", "sv": "Emulator" },
+      "status": "emulated",
+      "playtimeMinutes": 1445,
+      "favourite": false,
+      "accentSeed": 4,
+      "lastPlayedMinutesAgo": 20160,
+      "releaseYear": 1995,
+      "genres": { "en": ["RPG"], "sv": ["Rollspel"] },
+      "summary": {
+        "en": "A turn-based adventure across four ages of a forest kingdom.",
+        "sv": "Ett turordningsbaserat äventyr genom fyra tidsåldrar i ett skogsrike."
+      }
+    },
+    {
+      "id": "tidewater-inquiry",
+      "title": "Tidewater Inquiry",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "available",
+      "playtimeMinutes": 250,
+      "favourite": false,
+      "accentSeed": 5,
+      "lastPlayedMinutesAgo": 46080,
+      "releaseYear": 2019,
+      "genres": { "en": ["Mystery", "Narrative"], "sv": ["Mysterium", "Berättelse"] },
+      "summary": {
+        "en": "Question a fishing village about the night the harbour lights went out.",
+        "sv": "Förhör ett fiskeläge om natten då hamnljusen slocknade."
+      }
+    },
+    {
+      "id": "orbital-gardens",
+      "title": "Orbital Gardens",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "installed",
+      "playtimeMinutes": 1370,
+      "favourite": true,
+      "accentSeed": 6,
+      "lastPlayedMinutesAgo": 12960,
+      "releaseYear": 2024,
+      "genres": { "en": ["Simulation", "Relaxing"], "sv": ["Simulering", "Avkopplande"] },
+      "summary": {
+        "en": "Grow a garden on a space station and keep the crew fed.",
+        "sv": "Odla en trädgård på en rymdstation och håll besättningen mätt."
+      }
+    },
+    {
+      "id": "kestrel-point",
+      "title": "Kestrel Point",
+      "platform": "PC",
+      "source": { "en": "Local", "sv": "Lokal" },
+      "status": "installed",
+      "playtimeMinutes": 780,
+      "favourite": false,
+      "accentSeed": 2,
+      "lastPlayedMinutesAgo": 30240,
+      "releaseYear": 2022,
+      "genres": { "en": ["Strategy"], "sv": ["Strategi"] },
+      "summary": {
+        "en": "Hold a windswept coastal fort through twelve seasons of storms.",
+        "sv": "Försvara ett blåsigt kustfort genom tolv stormiga säsonger."
+      }
+    }
+  ],
+  "hosts": {
+    "ios": {
+      "paired": [
+        {
+          "id": "capture-host-living-room",
+          "name": { "en": "Living room", "sv": "Vardagsrummet" },
+          "kind": "desktop",
+          "os": "mac",
+          "link": "lan",
+          "account": "Alex",
+          "consoleMode": true,
+          "wakeMacs": ["02:42:6b:10:20:30"],
+          "power": true,
+          "running": "emberline-odyssey",
+          "lastSyncMinutesAgo": 2
+        },
+        {
+          "id": "capture-host-studio",
+          "name": { "en": "Studio laptop", "sv": "Studiodatorn" },
+          "kind": "laptop",
+          "os": "mac",
+          "link": "offline",
+          "account": "Alex",
+          "consoleMode": false,
+          "wakeMacs": ["02:42:6b:10:20:31"],
+          "power": true,
+          "lastSyncMinutesAgo": 180
+        }
+      ],
+      "nearby": [
+        {
+          "id": "capture-nearby-office",
+          "name": { "en": "Office desktop", "sv": "Kontorsdatorn" },
+          "kind": "desktop",
+          "os": "mac"
+        }
+      ]
+    },
+    "android": {
+      "paired": [
+        {
+          "id": "capture-host-living-room",
+          "name": { "en": "Living room TV", "sv": "Vardagsrummets tv" },
+          "kind": "tv",
+          "os": "linux",
+          "link": "lan",
+          "account": "Alex",
+          "consoleMode": true,
+          "wakeMacs": ["02:42:6b:10:20:30"],
+          "power": true,
+          "running": "emberline-odyssey",
+          "lastSyncMinutesAgo": 2
+        },
+        {
+          "id": "capture-host-den",
+          "name": { "en": "Den PC", "sv": "Arbetsrummets dator" },
+          "kind": "desktop",
+          "os": "windows",
+          "link": "offline",
+          "account": "Alex",
+          "consoleMode": false,
+          "wakeMacs": ["02:42:6b:10:20:31"],
+          "power": true,
+          "lastSyncMinutesAgo": 180
+        }
+      ],
+      "nearby": [
+        {
+          "id": "capture-nearby-handheld",
+          "name": { "en": "Travel handheld", "sv": "Resekonsolen" },
+          "kind": "handheld",
+          "os": "linux"
+        }
+      ]
+    }
+  }
+}

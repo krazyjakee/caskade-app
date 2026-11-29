@@ -1,0 +1,83 @@
+{
+  "locale": "en-GB",
+  "app_store_locale": "en-GB",
+  "google_play_locale": "en-GB",
+  "screenshots_language": "en",
+  "support_url": "https://github.com/krazyjakee/caskade-app/issues",
+  "privacy_policy_url": "https://github.com/krazyjakee/caskade-app/blob/main/docs/PRIVACY.md",
+  "app_store": {
+    "name": "Caskade Companion",
+    "subtitle": "Control Caskade from the sofa",
+    "promotional_text": "Pair with Caskade on your local network, browse your library and start games from the sofa. No account and no cloud service.",
+    "keywords": "game launcher,remote,library,sofa,controller,pairing,wake on lan,console mode,emulator",
+    "description": [
+      "Caskade Companion turns your phone or tablet into a library browser and remote control for Caskade, the game library and launcher on your computer or TV.",
+      "",
+      "Home",
+      "• See what is playing on the connected computer and stop it in one press.",
+      "• Turn console mode on or off and start a library sync.",
+      "• Wake a sleeping computer with Wake-on-LAN. If the host allows it, put it to sleep, restart it or shut it down.",
+      "",
+      "Library",
+      "• Search, filter and sort your games: installed, recently played, emulated or favourites.",
+      "• Star favourites, check releases, playtime, saves and achievements, and start a game remotely.",
+      "• The last synced library stays available when you are offline.",
+      "",
+      "Couch Remote",
+      "• Drive Caskade's console mode and desktop shell with a D-pad, A, B, X and Y, bumpers and Guide.",
+      "• Jump straight to a view, or type into Caskade with your phone's keyboard.",
+      "",
+      "Devices and pairing",
+      "• Find Caskade computers on your local network and pair by checking a 6-digit code, or by scanning or opening a single-use pairing link.",
+      "• Switch between the computers in your household and forget the ones you no longer use.",
+      "",
+      "Privacy",
+      "• No account, no cloud service and no analytics. The app talks directly to your own paired computers over an encrypted connection, and its pairing keys stay in your device's secure key store.",
+      "",
+      "Also included: four themes, high-contrast and reduced-motion support, tablet layouts, and English and Swedish.",
+      "",
+      "Caskade Companion needs Caskade running on a computer on your network. Caskade is free and open source: https://github.com/krazyjakee/caskade"
+    ],
+    "release_notes": {
+      "0.0.1": "First release: browse your Caskade library, start and stop games, use your phone as a remote for console mode, and pair with Caskade computers on your local network.",
+      "1.0.0": "First stable release of Caskade Companion. Browse your Caskade library, start and stop games, drive console mode with the Couch Remote, wake sleeping computers and pair with a 6-digit code or a pairing link."
+    }
+  },
+  "google_play": {
+    "title": "Caskade Companion",
+    "short_description": "Browse your Caskade library, launch games and use your phone as a remote.",
+    "full_description": [
+      "Caskade Companion turns your phone or tablet into a library browser and remote control for Caskade, the game library and launcher on your computer or TV.",
+      "",
+      "Home",
+      "• See what is playing on the connected computer and stop it in one press.",
+      "• Turn console mode on or off and start a library sync.",
+      "• Wake a sleeping computer with Wake-on-LAN. If the host allows it, put it to sleep, restart it or shut it down.",
+      "• While a game is running, an optional notification lets you stop it or open the remote.",
+      "",
+      "Library",
+      "• Search, filter and sort your games: installed, recently played, emulated or favourites.",
+      "• Star favourites, check releases, playtime, saves and achievements, and start a game remotely.",
+      "• The last synced library stays available when you are offline.",
+      "",
+      "Couch Remote",
+      "• Drive Caskade's console mode and desktop shell with a D-pad, A, B, X and Y, bumpers and Guide.",
+      "• Jump straight to a view, or type into Caskade with your phone's keyboard.",
+      "",
+      "Devices and pairing",
+      "• Find Caskade computers on your local network and pair by checking a 6-digit code, or by scanning or opening a single-use pairing link.",
+      "• Switch between the computers in your household and forget the ones you no longer use.",
+      "",
+      "Privacy",
+      "• No account, no cloud service and no analytics. The app talks directly to your own paired computers over an encrypted connection, and its pairing keys stay in your device's secure key store.",
+      "",
+      "Also included: four themes, high-contrast and reduced-motion support, tablet layouts, and English and Swedish.",
+      "",
+      "Caskade Companion needs Caskade running on a computer on your network. Caskade is free and open source: https://github.com/krazyjakee/caskade"
+    ],
+    "release_notes": {
+      "0.0.1": "First release: browse your Caskade library, start and stop games, use your phone as a remote for console mode, and pair with Caskade computers on your local network.",
+      "1.0.0": "First stable release of Caskade Companion. Browse your Caskade library, start and stop games, drive console mode with the Couch Remote, wake sleeping computers and pair with a 6-digit code or a pairing link."
+    }
+  }
+}
