@@ -1,4 +1,5 @@
 [workspace]
+exclude = ["vendor"]
 
 [package]
 name = "caskade-companion-bridge"
@@ -31,3 +32,10 @@ zeroize = { version = "1", features = ["derive"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+# netwatch 0.19 (iroh 1.0.3) needs netdev 0.46, which stopped compiling for iOS
+# when libc 0.2.190 limited `in6_ifreq` to macOS. vendor/netdev-0.46.3 is
+# 0.46.3 with netdev 0.48's iOS fix backported (two cfg gates). Drop it once
+# iroh moves to netwatch 0.20 (netdev 0.47+).
+[patch.crates-io]
+netdev = { path = "vendor/netdev-0.46.3" }
