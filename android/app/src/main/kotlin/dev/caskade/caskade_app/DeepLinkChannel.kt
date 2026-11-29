@@ -8,12 +8,13 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Platform channel handler for incoming `caskade://pair` OS deep links
- * (`dev.caskade.app/deep_links`).
+ * Platform channel handler for incoming `caskade://pair` and
+ * `caskade://install?url=…` OS deep links (`dev.caskade.app/deep_links`).
  *
  * Security contract:
- * - Forwards strictly `caskade://pair` URIs (ignoring other schemes/hosts).
- * - Never logs raw URIs, query strings, or pairing tickets.
+ * - Forwards strictly `caskade://pair` and `caskade://install` URIs
+ *   (ignoring other schemes/hosts); Dart validates install URLs.
+ * - Never logs raw URIs, query strings, pairing tickets, or download URLs.
  * - Clears consumed intent data so Activity recreation does not replay a link.
  */
 class DeepLinkChannel {
@@ -59,7 +60,7 @@ class DeepLinkChannel {
             return false
         }
         val uri = intent.data ?: return false
-        if (!isPairingUri(uri)) {
+        if (!isCaskadeLinkUri(uri)) {
             return false
         }
         val rawUri = uri.toString()
@@ -91,9 +92,10 @@ class DeepLinkChannel {
         return true
     }
 
-    private fun isPairingUri(uri: Uri): Boolean {
+    private fun isCaskadeLinkUri(uri: Uri): Boolean {
         return uri.scheme.equals("caskade", ignoreCase = true) &&
-            uri.host.equals("pair", ignoreCase = true)
+            (uri.host.equals("pair", ignoreCase = true) ||
+                uri.host.equals("install", ignoreCase = true))
     }
 
     companion object {

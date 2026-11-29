@@ -41,6 +41,13 @@ sealed class CompanionCommand with _$CompanionCommand {
   const factory CompanionCommand.syncNow() = CompanionCommand_SyncNow;
   const factory CompanionCommand.powerAction({required PowerAction action}) =
       CompanionCommand_PowerAction;
+
+  /// Asks the host to queue an install of the game at `url` (an HTTP(S) URL,
+  /// a magnet link, or a `caskade://install?url=…` link) for its user to
+  /// confirm. Validate it with [`crate::install_url::normalise_install_url`]
+  /// first, and never log it: download URLs can carry signed tokens.
+  const factory CompanionCommand.requestInstall({required String url}) =
+      CompanionCommand_RequestInstall;
 }
 
 @freezed
@@ -58,6 +65,13 @@ sealed class CompanionEvent with _$CompanionEvent {
   const factory CompanionEvent.commandResult({
     required bool ok,
     String? message,
+
+    /// Why the command was refused (one of [`result_code`]), when the
+    /// host says.
+    String? code,
+
+    /// The host's install request a `RequestInstall` queued.
+    String? requestId,
   }) = CompanionEvent_CommandResult;
 }
 
@@ -166,6 +180,10 @@ class InstanceState {
   /// Remote power actions the host currently allows from companions.
   final PowerCapabilities powerCapabilities;
 
+  /// Whether the host accepts [`CompanionCommand::RequestInstall`] right
+  /// now: remote control is on and the active account may install.
+  final bool canRequestInstall;
+
   const InstanceState({
     required this.deviceName,
     this.activeAccount,
@@ -175,6 +193,7 @@ class InstanceState {
     this.runningSessionId,
     required this.wolMacs,
     required this.powerCapabilities,
+    required this.canRequestInstall,
   });
 
   @override
@@ -186,7 +205,8 @@ class InstanceState {
       runningGameTitle.hashCode ^
       runningSessionId.hashCode ^
       wolMacs.hashCode ^
-      powerCapabilities.hashCode;
+      powerCapabilities.hashCode ^
+      canRequestInstall.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -200,7 +220,8 @@ class InstanceState {
           runningGameTitle == other.runningGameTitle &&
           runningSessionId == other.runningSessionId &&
           wolMacs == other.wolMacs &&
-          powerCapabilities == other.powerCapabilities;
+          powerCapabilities == other.powerCapabilities &&
+          canRequestInstall == other.canRequestInstall;
 }
 
 /// System power action a paired companion can request on a desktop host.

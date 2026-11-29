@@ -223,6 +223,9 @@ jobs:
             unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/${abi}/libcaskade_companion_bridge.so"
           done
 
+      - name: Verify 64-bit native libraries are 16 KB page aligned
+        run: python3 scripts/check-android-16kb.py build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
+
       - name: Clean up keystore files
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/caskade-upload.jks"

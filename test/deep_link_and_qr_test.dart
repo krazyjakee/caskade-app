@@ -603,7 +603,7 @@ void main() {
         expect(
           infoPlist,
           contains(
-            'Caskade uses the camera only to scan a pairing QR code shown by your Caskade computer. Images are processed on-device and never stored or sent anywhere.',
+            'Caskade uses the camera only to scan QR codes: a pairing code shown by your Caskade computer, or a game link to install on it. Images are processed on-device and never stored or sent anywhere.',
           ),
         );
 

@@ -53,6 +53,8 @@ jobs:
             unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/${abi}/libcaskade_companion_bridge.so"
             unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/${abi}/libcaskade_companion_bridge.so"
           done
+      - name: Verify 64-bit native libraries are 16 KB page aligned
+        run: python3 scripts/check-android-16kb.py build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         with:
           name: bundles-android-unsigned

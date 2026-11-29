@@ -787,7 +787,8 @@ impl ExpectedReply {
             | CompanionCommand::TypeText { .. }
             | CompanionCommand::OpenView { .. }
             | CompanionCommand::SyncNow
-            | CompanionCommand::PowerAction { .. } => Self::CommandResult,
+            | CompanionCommand::PowerAction { .. }
+            | CompanionCommand::RequestInstall { .. } => Self::CommandResult,
         }
     }
 }
@@ -1232,6 +1233,7 @@ mod tests {
                     running_session_id: Some("sess-1".into()),
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -1246,6 +1248,8 @@ mod tests {
                 .write(&CompanionEvent::CommandResult {
                     ok: true,
                     message: None,
+                    code: None,
+                    request_id: None,
                 })
                 .await
                 .unwrap();
@@ -1292,7 +1296,9 @@ mod tests {
             reply,
             CompanionEvent::CommandResult {
                 ok: true,
-                message: None
+                message: None,
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2031,6 +2037,7 @@ mod tests {
                     running_session_id: None,
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2049,6 +2056,7 @@ mod tests {
                     running_session_id: Some("sess-42".into()),
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2091,6 +2099,7 @@ mod tests {
                     running_session_id: None,
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2098,6 +2107,8 @@ mod tests {
                 .write(&CompanionEvent::CommandResult {
                     ok: true,
                     message: None,
+                    code: None,
+                    request_id: None,
                 })
                 .await
                 .unwrap();
@@ -2115,6 +2126,7 @@ mod tests {
                     running_session_id: None,
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2185,6 +2197,8 @@ mod tests {
             CompanionEvent::CommandResult {
                 ok: true,
                 message: None,
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2245,6 +2259,7 @@ mod tests {
                     running_session_id: None,
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2323,6 +2338,7 @@ mod tests {
                         running_session_id: None,
                         wol_macs: Vec::new(),
                         power_capabilities: PowerCapabilities::default(),
+                        can_request_install: false,
                     }))
                     .await
                     .unwrap();

@@ -275,7 +275,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get homeActiveSessionSubtitle =>
-      'Visa pågående avisering eller Live Activity medan ett spel körs';
+      'Visa en pågående avisering medan ett spel körs';
 
   @override
   String get homeOpenRemote => 'Öppna fjärrkontroll';
@@ -845,6 +845,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get qrScannerAlignHint => 'Rikta in QR-koden i ramen';
 
   @override
+  String get qrScannerLivePreviewSemantics => 'Livebild från kameran';
+
+  @override
   String stopGameDialogTitle(String gameTitle) {
     return 'Stoppa $gameTitle?';
   }
@@ -1360,4 +1363,288 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get devicesWolInvalidMac =>
       'Ange en giltig MAC-adress, till exempel aa:bb:cc:dd:ee:ff.';
+
+  @override
+  String get installQueueTitle => 'Installationskö';
+
+  @override
+  String installQueueButtonSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Installationskö, $count begäranden väntar',
+      one: 'Installationskö, 1 begäran väntar',
+      zero: 'Installationskö',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get installQueueEmptyTitle => 'Inget väntar på installation';
+
+  @override
+  String get installQueueEmptyBody =>
+      'Skanna en spel-QR-kod eller lägg till en nedladdningslänk. Om datorn är offline sparar Caskade begäran här och skickar den när datorn är tillbaka.';
+
+  @override
+  String get installQueueScanButton => 'Skanna QR-kod…';
+
+  @override
+  String get installQueueAddUrlButton => 'Lägg till URL…';
+
+  @override
+  String get installQueueClearCompleted => 'Rensa slutförda';
+
+  @override
+  String get installQueueClearAll => 'Rensa alla…';
+
+  @override
+  String get installQueueClearAllTitle => 'Rensa installationskön?';
+
+  @override
+  String get installQueueClearAllBody =>
+      'Detta tar bort alla installationsbegäranden som sparats på den här telefonen. Begäranden som redan skickats finns kvar på datorn tills du bekräftar eller avfärdar dem där.';
+
+  @override
+  String get installQueueClearAllConfirm => 'Rensa alla';
+
+  @override
+  String get installQueueMoreActions => 'Fler åtgärder';
+
+  @override
+  String installQueueItemActions(String label) {
+    return 'Åtgärder för $label';
+  }
+
+  @override
+  String get installQueueSendAll => 'Skicka alla';
+
+  @override
+  String get installQueueSendNow => 'Skicka nu';
+
+  @override
+  String get installQueueChangeDevice => 'Byt enhet…';
+
+  @override
+  String get installQueueMoveToTop => 'Flytta överst';
+
+  @override
+  String get installQueueRemove => 'Ta bort';
+
+  @override
+  String get installQueueUnknownDevice => 'Ej parkopplad enhet';
+
+  @override
+  String get installQueueDeviceSelectTitle => 'Välj en enhet';
+
+  @override
+  String get installQueueStatusQueued => 'I kö';
+
+  @override
+  String get installQueueStatusSending => 'Skickar';
+
+  @override
+  String get installQueueStatusSent => 'Skickad';
+
+  @override
+  String get installQueueStatusFailed => 'Misslyckades';
+
+  @override
+  String installQueueAddedAt(String time) {
+    return 'Tillagd $time';
+  }
+
+  @override
+  String get installQueueErrorUnreachable =>
+      'Kunde inte nå datorn. Caskade skickar den när datorn är tillbaka.';
+
+  @override
+  String get installQueueErrorNotAccepting =>
+      'Datorn tar inte emot installationsbegäranden. Aktivera fjärrstyrning där, logga in med ett konto som får installera spel eller uppdatera Caskade.';
+
+  @override
+  String get installQueueErrorDisabled =>
+      'Fjärrstyrning är avstängd på datorn.';
+
+  @override
+  String get installQueueErrorForbidden =>
+      'Kontot som är inloggat på datorn får inte installera spel.';
+
+  @override
+  String get installQueueErrorInvalidUrl =>
+      'Datorn kan inte installera från den här länken.';
+
+  @override
+  String get installQueueErrorUnavailable =>
+      'Datorn kunde inte ta emot begäran. Försök igen.';
+
+  @override
+  String get installQueueErrorRefused => 'Datorn avvisade begäran.';
+
+  @override
+  String get installQueueErrorUnknownDevice =>
+      'Den datorn är inte längre parkopplad. Välj en annan enhet.';
+
+  @override
+  String installQueueReconnectPrompt(int count, String deviceName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$deviceName är tillbaka. Skicka dess $count väntande installationer?',
+      one: '$deviceName är tillbaka. Skicka dess väntande installation?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get installQueueReconnectDismiss => 'Inte nu';
+
+  @override
+  String installQueueSentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Skickade $count installationsbegäranden.',
+      one: 'Skickade 1 installationsbegäran.',
+      zero: 'Inget skickades.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String installResultSent(String deviceName) {
+    return 'Skickad till $deviceName. Bekräfta installationen där.';
+  }
+
+  @override
+  String installResultQueuedOffline(String deviceName) {
+    return '$deviceName är offline. Sparad i installationskön.';
+  }
+
+  @override
+  String installResultQueuedNotAccepting(String deviceName) {
+    return '$deviceName tar inte emot installationsbegäranden just nu. Sparad i installationskön.';
+  }
+
+  @override
+  String installResultRefused(String deviceName, String reason) {
+    return '$deviceName tog inte emot begäran. $reason';
+  }
+
+  @override
+  String get installResultDuplicate =>
+      'Den länken väntar redan i installationskön.';
+
+  @override
+  String get installResultViewQueue => 'Visa kön';
+
+  @override
+  String get installConfirmTitle => 'Installera det här spelet?';
+
+  @override
+  String get installConfirmBody =>
+      'Caskade på datorn ber dig bekräfta innan något laddas ned.';
+
+  @override
+  String installConfirmWebSource(String host) {
+    return 'Ladda ned från $host';
+  }
+
+  @override
+  String get installConfirmMagnetSource => 'Magnetlänk';
+
+  @override
+  String get installConfirmNameLabel => 'Namn (valfritt)';
+
+  @override
+  String get installConfirmTargetHeading => 'Installera på';
+
+  @override
+  String installConfirmSend(String deviceName) {
+    return 'Skicka till $deviceName';
+  }
+
+  @override
+  String get installConfirmQueue => 'Lägg i kön';
+
+  @override
+  String installConfirmOfflineNote(String deviceName) {
+    return '$deviceName är offline. Caskade sparar begäran och skickar den när datorn är tillbaka.';
+  }
+
+  @override
+  String installConfirmNotAcceptingNote(String deviceName) {
+    return '$deviceName tar inte emot installationsbegäranden just nu. Caskade sparar begäran så att du kan skicka den senare.';
+  }
+
+  @override
+  String get installConfirmNoDevices =>
+      'Parkoppla en dator först för att installera spel på den.';
+
+  @override
+  String get installUrlDialogTitle => 'Lägg till en nedladdningslänk';
+
+  @override
+  String get installUrlDialogBody =>
+      'Klistra in en https-, http- eller magnetlänk, eller en caskade://install-länk.';
+
+  @override
+  String get installUrlFieldLabel => 'Länk';
+
+  @override
+  String get installUrlFieldHint => 'https://…';
+
+  @override
+  String get installUrlContinue => 'Fortsätt…';
+
+  @override
+  String get installLinkErrorEmpty => 'Ange en länk att installera från.';
+
+  @override
+  String get installLinkErrorTooLong => 'Länken är för lång för att skickas.';
+
+  @override
+  String get installLinkErrorMalformed => 'Det där ser inte ut som en länk.';
+
+  @override
+  String get installLinkErrorLocalPath =>
+      'Caskade kan inte installera från en filsökväg. Använd en webb- eller magnetlänk.';
+
+  @override
+  String get installLinkErrorInvalidWebUrl =>
+      'Webblänken behöver en värd och får inte innehålla användarnamn eller lösenord.';
+
+  @override
+  String get installLinkErrorMagnetWithoutHash =>
+      'En magnetlänk behöver en BitTorrent-infohash (xt=urn:btih:…).';
+
+  @override
+  String get installLinkErrorInvalidDeepLink =>
+      'En caskade://install-länk behöver en ?url= med en webb- eller magnetlänk.';
+
+  @override
+  String get installLinkErrorUnsupportedScheme =>
+      'Caskade kan bara installera från https-, http- och magnetlänkar.';
+
+  @override
+  String get installLinkInvalidTitle =>
+      'Kan inte installera från den här länken';
+
+  @override
+  String get qrScannerInstallTitle => 'Skanna QR-kod';
+
+  @override
+  String get qrScannerInstallSubtitle =>
+      'Rikta kameran mot en QR-kod för spelinstallation eller en Caskade-parkopplingskod.';
+
+  @override
+  String get qrScannerNotInstallNotice =>
+      'Den där QR-koden är inte en nedladdningslänk för spel eller en Caskade-parkopplingskod.';
+
+  @override
+  String get qrScannerAddUrlInstead => 'Lägg till URL istället…';
+
+  @override
+  String get qrScannerAddUrlInsteadSemantics => 'Lägg till URL istället';
 }

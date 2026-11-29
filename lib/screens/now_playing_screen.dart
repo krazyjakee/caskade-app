@@ -152,35 +152,37 @@ class NowPlayingScreen extends StatelessWidget {
                 ? (enabled) => controller.setConsoleMode(enabled)
                 : null,
           ),
-          const Divider(height: 16),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              l10n.homeActiveSessionControlsTitle,
-              style: TextStyle(
-                color: palette.fg,
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
+          if (controller.activeSessionControlsAvailable) ...[
+            const Divider(height: 16),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n.homeActiveSessionControlsTitle,
+                style: TextStyle(
+                  color: palette.fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-            subtitle: Text(
-              controller.activeSessionControlsEnabled &&
-                      controller.activeSessionPermissionDenied
-                  ? l10n.homeActiveSessionPermissionDenied
-                  : l10n.homeActiveSessionSubtitle,
-              style: TextStyle(
-                color:
-                    controller.activeSessionControlsEnabled &&
+              subtitle: Text(
+                controller.activeSessionControlsEnabled &&
                         controller.activeSessionPermissionDenied
-                    ? palette.warning
-                    : palette.fgMuted,
-                fontSize: 12,
+                    ? l10n.homeActiveSessionPermissionDenied
+                    : l10n.homeActiveSessionSubtitle,
+                style: TextStyle(
+                  color:
+                      controller.activeSessionControlsEnabled &&
+                          controller.activeSessionPermissionDenied
+                      ? palette.warning
+                      : palette.fgMuted,
+                  fontSize: 12,
+                ),
               ),
+              value: controller.activeSessionControlsEnabled,
+              onChanged: (enabled) =>
+                  controller.setActiveSessionControlsEnabled(enabled),
             ),
-            value: controller.activeSessionControlsEnabled,
-            onChanged: (enabled) =>
-                controller.setActiveSessionControlsEnabled(enabled),
-          ),
+          ],
           const Divider(height: 16),
           if (stackRowButtons)
             Column(

@@ -55,7 +55,7 @@ extension CompanionCommandPatterns on CompanionCommand {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionCommand_GetState value)?  getState,TResult Function( CompanionCommand_ListGames value)?  listGames,TResult Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult Function( CompanionCommand_LaunchGame value)?  launchGame,TResult Function( CompanionCommand_StopGame value)?  stopGame,TResult Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult Function( CompanionCommand_PadAction value)?  padAction,TResult Function( CompanionCommand_TypeText value)?  typeText,TResult Function( CompanionCommand_OpenView value)?  openView,TResult Function( CompanionCommand_SyncNow value)?  syncNow,TResult Function( CompanionCommand_PowerAction value)?  powerAction,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionCommand_GetState value)?  getState,TResult Function( CompanionCommand_ListGames value)?  listGames,TResult Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult Function( CompanionCommand_LaunchGame value)?  launchGame,TResult Function( CompanionCommand_StopGame value)?  stopGame,TResult Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult Function( CompanionCommand_PadAction value)?  padAction,TResult Function( CompanionCommand_TypeText value)?  typeText,TResult Function( CompanionCommand_OpenView value)?  openView,TResult Function( CompanionCommand_SyncNow value)?  syncNow,TResult Function( CompanionCommand_PowerAction value)?  powerAction,TResult Function( CompanionCommand_RequestInstall value)?  requestInstall,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
@@ -70,7 +70,8 @@ return padAction(_that);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that);case CompanionCommand_OpenView() when openView != null:
 return openView(_that);case CompanionCommand_SyncNow() when syncNow != null:
 return syncNow(_that);case CompanionCommand_PowerAction() when powerAction != null:
-return powerAction(_that);case _:
+return powerAction(_that);case CompanionCommand_RequestInstall() when requestInstall != null:
+return requestInstall(_that);case _:
   return orElse();
 
 }
@@ -88,7 +89,7 @@ return powerAction(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionCommand_GetState value)  getState,required TResult Function( CompanionCommand_ListGames value)  listGames,required TResult Function( CompanionCommand_GetGameDetails value)  getGameDetails,required TResult Function( CompanionCommand_ToggleFavourite value)  toggleFavourite,required TResult Function( CompanionCommand_LaunchGame value)  launchGame,required TResult Function( CompanionCommand_StopGame value)  stopGame,required TResult Function( CompanionCommand_SetConsoleMode value)  setConsoleMode,required TResult Function( CompanionCommand_PadAction value)  padAction,required TResult Function( CompanionCommand_TypeText value)  typeText,required TResult Function( CompanionCommand_OpenView value)  openView,required TResult Function( CompanionCommand_SyncNow value)  syncNow,required TResult Function( CompanionCommand_PowerAction value)  powerAction,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionCommand_GetState value)  getState,required TResult Function( CompanionCommand_ListGames value)  listGames,required TResult Function( CompanionCommand_GetGameDetails value)  getGameDetails,required TResult Function( CompanionCommand_ToggleFavourite value)  toggleFavourite,required TResult Function( CompanionCommand_LaunchGame value)  launchGame,required TResult Function( CompanionCommand_StopGame value)  stopGame,required TResult Function( CompanionCommand_SetConsoleMode value)  setConsoleMode,required TResult Function( CompanionCommand_PadAction value)  padAction,required TResult Function( CompanionCommand_TypeText value)  typeText,required TResult Function( CompanionCommand_OpenView value)  openView,required TResult Function( CompanionCommand_SyncNow value)  syncNow,required TResult Function( CompanionCommand_PowerAction value)  powerAction,required TResult Function( CompanionCommand_RequestInstall value)  requestInstall,}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState():
@@ -103,7 +104,8 @@ return padAction(_that);case CompanionCommand_TypeText():
 return typeText(_that);case CompanionCommand_OpenView():
 return openView(_that);case CompanionCommand_SyncNow():
 return syncNow(_that);case CompanionCommand_PowerAction():
-return powerAction(_that);}
+return powerAction(_that);case CompanionCommand_RequestInstall():
+return requestInstall(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -117,7 +119,7 @@ return powerAction(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionCommand_GetState value)?  getState,TResult? Function( CompanionCommand_ListGames value)?  listGames,TResult? Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult? Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult? Function( CompanionCommand_LaunchGame value)?  launchGame,TResult? Function( CompanionCommand_StopGame value)?  stopGame,TResult? Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult? Function( CompanionCommand_PadAction value)?  padAction,TResult? Function( CompanionCommand_TypeText value)?  typeText,TResult? Function( CompanionCommand_OpenView value)?  openView,TResult? Function( CompanionCommand_SyncNow value)?  syncNow,TResult? Function( CompanionCommand_PowerAction value)?  powerAction,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionCommand_GetState value)?  getState,TResult? Function( CompanionCommand_ListGames value)?  listGames,TResult? Function( CompanionCommand_GetGameDetails value)?  getGameDetails,TResult? Function( CompanionCommand_ToggleFavourite value)?  toggleFavourite,TResult? Function( CompanionCommand_LaunchGame value)?  launchGame,TResult? Function( CompanionCommand_StopGame value)?  stopGame,TResult? Function( CompanionCommand_SetConsoleMode value)?  setConsoleMode,TResult? Function( CompanionCommand_PadAction value)?  padAction,TResult? Function( CompanionCommand_TypeText value)?  typeText,TResult? Function( CompanionCommand_OpenView value)?  openView,TResult? Function( CompanionCommand_SyncNow value)?  syncNow,TResult? Function( CompanionCommand_PowerAction value)?  powerAction,TResult? Function( CompanionCommand_RequestInstall value)?  requestInstall,}){
 final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
@@ -132,7 +134,8 @@ return padAction(_that);case CompanionCommand_TypeText() when typeText != null:
 return typeText(_that);case CompanionCommand_OpenView() when openView != null:
 return openView(_that);case CompanionCommand_SyncNow() when syncNow != null:
 return syncNow(_that);case CompanionCommand_PowerAction() when powerAction != null:
-return powerAction(_that);case _:
+return powerAction(_that);case CompanionCommand_RequestInstall() when requestInstall != null:
+return requestInstall(_that);case _:
   return null;
 
 }
@@ -149,7 +152,7 @@ return powerAction(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  getState,TResult Function( int offset,  int limit)?  listGames,TResult Function( String gameId)?  getGameDetails,TResult Function( String gameId)?  toggleFavourite,TResult Function( String gameId,  String? releaseId)?  launchGame,TResult Function( String? gameId)?  stopGame,TResult Function( bool enabled)?  setConsoleMode,TResult Function( String action)?  padAction,TResult Function( String text,  bool submit)?  typeText,TResult Function( String route)?  openView,TResult Function()?  syncNow,TResult Function( PowerAction action)?  powerAction,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  getState,TResult Function( int offset,  int limit)?  listGames,TResult Function( String gameId)?  getGameDetails,TResult Function( String gameId)?  toggleFavourite,TResult Function( String gameId,  String? releaseId)?  launchGame,TResult Function( String? gameId)?  stopGame,TResult Function( bool enabled)?  setConsoleMode,TResult Function( String action)?  padAction,TResult Function( String text,  bool submit)?  typeText,TResult Function( String route)?  openView,TResult Function()?  syncNow,TResult Function( PowerAction action)?  powerAction,TResult Function( String url)?  requestInstall,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
 return getState();case CompanionCommand_ListGames() when listGames != null:
@@ -163,7 +166,8 @@ return padAction(_that.action);case CompanionCommand_TypeText() when typeText !=
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView() when openView != null:
 return openView(_that.route);case CompanionCommand_SyncNow() when syncNow != null:
 return syncNow();case CompanionCommand_PowerAction() when powerAction != null:
-return powerAction(_that.action);case _:
+return powerAction(_that.action);case CompanionCommand_RequestInstall() when requestInstall != null:
+return requestInstall(_that.url);case _:
   return orElse();
 
 }
@@ -181,7 +185,7 @@ return powerAction(_that.action);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  getState,required TResult Function( int offset,  int limit)  listGames,required TResult Function( String gameId)  getGameDetails,required TResult Function( String gameId)  toggleFavourite,required TResult Function( String gameId,  String? releaseId)  launchGame,required TResult Function( String? gameId)  stopGame,required TResult Function( bool enabled)  setConsoleMode,required TResult Function( String action)  padAction,required TResult Function( String text,  bool submit)  typeText,required TResult Function( String route)  openView,required TResult Function()  syncNow,required TResult Function( PowerAction action)  powerAction,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  getState,required TResult Function( int offset,  int limit)  listGames,required TResult Function( String gameId)  getGameDetails,required TResult Function( String gameId)  toggleFavourite,required TResult Function( String gameId,  String? releaseId)  launchGame,required TResult Function( String? gameId)  stopGame,required TResult Function( bool enabled)  setConsoleMode,required TResult Function( String action)  padAction,required TResult Function( String text,  bool submit)  typeText,required TResult Function( String route)  openView,required TResult Function()  syncNow,required TResult Function( PowerAction action)  powerAction,required TResult Function( String url)  requestInstall,}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState():
 return getState();case CompanionCommand_ListGames():
@@ -195,7 +199,8 @@ return padAction(_that.action);case CompanionCommand_TypeText():
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView():
 return openView(_that.route);case CompanionCommand_SyncNow():
 return syncNow();case CompanionCommand_PowerAction():
-return powerAction(_that.action);}
+return powerAction(_that.action);case CompanionCommand_RequestInstall():
+return requestInstall(_that.url);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -209,7 +214,7 @@ return powerAction(_that.action);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  getState,TResult? Function( int offset,  int limit)?  listGames,TResult? Function( String gameId)?  getGameDetails,TResult? Function( String gameId)?  toggleFavourite,TResult? Function( String gameId,  String? releaseId)?  launchGame,TResult? Function( String? gameId)?  stopGame,TResult? Function( bool enabled)?  setConsoleMode,TResult? Function( String action)?  padAction,TResult? Function( String text,  bool submit)?  typeText,TResult? Function( String route)?  openView,TResult? Function()?  syncNow,TResult? Function( PowerAction action)?  powerAction,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  getState,TResult? Function( int offset,  int limit)?  listGames,TResult? Function( String gameId)?  getGameDetails,TResult? Function( String gameId)?  toggleFavourite,TResult? Function( String gameId,  String? releaseId)?  launchGame,TResult? Function( String? gameId)?  stopGame,TResult? Function( bool enabled)?  setConsoleMode,TResult? Function( String action)?  padAction,TResult? Function( String text,  bool submit)?  typeText,TResult? Function( String route)?  openView,TResult? Function()?  syncNow,TResult? Function( PowerAction action)?  powerAction,TResult? Function( String url)?  requestInstall,}) {final _that = this;
 switch (_that) {
 case CompanionCommand_GetState() when getState != null:
 return getState();case CompanionCommand_ListGames() when listGames != null:
@@ -223,7 +228,8 @@ return padAction(_that.action);case CompanionCommand_TypeText() when typeText !=
 return typeText(_that.text,_that.submit);case CompanionCommand_OpenView() when openView != null:
 return openView(_that.route);case CompanionCommand_SyncNow() when syncNow != null:
 return syncNow();case CompanionCommand_PowerAction() when powerAction != null:
-return powerAction(_that.action);case _:
+return powerAction(_that.action);case CompanionCommand_RequestInstall() when requestInstall != null:
+return requestInstall(_that.url);case _:
   return null;
 
 }
@@ -962,6 +968,72 @@ as PowerAction,
 }
 
 /// @nodoc
+
+
+class CompanionCommand_RequestInstall extends CompanionCommand {
+  const CompanionCommand_RequestInstall({required this.url}): super._();
+  
+
+ final  String url;
+
+/// Create a copy of CompanionCommand
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionCommand_RequestInstallCopyWith<CompanionCommand_RequestInstall> get copyWith => _$CompanionCommand_RequestInstallCopyWithImpl<CompanionCommand_RequestInstall>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionCommand_RequestInstall&&(identical(other.url, url) || other.url == url));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,url);
+
+@override
+String toString() {
+  return 'CompanionCommand.requestInstall(url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionCommand_RequestInstallCopyWith<$Res> implements $CompanionCommandCopyWith<$Res> {
+  factory $CompanionCommand_RequestInstallCopyWith(CompanionCommand_RequestInstall value, $Res Function(CompanionCommand_RequestInstall) _then) = _$CompanionCommand_RequestInstallCopyWithImpl;
+@useResult
+$Res call({
+ String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionCommand_RequestInstallCopyWithImpl<$Res>
+    implements $CompanionCommand_RequestInstallCopyWith<$Res> {
+  _$CompanionCommand_RequestInstallCopyWithImpl(this._self, this._then);
+
+  final CompanionCommand_RequestInstall _self;
+  final $Res Function(CompanionCommand_RequestInstall) _then;
+
+/// Create a copy of CompanionCommand
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? url = null,}) {
+  return _then(CompanionCommand_RequestInstall(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$CompanionEvent {
 
 
@@ -1075,13 +1147,13 @@ return commandResult(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( InstanceState field0)?  state,TResult Function( List<CompanionGame> games,  BigInt total)?  games,TResult Function( GameDetailsPayload field0)?  gameDetails,TResult Function( bool ok,  String? message)?  commandResult,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( InstanceState field0)?  state,TResult Function( List<CompanionGame> games,  BigInt total)?  games,TResult Function( GameDetailsPayload field0)?  gameDetails,TResult Function( bool ok,  String? message,  String? code,  String? requestId)?  commandResult,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CompanionEvent_State() when state != null:
 return state(_that.field0);case CompanionEvent_Games() when games != null:
 return games(_that.games,_that.total);case CompanionEvent_GameDetails() when gameDetails != null:
 return gameDetails(_that.field0);case CompanionEvent_CommandResult() when commandResult != null:
-return commandResult(_that.ok,_that.message);case _:
+return commandResult(_that.ok,_that.message,_that.code,_that.requestId);case _:
   return orElse();
 
 }
@@ -1099,13 +1171,13 @@ return commandResult(_that.ok,_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( InstanceState field0)  state,required TResult Function( List<CompanionGame> games,  BigInt total)  games,required TResult Function( GameDetailsPayload field0)  gameDetails,required TResult Function( bool ok,  String? message)  commandResult,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( InstanceState field0)  state,required TResult Function( List<CompanionGame> games,  BigInt total)  games,required TResult Function( GameDetailsPayload field0)  gameDetails,required TResult Function( bool ok,  String? message,  String? code,  String? requestId)  commandResult,}) {final _that = this;
 switch (_that) {
 case CompanionEvent_State():
 return state(_that.field0);case CompanionEvent_Games():
 return games(_that.games,_that.total);case CompanionEvent_GameDetails():
 return gameDetails(_that.field0);case CompanionEvent_CommandResult():
-return commandResult(_that.ok,_that.message);}
+return commandResult(_that.ok,_that.message,_that.code,_that.requestId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -1119,13 +1191,13 @@ return commandResult(_that.ok,_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( InstanceState field0)?  state,TResult? Function( List<CompanionGame> games,  BigInt total)?  games,TResult? Function( GameDetailsPayload field0)?  gameDetails,TResult? Function( bool ok,  String? message)?  commandResult,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( InstanceState field0)?  state,TResult? Function( List<CompanionGame> games,  BigInt total)?  games,TResult? Function( GameDetailsPayload field0)?  gameDetails,TResult? Function( bool ok,  String? message,  String? code,  String? requestId)?  commandResult,}) {final _that = this;
 switch (_that) {
 case CompanionEvent_State() when state != null:
 return state(_that.field0);case CompanionEvent_Games() when games != null:
 return games(_that.games,_that.total);case CompanionEvent_GameDetails() when gameDetails != null:
 return gameDetails(_that.field0);case CompanionEvent_CommandResult() when commandResult != null:
-return commandResult(_that.ok,_that.message);case _:
+return commandResult(_that.ok,_that.message,_that.code,_that.requestId);case _:
   return null;
 
 }
@@ -1343,11 +1415,16 @@ as GameDetailsPayload,
 
 
 class CompanionEvent_CommandResult extends CompanionEvent {
-  const CompanionEvent_CommandResult({required this.ok, this.message}): super._();
+  const CompanionEvent_CommandResult({required this.ok, this.message, this.code, this.requestId}): super._();
   
 
  final  bool ok;
  final  String? message;
+/// Why the command was refused (one of [`result_code`]), when the
+/// host says.
+ final  String? code;
+/// The host's install request a `RequestInstall` queued.
+ final  String? requestId;
 
 /// Create a copy of CompanionEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -1359,16 +1436,16 @@ $CompanionEvent_CommandResultCopyWith<CompanionEvent_CommandResult> get copyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent_CommandResult&&(identical(other.ok, ok) || other.ok == ok)&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent_CommandResult&&(identical(other.ok, ok) || other.ok == ok)&&(identical(other.message, message) || other.message == message)&&(identical(other.code, code) || other.code == code)&&(identical(other.requestId, requestId) || other.requestId == requestId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ok,message);
+int get hashCode => Object.hash(runtimeType,ok,message,code,requestId);
 
 @override
 String toString() {
-  return 'CompanionEvent.commandResult(ok: $ok, message: $message)';
+  return 'CompanionEvent.commandResult(ok: $ok, message: $message, code: $code, requestId: $requestId)';
 }
 
 
@@ -1379,7 +1456,7 @@ abstract mixin class $CompanionEvent_CommandResultCopyWith<$Res> implements $Com
   factory $CompanionEvent_CommandResultCopyWith(CompanionEvent_CommandResult value, $Res Function(CompanionEvent_CommandResult) _then) = _$CompanionEvent_CommandResultCopyWithImpl;
 @useResult
 $Res call({
- bool ok, String? message
+ bool ok, String? message, String? code, String? requestId
 });
 
 
@@ -1396,10 +1473,12 @@ class _$CompanionEvent_CommandResultCopyWithImpl<$Res>
 
 /// Create a copy of CompanionEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? ok = null,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? ok = null,Object? message = freezed,Object? code = freezed,Object? requestId = freezed,}) {
   return _then(CompanionEvent_CommandResult(
 ok: null == ok ? _self.ok : ok // ignore: cast_nullable_to_non_nullable
 as bool,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,code: freezed == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String?,requestId: freezed == requestId ? _self.requestId : requestId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

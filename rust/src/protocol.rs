@@ -144,6 +144,30 @@ pub enum CompanionCommand {
     PowerAction {
         action: PowerAction,
     },
+    /// Asks the host to queue an install of the game at `url` (an HTTP(S) URL,
+    /// a magnet link, or a `caskade://install?url=…` link) for its user to
+    /// confirm. Validate it with [`crate::install_url::normalise_install_url`]
+    /// first, and never log it: download URLs can carry signed tokens.
+    RequestInstall {
+        url: String,
+    },
+}
+
+/// Why a [`CompanionEvent::CommandResult`] refused a command (`code`), for the
+/// companion to act on; `message` stays the text for people.
+pub mod result_code {
+    /// Remote control is off on the host, or it can't take that request.
+    pub const DISABLED: &str = "disabled";
+    /// Nobody is signed in on the host, or the account may not do that.
+    pub const FORBIDDEN: &str = "forbidden";
+    /// The URL isn't one the host accepts from a companion.
+    pub const INVALID_URL: &str = "invalidUrl";
+    /// The host couldn't queue the request.
+    pub const UNAVAILABLE: &str = "unavailable";
+}
+
+const fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// Live state snapshot pushed by a connected Caskade host.
@@ -166,6 +190,10 @@ pub struct InstanceState {
     /// Remote power actions the host currently allows from companions.
     #[serde(default, skip_serializing_if = "PowerCapabilities::is_empty")]
     pub power_capabilities: PowerCapabilities,
+    /// Whether the host accepts [`CompanionCommand::RequestInstall`] right
+    /// now: remote control is on and the active account may install.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub can_request_install: bool,
 }
 
 /// Availability status of a game on the host instance.
@@ -218,7 +246,46 @@ pub enum CompanionEvent {
         ok: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         message: Option<String>,
+        /// Why the command was refused (one of [`result_code`]), when the
+        /// host says.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        code: Option<String>,
+        /// The host's install request a `RequestInstall` queued.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        request_id: Option<String>,
     },
+}
+
+impl CompanionEvent {
+    /// A command that succeeded.
+    pub fn done() -> Self {
+        Self::CommandResult {
+            ok: true,
+            message: None,
+            code: None,
+            request_id: None,
+        }
+    }
+
+    /// A command refused with `message` for people and no machine code.
+    pub fn failed(message: impl Into<String>) -> Self {
+        Self::CommandResult {
+            ok: false,
+            message: Some(message.into()),
+            code: None,
+            request_id: None,
+        }
+    }
+
+    /// A command refused for `code` (one of [`result_code`]).
+    pub fn refused(code: &str, message: impl Into<String>) -> Self {
+        Self::CommandResult {
+            ok: false,
+            message: Some(message.into()),
+            code: Some(code.to_owned()),
+            request_id: None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -268,6 +335,9 @@ mod tests {
             },
             CompanionCommand::PowerAction {
                 action: PowerAction::Shutdown,
+            },
+            CompanionCommand::RequestInstall {
+                url: "https://example.invalid/game.zip".into(),
             },
         ];
 
@@ -325,6 +395,7 @@ mod tests {
             running_session_id: Some("sess-1".into()),
             wol_macs: vec!["a4:bb:6d:12:34:56".into()],
             power_capabilities: caps,
+            can_request_install: true,
         });
         let encoded = serde_json::to_string(&event).expect("serialise event");
         assert!(encoded.contains(r#""type":"state""#));
@@ -334,6 +405,7 @@ mod tests {
             encoded
                 .contains(r#""powerCapabilities":{"sleep":true,"reboot":true,"shutdown":false}"#)
         );
+        assert!(encoded.contains(r#""canRequestInstall":true"#));
         let decoded: CompanionEvent = serde_json::from_str(&encoded).expect("deserialise event");
         assert_eq!(decoded, event);
 
@@ -351,11 +423,81 @@ mod tests {
                 running_session_id: None,
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
+                can_request_install: false,
             })
         );
-        // Empty wol_macs and empty power_capabilities are omitted on serialisation.
+        // Empty wol_macs, empty power_capabilities and a false
+        // can_request_install are omitted on serialisation.
         let legacy_reencoded = serde_json::to_string(&parsed).expect("serialise legacy");
         assert!(!legacy_reencoded.contains("wolMacs"));
         assert!(!legacy_reencoded.contains("powerCapabilities"));
+        assert!(!legacy_reencoded.contains("canRequestInstall"));
+    }
+
+    #[test]
+    fn request_install_and_its_result_keep_the_wire_contract() {
+        let command: CompanionCommand =
+            serde_json::from_str(r#"{"type":"requestInstall","url":"magnet:?xt=urn:btih:00"}"#)
+                .expect("deserialise requestInstall");
+        assert_eq!(
+            command,
+            CompanionCommand::RequestInstall {
+                url: "magnet:?xt=urn:btih:00".into()
+            }
+        );
+        assert_eq!(
+            serde_json::to_string(&command).unwrap(),
+            r#"{"type":"requestInstall","url":"magnet:?xt=urn:btih:00"}"#
+        );
+
+        let queued = CompanionEvent::CommandResult {
+            ok: true,
+            message: None,
+            code: None,
+            request_id: Some("req-1".into()),
+        };
+        let encoded = serde_json::to_string(&queued).unwrap();
+        assert_eq!(
+            encoded,
+            r#"{"type":"commandResult","ok":true,"requestId":"req-1"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(&encoded).unwrap(),
+            queued
+        );
+
+        let refused = CompanionEvent::refused(result_code::INVALID_URL, "no");
+        let encoded = serde_json::to_string(&refused).unwrap();
+        assert_eq!(
+            encoded,
+            r#"{"type":"commandResult","ok":false,"message":"no","code":"invalidUrl"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(&encoded).unwrap(),
+            refused
+        );
+
+        // Results from hosts that predate codes and request ids still parse.
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(r#"{"type":"commandResult","ok":true}"#)
+                .unwrap(),
+            CompanionEvent::done()
+        );
+        assert_eq!(
+            serde_json::from_str::<CompanionEvent>(
+                r#"{"type":"commandResult","ok":false,"message":"Admin PIN required"}"#
+            )
+            .unwrap(),
+            CompanionEvent::failed("Admin PIN required")
+        );
+        for code in [
+            result_code::DISABLED,
+            result_code::FORBIDDEN,
+            result_code::INVALID_URL,
+            result_code::UNAVAILABLE,
+        ] {
+            let line = serde_json::to_string(&CompanionEvent::refused(code, "x")).unwrap();
+            assert!(line.contains(&format!(r#""code":"{code}""#)), "{line}");
+        }
     }
 }

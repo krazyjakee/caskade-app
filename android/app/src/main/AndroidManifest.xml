@@ -38,6 +38,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="caskade" android:host="pair" />
+                <data android:scheme="caskade" android:host="install" />
             </intent-filter>
         </activity>
         <receiver

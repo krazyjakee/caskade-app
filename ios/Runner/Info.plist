@@ -22,11 +22,9 @@
 		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Caskade uses the camera only to scan a pairing QR code shown by your Caskade computer. Images are processed on-device and never stored or sent anywhere.</string>
+	<string>Caskade uses the camera only to scan QR codes: a pairing code shown by your Caskade computer, or a game link to install on it. Images are processed on-device and never stored or sent anywhere.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Caskade looks for your paired computers on the local network to sync your library and control your games.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_caskade._udp</string>
@@ -48,6 +46,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

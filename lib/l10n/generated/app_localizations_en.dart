@@ -275,7 +275,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeActiveSessionSubtitle =>
-      'Show ongoing notification or Live Activity while a game is running';
+      'Show an ongoing notification while a game is running';
 
   @override
   String get homeOpenRemote => 'Open remote';
@@ -842,6 +842,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qrScannerAlignHint => 'Align the QR code inside the frame';
 
   @override
+  String get qrScannerLivePreviewSemantics => 'Live camera view';
+
+  @override
   String stopGameDialogTitle(String gameTitle) {
     return 'Stop $gameTitle?';
   }
@@ -1357,4 +1360,286 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get devicesWolInvalidMac =>
       'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.';
+
+  @override
+  String get installQueueTitle => 'Install queue';
+
+  @override
+  String installQueueButtonSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Install queue, $count requests waiting',
+      one: 'Install queue, 1 request waiting',
+      zero: 'Install queue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get installQueueEmptyTitle => 'Nothing waiting to install';
+
+  @override
+  String get installQueueEmptyBody =>
+      'Scan a game QR code or add a download link. If your computer is offline, Caskade keeps the request here and sends it when the computer is back.';
+
+  @override
+  String get installQueueScanButton => 'Scan QR code…';
+
+  @override
+  String get installQueueAddUrlButton => 'Add URL…';
+
+  @override
+  String get installQueueClearCompleted => 'Clear completed';
+
+  @override
+  String get installQueueClearAll => 'Clear all…';
+
+  @override
+  String get installQueueClearAllTitle => 'Clear the install queue?';
+
+  @override
+  String get installQueueClearAllBody =>
+      'This removes every install request saved on this phone. Requests already sent stay on your computer until you confirm or dismiss them there.';
+
+  @override
+  String get installQueueClearAllConfirm => 'Clear all';
+
+  @override
+  String get installQueueMoreActions => 'More actions';
+
+  @override
+  String installQueueItemActions(String label) {
+    return 'Actions for $label';
+  }
+
+  @override
+  String get installQueueSendAll => 'Send all';
+
+  @override
+  String get installQueueSendNow => 'Send now';
+
+  @override
+  String get installQueueChangeDevice => 'Change device…';
+
+  @override
+  String get installQueueMoveToTop => 'Move to top';
+
+  @override
+  String get installQueueRemove => 'Remove';
+
+  @override
+  String get installQueueUnknownDevice => 'Unpaired device';
+
+  @override
+  String get installQueueDeviceSelectTitle => 'Choose a device';
+
+  @override
+  String get installQueueStatusQueued => 'Queued';
+
+  @override
+  String get installQueueStatusSending => 'Sending';
+
+  @override
+  String get installQueueStatusSent => 'Sent';
+
+  @override
+  String get installQueueStatusFailed => 'Failed';
+
+  @override
+  String installQueueAddedAt(String time) {
+    return 'Added $time';
+  }
+
+  @override
+  String get installQueueErrorUnreachable =>
+      'Could not reach the computer. Caskade sends it when the computer is back.';
+
+  @override
+  String get installQueueErrorNotAccepting =>
+      'The computer is not taking install requests. Turn on remote control there, sign in with an account that may install games, or update Caskade.';
+
+  @override
+  String get installQueueErrorDisabled =>
+      'Remote control is turned off on the computer.';
+
+  @override
+  String get installQueueErrorForbidden =>
+      'The account signed in on the computer may not install games.';
+
+  @override
+  String get installQueueErrorInvalidUrl =>
+      'The computer cannot install from this link.';
+
+  @override
+  String get installQueueErrorUnavailable =>
+      'The computer could not take the request. Try again.';
+
+  @override
+  String get installQueueErrorRefused => 'The computer refused the request.';
+
+  @override
+  String get installQueueErrorUnknownDevice =>
+      'That computer is no longer paired. Choose another device.';
+
+  @override
+  String installQueueReconnectPrompt(int count, String deviceName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$deviceName is back. Send its $count waiting installs?',
+      one: '$deviceName is back. Send its waiting install?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get installQueueReconnectDismiss => 'Not now';
+
+  @override
+  String installQueueSentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sent $count install requests.',
+      one: 'Sent 1 install request.',
+      zero: 'Nothing was sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String installResultSent(String deviceName) {
+    return 'Sent to $deviceName. Confirm the install there.';
+  }
+
+  @override
+  String installResultQueuedOffline(String deviceName) {
+    return '$deviceName is offline. Saved to the install queue.';
+  }
+
+  @override
+  String installResultQueuedNotAccepting(String deviceName) {
+    return '$deviceName is not taking install requests right now. Saved to the install queue.';
+  }
+
+  @override
+  String installResultRefused(String deviceName, String reason) {
+    return '$deviceName did not take the request. $reason';
+  }
+
+  @override
+  String get installResultDuplicate =>
+      'That link is already waiting in the install queue.';
+
+  @override
+  String get installResultViewQueue => 'View queue';
+
+  @override
+  String get installConfirmTitle => 'Install this game?';
+
+  @override
+  String get installConfirmBody =>
+      'Caskade on your computer asks you to confirm before anything downloads.';
+
+  @override
+  String installConfirmWebSource(String host) {
+    return 'Download from $host';
+  }
+
+  @override
+  String get installConfirmMagnetSource => 'Magnet link';
+
+  @override
+  String get installConfirmNameLabel => 'Name (optional)';
+
+  @override
+  String get installConfirmTargetHeading => 'Install on';
+
+  @override
+  String installConfirmSend(String deviceName) {
+    return 'Send to $deviceName';
+  }
+
+  @override
+  String get installConfirmQueue => 'Add to queue';
+
+  @override
+  String installConfirmOfflineNote(String deviceName) {
+    return '$deviceName is offline. Caskade saves the request and sends it when the computer is back.';
+  }
+
+  @override
+  String installConfirmNotAcceptingNote(String deviceName) {
+    return '$deviceName is not taking install requests right now. Caskade saves the request so you can send it later.';
+  }
+
+  @override
+  String get installConfirmNoDevices =>
+      'Pair a computer first to install games on it.';
+
+  @override
+  String get installUrlDialogTitle => 'Add a download link';
+
+  @override
+  String get installUrlDialogBody =>
+      'Paste an https, http or magnet link, or a caskade://install link.';
+
+  @override
+  String get installUrlFieldLabel => 'Link';
+
+  @override
+  String get installUrlFieldHint => 'https://…';
+
+  @override
+  String get installUrlContinue => 'Continue…';
+
+  @override
+  String get installLinkErrorEmpty => 'Enter a link to install from.';
+
+  @override
+  String get installLinkErrorTooLong => 'That link is too long to send.';
+
+  @override
+  String get installLinkErrorMalformed => 'That does not look like a link.';
+
+  @override
+  String get installLinkErrorLocalPath =>
+      'Caskade cannot install from a file path. Use a web or magnet link.';
+
+  @override
+  String get installLinkErrorInvalidWebUrl =>
+      'That web link needs a host and must not include a user name or password.';
+
+  @override
+  String get installLinkErrorMagnetWithoutHash =>
+      'A magnet link needs a BitTorrent info hash (xt=urn:btih:…).';
+
+  @override
+  String get installLinkErrorInvalidDeepLink =>
+      'A caskade://install link needs one ?url= with a web or magnet link.';
+
+  @override
+  String get installLinkErrorUnsupportedScheme =>
+      'Caskade can install from https, http and magnet links only.';
+
+  @override
+  String get installLinkInvalidTitle => 'Cannot install from this link';
+
+  @override
+  String get qrScannerInstallTitle => 'Scan QR code';
+
+  @override
+  String get qrScannerInstallSubtitle =>
+      'Point your camera at a game install QR code or a Caskade pairing code.';
+
+  @override
+  String get qrScannerNotInstallNotice =>
+      'That QR code is not a game download link or a Caskade pairing code.';
+
+  @override
+  String get qrScannerAddUrlInstead => 'Add URL instead…';
+
+  @override
+  String get qrScannerAddUrlInsteadSemantics => 'Add URL instead';
 }

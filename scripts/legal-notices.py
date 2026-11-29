@@ -11,6 +11,8 @@ bundled as a Flutter asset (`assets/notices.generated.json`):
   (or `$PUB_CACHE` / `$FLUTTER_ROOT`).
 - Rust crates: normal (non-dev, non-build) dependency graph of
   `caskade-companion-bridge` from `rust/Cargo.lock` via `cargo metadata --locked`.
+- Android libraries: the Maven artifacts `android/app/build.gradle.kts`
+  declares (CameraX and ZXing for the QR scanner), with versions read from it.
 - Bundled fonts: any `assets/fonts/LICENSE-*` or `assets/fonts/OFL.txt` files
   (for example Oxanium, Inter, and JetBrains Mono under SIL OFL 1.1) when present.
 
@@ -478,6 +480,47 @@ def rust_packages() -> list[dict[str, object]]:
     return results
 
 
+GRADLE_FILE = ROOT / "android/app/build.gradle.kts"
+# Maven artifacts the app declares itself: (group:artifact, licence, repository,
+# copyright). Versions come from build.gradle.kts so they can't drift.
+ANDROID_LIBRARIES = (
+    ("androidx.camera:camera-core", "Apache-2.0", "https://android.googlesource.com/platform/frameworks/support", "Copyright The Android Open Source Project"),
+    ("androidx.camera:camera-camera2", "Apache-2.0", "https://android.googlesource.com/platform/frameworks/support", "Copyright The Android Open Source Project"),
+    ("androidx.camera:camera-lifecycle", "Apache-2.0", "https://android.googlesource.com/platform/frameworks/support", "Copyright The Android Open Source Project"),
+    ("androidx.camera:camera-view", "Apache-2.0", "https://android.googlesource.com/platform/frameworks/support", "Copyright The Android Open Source Project"),
+    ("com.google.zxing:core", "Apache-2.0", "https://github.com/zxing/zxing", "Copyright ZXing authors"),
+)
+
+
+def android_packages() -> list[dict[str, object]]:
+    gradle = read(GRADLE_FILE)
+    variables = dict(re.findall(r'val\s+(\w+)\s*=\s*"([^"]+)"', gradle))
+    packages = []
+    for coordinate, licence, repository, copyright_line in ANDROID_LIBRARIES:
+        match = re.search(
+            rf'implementation\("{re.escape(coordinate)}:([^"]+)"\)',
+            gradle,
+        )
+        if not match:
+            raise RuntimeError(f"{coordinate} is no longer declared in {GRADLE_FILE.name}")
+        version = match.group(1)
+        if version.startswith("$"):
+            version = variables.get(version[1:].strip("{}"), version)
+        packages.append(
+            {
+                "name": coordinate,
+                "version": version,
+                "ecosystem": "android",
+                "repository": repository,
+                "license": licence,
+                "files": [],
+                "authors": [],
+                "copyright_override": [copyright_line],
+            },
+        )
+    return packages
+
+
 def font_entry(licence: Path, font_files: list[Path]) -> dict[str, object]:
     text = read(licence)
     detected = "OFL-1.1" if OFL in text else detect_spdx_from_text(text)
@@ -536,7 +579,7 @@ def build_notices() -> dict[str, object]:
     texts: dict[str, str] = {}
     groups: dict[str, list[dict[str, object]]] = {}
 
-    all_packages = [*dart_packages(), *rust_packages(), *bundled_fonts()]
+    all_packages = [*dart_packages(), *rust_packages(), *android_packages(), *bundled_fonts()]
     for package in all_packages:
         expression = str(package["license"])
         files: list[Path] = package["files"]  # type: ignore[assignment]

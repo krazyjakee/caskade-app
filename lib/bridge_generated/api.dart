@@ -172,6 +172,20 @@ abstract class CompanionClientHandle implements RustOpaqueInterface {
     required PowerAction action,
   });
 
+  /// Asks `endpoint_id` to queue an install of the game at `url` for its
+  /// user to confirm (`CompanionCommand::RequestInstall`).
+  ///
+  /// `url` is validated first (see [`crate::install_url`]): an HTTP(S) URL,
+  /// a magnet link, or a `caskade://install?url=…` link (unwrapped);
+  /// `file:` URLs, `?path=` links and local paths are refused before
+  /// anything is sent. Returns the host's `CompanionEvent::CommandResult`:
+  /// `ok` with the host's `request_id`, or a refusal with a `code` (see
+  /// [`crate::protocol::result_code`]). The URL is never logged.
+  Future<CompanionEvent> requestInstall({
+    required String endpointId,
+    required String url,
+  });
+
   /// Re-probes network interfaces via `iroh::Endpoint::network_change` and
   /// opens a fresh live `Purpose::Control` stream to `endpoint_id` with a
   /// tight reconnect budget (fast retry backoff targeting < 3 seconds on LAN),

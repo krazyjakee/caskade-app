@@ -6,7 +6,9 @@
 // 2. Include `CaskadeSessionAttributes.swift` and this file in the
 //    `CaskadeLiveActivity` target.
 // 3. Ensure the main `Runner` target embeds `CaskadeLiveActivity.appex` and
-//    declares `NSSupportsLiveActivities = YES` (already set in Info.plist).
+//    declares `NSSupportsLiveActivities = YES` in `ios/Runner/Info.plist`
+//    (removed for 1.0 until this target ships, #31), and switch
+//    `createDefaultActiveSessionBridge` back to the method channel on iOS.
 
 #if canImport(ActivityKit) && canImport(WidgetKit) && canImport(SwiftUI)
 import ActivityKit

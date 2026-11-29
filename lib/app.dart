@@ -4,9 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/install_queue_store.dart';
 import 'data/library_cache.dart';
 import 'data/thumbnail_cache.dart';
 import 'l10n/l10n.dart';
+import 'models/install_request.dart';
 import 'platform/active_session_controls.dart';
 import 'platform/deep_link_handler.dart';
 import 'platform/multicast_lock.dart';
@@ -14,17 +16,20 @@ import 'platform/network_monitor.dart';
 import 'platform/qr_scanner_bridge.dart';
 import 'screens/appearance_sheet.dart';
 import 'screens/devices_screen.dart';
+import 'screens/install_queue_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/now_playing_screen.dart';
 import 'screens/remote_screen.dart';
 import 'state/appearance_controller.dart';
 import 'state/companion_controller.dart';
+import 'state/install_queue_controller.dart';
 import 'theme/caskade_theme.dart';
 import 'theme/caskade_tokens.dart';
 import 'theme/nexus_backdrop.dart';
 import 'transport/companion_transport.dart';
 import 'transport/demo_companion_transport.dart';
 import 'transport/ffi_companion_transport.dart';
+import 'widgets/install_flow.dart';
 import 'widgets/pairing_sheet.dart';
 import 'widgets/responsive_layout.dart';
 
@@ -48,6 +53,7 @@ class CaskadeApp extends StatefulWidget {
     this.appearanceController,
     this.thumbnailCache,
     this.libraryCache,
+    this.installQueueStore,
     super.key,
   });
 
@@ -88,6 +94,11 @@ class CaskadeApp extends StatefulWidget {
   /// Injectable SQLite FTS5 library cache for offline snapshots or tests.
   final LibraryCache? libraryCache;
 
+  /// Injectable SQLite store for the offline install queue. Defaults to the
+  /// app's persistent store ([InstallQueueStore.openDefault]), or an
+  /// in-memory one in demo mode.
+  final InstallQueueStore? installQueueStore;
+
   @override
   State<CaskadeApp> createState() => _CaskadeAppState();
 }
@@ -99,6 +110,9 @@ class _CaskadeAppState extends State<CaskadeApp> {
   late CompanionTransport _transport;
   late bool _ownsTransport;
   late CompanionController _controller;
+  late InstallQueueController _installQueue;
+  InstallQueueStore? _persistentQueueStore;
+  InstallQueueStore? _demoQueueStore;
   late AppearanceController _appearanceController;
   late bool _ownsAppearanceController;
   late DeepLinkBridge _deepLinkBridge;
@@ -132,15 +146,34 @@ class _CaskadeAppState extends State<CaskadeApp> {
     );
   }
 
+  InstallQueueStore _queueStoreFor(CompanionTransport transport) {
+    final injected = widget.installQueueStore;
+    if (injected != null) return injected;
+    if (transport.isDemoMode) {
+      return _demoQueueStore ??= InstallQueueStore.inMemory();
+    }
+    return _persistentQueueStore ??= InstallQueueStore.openDefault();
+  }
+
+  InstallQueueController _buildInstallQueue() {
+    return InstallQueueController(
+      companion: _controller,
+      store: _queueStoreFor(_transport),
+    );
+  }
+
   void _setDemoMode(bool enabled) {
     if (!_canToggleDemoMode || _demoModeNotifier.value == enabled) return;
     _demoModeNotifier.value = enabled;
     final previousController = _controller;
+    final previousQueue = _installQueue;
     final previousTransport = _transport;
     final ownedPrevious = _ownsTransport;
     _transport = _buildTransport();
     _controller = _buildController(_transport);
+    _installQueue = _buildInstallQueue();
     setState(() {});
+    previousQueue.dispose();
     previousController.dispose();
     if (ownedPrevious) {
       unawaited(previousTransport.dispose());
@@ -153,6 +186,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
     super.initState();
     _transport = _buildTransport();
     _controller = _buildController(_transport);
+    _installQueue = _buildInstallQueue();
     _ownsAppearanceController = widget.appearanceController == null;
     _appearanceController =
         widget.appearanceController ?? AppearanceController();
@@ -168,15 +202,22 @@ class _CaskadeAppState extends State<CaskadeApp> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.transport != widget.transport) {
       final previousController = _controller;
+      final previousQueue = _installQueue;
       final previousTransport = _transport;
       final ownedPrevious = _ownsTransport;
       _transport = _buildTransport();
       _controller = _buildController(_transport);
+      _installQueue = _buildInstallQueue();
+      previousQueue.dispose();
       previousController.dispose();
       if (ownedPrevious) {
         unawaited(previousTransport.dispose());
       }
       unawaited(_controller.initialize());
+    } else if (oldWidget.installQueueStore != widget.installQueueStore) {
+      final previousQueue = _installQueue;
+      _installQueue = _buildInstallQueue();
+      previousQueue.dispose();
     }
     if (oldWidget.appearanceController != widget.appearanceController) {
       if (_ownsAppearanceController) {
@@ -205,7 +246,10 @@ class _CaskadeAppState extends State<CaskadeApp> {
 
   @override
   void dispose() {
+    _installQueue.dispose();
     _controller.dispose();
+    _persistentQueueStore?.close();
+    _demoQueueStore?.close();
     if (_ownsTransport) {
       unawaited(_transport.dispose());
     }
@@ -252,6 +296,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
               : CaskadeTokens.motionFast,
           home: _CompanionShell(
             controller: _controller,
+            installQueue: _installQueue,
             appearanceController: _appearanceController,
             deepLinkBridge: _deepLinkBridge,
             qrScannerBridge: _qrScannerBridge,
@@ -268,6 +313,7 @@ class _CaskadeAppState extends State<CaskadeApp> {
 class _CompanionShell extends StatefulWidget {
   const _CompanionShell({
     required this.controller,
+    required this.installQueue,
     required this.appearanceController,
     required this.deepLinkBridge,
     required this.qrScannerBridge,
@@ -277,6 +323,7 @@ class _CompanionShell extends StatefulWidget {
   });
 
   final CompanionController controller;
+  final InstallQueueController installQueue;
   final AppearanceController appearanceController;
   final DeepLinkBridge deepLinkBridge;
   final QrScannerBridge qrScannerBridge;
@@ -454,12 +501,68 @@ class _CompanionShellState extends State<_CompanionShell>
     unawaited(_drainDeepLinkQueue());
   }
 
+  void _openInstallQueue() {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => InstallQueueScreen(
+            queue: widget.installQueue,
+            qrScannerBridge: widget.qrScannerBridge,
+            linkInspector: widget.linkInspector,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Confirms a `caskade://install?url=…` deep link, or explains why it
+  /// can't be used.
+  Future<void> _handleInstallDeepLink(String rawLink) async {
+    final error = InstallLink.validate(rawLink);
+    if (error != null) {
+      await showInstallLinkErrorDialog(context, error);
+      return;
+    }
+    // A cold-start link can arrive before paired devices have loaded.
+    await _waitUntilLoaded();
+    if (!mounted) return;
+    await startInstallFlow(
+      context,
+      queue: widget.installQueue,
+      link: InstallLink.parse(rawLink),
+      onOpenQueue: _openInstallQueue,
+    );
+  }
+
+  Future<void> _waitUntilLoaded() async {
+    final controller = widget.controller;
+    if (!controller.isLoading) return;
+    final loaded = Completer<void>();
+    void listener() {
+      if (!controller.isLoading && !loaded.isCompleted) loaded.complete();
+    }
+
+    controller.addListener(listener);
+    try {
+      await loaded.future.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
+    } finally {
+      controller.removeListener(listener);
+    }
+  }
+
   Future<void> _drainDeepLinkQueue() async {
     if (_handlingDeepLink || !mounted) return;
     _handlingDeepLink = true;
     try {
       while (_pendingDeepLinks.isNotEmpty && mounted) {
         final rawLink = _pendingDeepLinks.removeAt(0);
+        if (InstallLink.isInstallDeepLink(rawLink)) {
+          await _handleInstallDeepLink(rawLink);
+          continue;
+        }
         final inspector = widget.linkInspector ?? PairingLinkInspector.inspect;
         final preview = await inspector(rawLink);
         if (!mounted) return;
@@ -535,6 +638,29 @@ class _CompanionShellState extends State<_CompanionShell>
                     overflow: TextOverflow.ellipsis,
                   ),
                   actions: [
+                    ListenableBuilder(
+                      listenable: widget.installQueue,
+                      builder: (context, _) {
+                        final pending = widget.installQueue.pendingCount;
+                        return Semantics(
+                          container: true,
+                          button: true,
+                          label: l10n.installQueueButtonSemantics(pending),
+                          excludeSemantics: true,
+                          onTap: _openInstallQueue,
+                          child: IconButton(
+                            key: const ValueKey<String>('install-queue-button'),
+                            tooltip: l10n.installQueueTitle,
+                            onPressed: _openInstallQueue,
+                            icon: Badge.count(
+                              count: pending,
+                              isLabelVisible: pending > 0,
+                              child: const Icon(Icons.download_rounded),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     if (activeInstance != null)
                       Padding(
                         padding: const EdgeInsets.only(right: 4),
@@ -634,6 +760,10 @@ class _CompanionShellState extends State<_CompanionShell>
                       key: _shellContentKey,
                       child: Column(
                         children: [
+                          InstallReconnectBanners(
+                            queue: widget.installQueue,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          ),
                           if (error != null)
                             Semantics(
                               liveRegion: true,
@@ -794,6 +924,8 @@ class _CompanionShellState extends State<_CompanionShell>
                                         controller: controller,
                                         qrScannerBridge: widget.qrScannerBridge,
                                         linkInspector: widget.linkInspector,
+                                        installQueue: widget.installQueue,
+                                        onOpenInstallQueue: _openInstallQueue,
                                       ),
                                     ],
                                   ),

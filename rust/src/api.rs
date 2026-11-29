@@ -22,6 +22,7 @@ use crate::client::{
     REFUSAL_LINE, end_session,
 };
 use crate::frb_generated::StreamSink;
+use crate::install_url::normalise_install_url;
 use crate::keystore::{IdentityLoadResult, KeystoreVault, MasterKey};
 use crate::lan::{NearbyDevice, NearbyEvent};
 use crate::pairing::{DECISION_TIMEOUT, MAX_PAIR_MESSAGE_BYTES, PairMessage};
@@ -29,6 +30,7 @@ use crate::peer_store::{PeerMetadataStore, StoredPeerMetadata, now_ms};
 use crate::protocol::{
     ALPN, CompanionCommand, CompanionEvent, CompanionGame, DeviceInfo, DeviceKind, DeviceOs,
     InstanceState, MAX_COMMAND_BYTES, MAX_OPENING_BYTES, PowerAction, PowerCapabilities, Purpose,
+    result_code,
 };
 use crate::ticket::{Grant, PairingLink};
 use crate::wol::{
@@ -913,6 +915,25 @@ impl CompanionClientHandle {
             .await
     }
 
+    /// Asks `endpoint_id` to queue an install of the game at `url` for its
+    /// user to confirm (`CompanionCommand::RequestInstall`).
+    ///
+    /// `url` is validated first (see [`crate::install_url`]): an HTTP(S) URL,
+    /// a magnet link, or a `caskade://install?url=…` link (unwrapped);
+    /// `file:` URLs, `?path=` links and local paths are refused before
+    /// anything is sent. Returns the host's `CompanionEvent::CommandResult`:
+    /// `ok` with the host's `request_id`, or a refusal with a `code` (see
+    /// [`crate::protocol::result_code`]). The URL is never logged.
+    pub async fn request_install(
+        &self,
+        endpoint_id: String,
+        url: String,
+    ) -> Result<CompanionEvent, String> {
+        let url = normalise_install_url(&url).map_err(|error| error.to_string())?;
+        self.send_control_command(endpoint_id, CompanionCommand::RequestInstall { url })
+            .await
+    }
+
     /// Persists a manual Wake-on-LAN MAC address override (when `user_edited`
     /// is `true` and `wake_macs` is non-empty) or clears the manual override
     /// so future host-advertised `InstanceState.wol_macs` updates can be
@@ -1448,6 +1469,8 @@ impl LoopbackMockHostHandle {
                                             CompanionEvent::CommandResult {
                                                 ok: false,
                                                 message: Some(msg),
+                                                code: None,
+                                                request_id: None,
                                             }
                                         } else {
                                             match cmd {
@@ -1497,6 +1520,8 @@ impl LoopbackMockHostHandle {
                                                     CompanionEvent::CommandResult {
                                                         ok: true,
                                                         message: None,
+                                                        code: None,
+                                                        request_id: None,
                                                     }
                                                 }
                                                 CompanionCommand::StopGame { .. } => {
@@ -1508,6 +1533,8 @@ impl LoopbackMockHostHandle {
                                                     CompanionEvent::CommandResult {
                                                         ok: true,
                                                         message: None,
+                                                        code: None,
+                                                        request_id: None,
                                                     }
                                                 }
                                                 CompanionCommand::ToggleFavourite { game_id } => {
@@ -1519,6 +1546,8 @@ impl LoopbackMockHostHandle {
                                                     CompanionEvent::CommandResult {
                                                         ok: true,
                                                         message: None,
+                                                        code: None,
+                                                        request_id: None,
                                                     }
                                                 }
                                                 CompanionCommand::SetConsoleMode { enabled } => {
@@ -1528,6 +1557,8 @@ impl LoopbackMockHostHandle {
                                                     CompanionEvent::CommandResult {
                                                         ok: true,
                                                         message: None,
+                                                        code: None,
+                                                        request_id: None,
                                                     }
                                                 }
                                                 CompanionCommand::PadAction { .. }
@@ -1537,6 +1568,36 @@ impl LoopbackMockHostHandle {
                                                     CompanionEvent::CommandResult {
                                                         ok: true,
                                                         message: None,
+                                                        code: None,
+                                                        request_id: None,
+                                                    }
+                                                }
+                                                CompanionCommand::RequestInstall { url } => {
+                                                    let can_install =
+                                                        state_tx.borrow().can_request_install;
+                                                    if !can_install {
+                                                        CompanionEvent::refused(
+                                                            result_code::DISABLED,
+                                                            "Install requests are turned off on this host.",
+                                                        )
+                                                    } else if normalise_install_url(&url).is_err() {
+                                                        CompanionEvent::refused(
+                                                            result_code::INVALID_URL,
+                                                            "This host can't install from that link.",
+                                                        )
+                                                    } else {
+                                                        let seq = commands
+                                                            .lock()
+                                                            .map(|log| log.len())
+                                                            .unwrap_or_default();
+                                                        CompanionEvent::CommandResult {
+                                                            ok: true,
+                                                            message: None,
+                                                            code: None,
+                                                            request_id: Some(format!(
+                                                                "mock-install-{seq}"
+                                                            )),
+                                                        }
                                                     }
                                                 }
                                                 CompanionCommand::PowerAction { action } => {
@@ -1545,6 +1606,8 @@ impl LoopbackMockHostHandle {
                                                         CompanionEvent::CommandResult {
                                                             ok: true,
                                                             message: None,
+                                                            code: None,
+                                                            request_id: None,
                                                         }
                                                     } else {
                                                         CompanionEvent::CommandResult {
@@ -1553,6 +1616,8 @@ impl LoopbackMockHostHandle {
                                                                 "Remote power actions are disabled on this host."
                                                                     .to_owned(),
                                                             ),
+                                                            code: None,
+                                                            request_id: None,
                                                         }
                                                     }
                                                 }
@@ -1722,6 +1787,7 @@ pub fn empty_state(device_name: String) -> InstanceState {
         running_session_id: None,
         wol_macs: Vec::new(),
         power_capabilities: PowerCapabilities::default(),
+        can_request_install: false,
     }
 }
 
@@ -2128,6 +2194,7 @@ mod tests {
                     running_session_id: None,
                     wol_macs: Vec::new(),
                     power_capabilities: PowerCapabilities::default(),
+                    can_request_install: false,
                 }))
                 .await
                 .unwrap();
@@ -2370,6 +2437,7 @@ mod tests {
                 running_session_id: None,
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
+                can_request_install: false,
             },
             vec![CompanionGame {
                 id: "hades-ii".into(),
@@ -2428,7 +2496,9 @@ mod tests {
             pad_ev,
             CompanionEvent::CommandResult {
                 ok: true,
-                message: None
+                message: None,
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2442,6 +2512,7 @@ mod tests {
             running_session_id: Some("sess-9".into()),
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
+            can_request_install: false,
         })
         .await
         .unwrap();
@@ -2477,6 +2548,8 @@ mod tests {
             CompanionEvent::CommandResult {
                 ok: false,
                 message: Some("Admin PIN is required on Living room TV.".into()),
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2503,6 +2576,7 @@ mod tests {
                 running_session_id: None,
                 wol_macs: Vec::new(),
                 power_capabilities: PowerCapabilities::default(),
+                can_request_install: false,
             },
             Vec::new(),
         )
@@ -2554,6 +2628,7 @@ mod tests {
             running_session_id: Some("sess-bg".into()),
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
+            can_request_install: false,
         })
         .await
         .unwrap();
@@ -2593,6 +2668,7 @@ mod tests {
             running_session_id: Some("sess-after-resume".into()),
             wol_macs: Vec::new(),
             power_capabilities: PowerCapabilities::default(),
+            can_request_install: false,
         })
         .await
         .unwrap();
@@ -2656,6 +2732,7 @@ mod tests {
                     reboot: true,
                     shutdown: false,
                 },
+                can_request_install: false,
             },
             Vec::new(),
         )
@@ -2703,7 +2780,9 @@ mod tests {
             sleep_reply,
             CompanionEvent::CommandResult {
                 ok: true,
-                message: None
+                message: None,
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2715,7 +2794,9 @@ mod tests {
             reboot_reply,
             CompanionEvent::CommandResult {
                 ok: true,
-                message: None
+                message: None,
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2728,7 +2809,9 @@ mod tests {
             shutdown_reply,
             CompanionEvent::CommandResult {
                 ok: false,
-                message: Some(_)
+                message: Some(_),
+                code: None,
+                request_id: None,
             }
         ));
 
@@ -2747,6 +2830,8 @@ mod tests {
             CompanionEvent::CommandResult {
                 ok: false,
                 message: Some("Power actions are blocked while a recording is active.".into()),
+                code: None,
+                request_id: None,
             }
         );
 
@@ -2785,6 +2870,100 @@ mod tests {
         assert!(after_connect[0].wake_macs_user_edited);
 
         restarted.shutdown().await.unwrap();
+        host.shutdown().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn request_install_validates_unwraps_and_reports_host_results_over_loopback_quic() {
+        let vault_dir = TempApiVault::new("request_install");
+        let mut state = empty_state("Living room TV".into());
+        state.can_request_install = true;
+        let host = LoopbackMockHostHandle::spawn(state.clone(), Vec::new())
+            .await
+            .unwrap();
+        let host_id = host.endpoint_id();
+        let client = CompanionClientHandle::bind_loopback_with_keystore(
+            vault_dir.path_string(),
+            vec![0x72u8; 32],
+            DeviceInfo {
+                name: "Companion Phone".to_owned(),
+                kind: DeviceKind::Handheld,
+                os: DeviceOs::Linux,
+            },
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+        client.pair_with_link(host.pairing_link()).await.unwrap();
+        let connected = client.connect_control(host_id.clone()).await.unwrap();
+        assert!(connected.can_request_install);
+
+        // A caskade://install link is unwrapped before it is sent.
+        let reply = client
+            .request_install(
+                host_id.clone(),
+                "caskade://install?url=https%3A%2F%2Fexample.invalid%2Fgame.zip%3Ft%3Dsecret"
+                    .into(),
+            )
+            .await
+            .unwrap();
+        match reply {
+            CompanionEvent::CommandResult {
+                ok: true,
+                request_id: Some(request_id),
+                code: None,
+                ..
+            } => assert!(request_id.starts_with("mock-install-")),
+            other => panic!("expected a queued install, got {other:?}"),
+        }
+
+        // Local paths and file URLs never reach the host.
+        for bad in [
+            "file:///etc/passwd",
+            "caskade://install?path=%2Fhome%2Fme%2Fgame.exe",
+            "/tmp/game.zip",
+        ] {
+            assert!(
+                client
+                    .request_install(host_id.clone(), bad.into())
+                    .await
+                    .is_err(),
+                "{bad}"
+            );
+        }
+        let installs: Vec<String> = host
+            .recorded_commands()
+            .await
+            .into_iter()
+            .filter(|line| line.contains("requestInstall"))
+            .collect();
+        assert_eq!(
+            installs,
+            vec![
+                r#"{"type":"requestInstall","url":"https://example.invalid/game.zip?t=secret"}"#
+                    .to_owned()
+            ]
+        );
+
+        // A host that turned install requests off refuses with a code.
+        state.can_request_install = false;
+        host.push_state(state).await.unwrap();
+        let refused = client
+            .request_install(host_id.clone(), "magnet:?xt=urn:btih:00&dn=Game".into())
+            .await
+            .unwrap();
+        assert!(matches!(
+            refused,
+            CompanionEvent::CommandResult {
+                ok: false,
+                code: Some(ref code),
+                request_id: None,
+                ..
+            } if code == result_code::DISABLED
+        ));
+
+        client.shutdown().await.unwrap();
         host.shutdown().await.unwrap();
     }
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/legal_notices.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/install_request.dart';
 import '../models/remote_command.dart';
 import '../theme/caskade_tokens.dart';
 import 'generated/app_localizations.dart';
@@ -118,6 +119,49 @@ extension RemoteViewL10n on RemoteView {
       RemoteView.settings => l10n.remoteViewSettings,
     };
   }
+}
+
+extension InstallLinkErrorL10n on InstallLinkError {
+  String localizedMessage(AppLocalizations l10n) {
+    return switch (this) {
+      InstallLinkError.empty => l10n.installLinkErrorEmpty,
+      InstallLinkError.tooLong => l10n.installLinkErrorTooLong,
+      InstallLinkError.malformed => l10n.installLinkErrorMalformed,
+      InstallLinkError.localPath => l10n.installLinkErrorLocalPath,
+      InstallLinkError.invalidWebUrl => l10n.installLinkErrorInvalidWebUrl,
+      InstallLinkError.magnetWithoutHash =>
+        l10n.installLinkErrorMagnetWithoutHash,
+      InstallLinkError.invalidDeepLink => l10n.installLinkErrorInvalidDeepLink,
+      InstallLinkError.unsupportedScheme =>
+        l10n.installLinkErrorUnsupportedScheme,
+    };
+  }
+}
+
+extension InstallQueueStatusL10n on InstallQueueStatus {
+  String localizedLabel(AppLocalizations l10n) {
+    return switch (this) {
+      InstallQueueStatus.queued => l10n.installQueueStatusQueued,
+      InstallQueueStatus.sending => l10n.installQueueStatusSending,
+      InstallQueueStatus.sent => l10n.installQueueStatusSent,
+      InstallQueueStatus.failed => l10n.installQueueStatusFailed,
+    };
+  }
+}
+
+/// Explains an [InstallQueueItem.lastError] code (an [InstallQueueError] or
+/// a host's [InstallRefusalCode]).
+String localizedInstallQueueError(String code, AppLocalizations l10n) {
+  return switch (code) {
+    InstallQueueError.unreachable => l10n.installQueueErrorUnreachable,
+    InstallQueueError.notAccepting => l10n.installQueueErrorNotAccepting,
+    InstallQueueError.unknownDevice => l10n.installQueueErrorUnknownDevice,
+    'disabled' => l10n.installQueueErrorDisabled,
+    'forbidden' => l10n.installQueueErrorForbidden,
+    'invalidUrl' => l10n.installQueueErrorInvalidUrl,
+    'unavailable' => l10n.installQueueErrorUnavailable,
+    _ => l10n.installQueueErrorRefused,
+  };
 }
 
 extension CaskadeThemePresetL10n on CaskadeThemePreset {

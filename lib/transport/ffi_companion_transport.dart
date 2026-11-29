@@ -11,6 +11,7 @@ import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
+import '../models/install_request.dart';
 import '../models/remote_command.dart';
 import '../platform/secure_keystore.dart';
 import 'companion_transport.dart';
@@ -73,7 +74,38 @@ InstanceStatePush mapInstanceStatePush(
     runningSessionId: state.runningSessionId,
     wolMacs: WakeMacParser.normaliseList(state.wolMacs),
     powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
+    canRequestInstall: state.canRequestInstall,
   );
+}
+
+/// Maps the host's reply to `CompanionCommand::RequestInstall` into an
+/// [InstallRequestReceipt], or throws [InstallRequestRefusedException] with
+/// the wire `code` when it was refused.
+InstallRequestReceipt mapInstallRequestReply(
+  bridge_protocol.CompanionEvent reply,
+) {
+  switch (reply) {
+    case bridge_protocol.CompanionEvent_CommandResult(
+      ok: true,
+      :final requestId,
+    ):
+      return InstallRequestReceipt(requestId: requestId);
+    case bridge_protocol.CompanionEvent_CommandResult(
+      ok: false,
+      :final message,
+      :final code,
+    ):
+      throw InstallRequestRefusedException(
+        (message != null && message.trim().isNotEmpty)
+            ? message
+            : 'Install request was refused.',
+        code: InstallRefusalCode.tryParse(code),
+      );
+    default:
+      throw StateError(
+        'Received an unexpected reply from Caskade. Make sure both apps are up to date.',
+      );
+  }
 }
 
 /// Maps any Rust `ClientError`, FFI bridge exception, or dynamic-library load
@@ -837,6 +869,19 @@ class FfiCompanionTransport implements CompanionTransport {
       });
 
   @override
+  Future<InstallRequestReceipt> requestInstall(
+    String instanceId,
+    InstallLink link,
+  ) => _guard(() async {
+    final client = await _ensureClient();
+    final key = instanceId.trim().toLowerCase();
+    _attachControlEventStream(client, key);
+    // The URL is validated again in Rust and never logged.
+    final reply = await client.requestInstall(endpointId: key, url: link.url);
+    return mapInstallRequestReply(reply);
+  });
+
+  @override
   Future<PairedInstance?> setWakeMacOverride(
     String instanceId,
     List<String> wakeMacs,
@@ -1061,6 +1106,7 @@ class FfiCompanionTransport implements CompanionTransport {
           : current.wakeMacsAutoDiscovered,
       discoveredWolMacs: nextDiscovered,
       powerCapabilities: _mapPowerCapabilities(state.powerCapabilities),
+      canRequestInstall: state.canRequestInstall,
       runningGameId: state.runningGameId,
       runningGameTitle: state.runningGameTitle,
       link: current.link.isReachable ? current.link : LinkQuality.lan,

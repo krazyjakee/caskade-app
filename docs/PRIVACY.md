@@ -41,7 +41,7 @@ None of this information is ever sent to us or to any third party.
 Caskade Companion requests only the permissions required for local pairing and control:
 
 - **Local network (iOS) / Wi-Fi multicast (Android):** Used solely to find and connect to your Caskade computers on the same local network.
-- **Camera (optional, when scanning a pairing QR code):** Used solely to read a single-use `caskade://pair` QR code shown by your own Caskade computer. Camera frames are processed exclusively on-device in real time and are never saved, uploaded, or shared.
+- **Camera (optional, when scanning a QR code):** Used solely to read a single-use `caskade://pair` QR code shown by your own Caskade computer, or a game install link (`caskade://install?url=…`, `https://…` or `magnet:…`). Camera frames are processed exclusively on-device in real time and are never saved, uploaded, or shared. An install link you choose to send goes only to your own paired Caskade computer, which asks you to confirm before anything downloads; links waiting for an offline computer are kept only on this device until sent or removed.
 
 ## 5. Third-party services
 

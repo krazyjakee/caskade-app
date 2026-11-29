@@ -6,6 +6,7 @@ import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
+import '../models/install_request.dart';
 import '../models/remote_command.dart';
 import 'companion_transport.dart';
 
@@ -33,6 +34,7 @@ class DemoCompanionTransport implements CompanionTransport {
             reboot: true,
             shutdown: true,
           ),
+          canRequestInstall: true,
           runningGameId: 'hades-ii',
           runningGameTitle: 'Hades II',
           lastSync: DateTime.now().subtract(const Duration(minutes: 2)),
@@ -54,6 +56,7 @@ class DemoCompanionTransport implements CompanionTransport {
             reboot: true,
             shutdown: true,
           ),
+          canRequestInstall: true,
           lastSync: DateTime.now().subtract(const Duration(hours: 3)),
         ),
       ],
@@ -179,6 +182,8 @@ class DemoCompanionTransport implements CompanionTransport {
   final List<TextEntryPayload> _sentTextEntries = <TextEntryPayload>[];
   final List<(String instanceId, HostPowerAction action)> _sentPowerActions =
       <(String, HostPowerAction)>[];
+  final List<(String instanceId, String url)> _sentInstallRequests =
+      <(String, String)>[];
   final StreamController<String> _forgottenInstances =
       StreamController<String>.broadcast();
   final StreamController<InstanceStatePush> _stateUpdates =
@@ -187,6 +192,10 @@ class DemoCompanionTransport implements CompanionTransport {
   String? _activeId = 'demo-living-room-tv';
   CodePairingSession? _pendingPairing;
   String? nextPowerRefusal;
+
+  /// Makes the next [requestInstall] fail as the host would: refused with
+  /// this code (`null` keeps it accepted).
+  InstallRefusalCode? nextInstallRefusal;
   int _suspendCount = 0;
   int _networkChangeCount = 0;
   int _resumeCount = 0;
@@ -199,6 +208,10 @@ class DemoCompanionTransport implements CompanionTransport {
   /// Recorded host power actions dispatched during this demo session.
   List<(String instanceId, HostPowerAction action)> get sentPowerActions =>
       List<(String, HostPowerAction)>.unmodifiable(_sentPowerActions);
+
+  /// Install requests the demo hosts accepted, as `(instanceId, url)`.
+  List<(String instanceId, String url)> get sentInstallRequests =>
+      List<(String, String)>.unmodifiable(_sentInstallRequests);
 
   /// Number of times [suspendConnections] has been called.
   int get suspendCount => _suspendCount;
@@ -247,6 +260,7 @@ class DemoCompanionTransport implements CompanionTransport {
             : current.wakeMacsAutoDiscovered,
         discoveredWolMacs: nextDiscovered,
         powerCapabilities: push.powerCapabilities,
+        canRequestInstall: push.canRequestInstall,
         runningGameId: push.runningGameId,
         runningGameTitle: push.runningGameTitle,
         link: current.link.isReachable ? current.link : push.link,
@@ -554,6 +568,45 @@ class DemoCompanionTransport implements CompanionTransport {
       link: LinkQuality.offline,
       runningGameId: null,
       runningGameTitle: null,
+    );
+  }
+
+  @override
+  Future<InstallRequestReceipt> requestInstall(
+    String instanceId,
+    InstallLink link,
+  ) async {
+    final index = _indexOfPaired(instanceId);
+    if (index == -1) {
+      throw StateError('That device is no longer paired.');
+    }
+    final instance = _paired[index];
+    if (!instance.link.isReachable) {
+      throw StateError('${instance.name} is out of reach.');
+    }
+    final refusal = nextInstallRefusal;
+    if (refusal != null) {
+      nextInstallRefusal = null;
+      throw InstallRequestRefusedException(
+        'The demo host refused the install request.',
+        code: refusal,
+      );
+    }
+    if (!instance.canRequestInstall) {
+      throw const InstallRequestRefusedException(
+        'Install requests are turned off on this host.',
+        code: InstallRefusalCode.disabled,
+      );
+    }
+    if (InstallLink.tryParse(link.url) == null) {
+      throw const InstallRequestRefusedException(
+        'This host can\'t install from that link.',
+        code: InstallRefusalCode.invalidUrl,
+      );
+    }
+    _sentInstallRequests.add((instanceId, link.url));
+    return InstallRequestReceipt(
+      requestId: 'demo-install-${_sentInstallRequests.length}',
     );
   }
 

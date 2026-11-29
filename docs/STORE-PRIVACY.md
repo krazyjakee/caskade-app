@@ -38,7 +38,9 @@ In **App Store Connect → App Privacy**:
 - `NSPrivacyTracking`: `false`
 - `NSPrivacyTrackingDomains`: `[]`
 - `NSPrivacyCollectedDataTypes`: `[]`
+- `NSPrivacyAccessedAPITypes`: file timestamps (`C617.1`, the library and thumbnail caches inside the app container) and system boot time (`35F9.1`, monotonic timeouts in the Rust transport).
 - No third-party ad, analytics, or crash-reporting SDKs are linked.
+- The manifest lives at `ios/Runner/PrivacyInfo.xcprivacy`, is bundled through the Runner target's Resources phase, and `ios/Runner/Info.plist` declares `ITSAppUsesNonExemptEncryption = false` so TestFlight builds skip the manual export-compliance prompt. `scripts/check-release-metadata.py` checks all three.
 
 ---
 
@@ -63,7 +65,7 @@ In **Google Play Console → Policy and programmes → App content → Data safe
 | Financial info | No | No | No payments or billing. |
 | Health and fitness | No | No | Not accessed. |
 | Messages | No | No | Not accessed. |
-| Photos and videos | No | No | Camera QR frames (when scanning a pairing code) are processed ephemerally on-device and never saved or transmitted. |
+| Photos and videos | No | No | Camera QR frames (when scanning a pairing code or game install link) are processed ephemerally on-device and never saved or transmitted. |
 | Audio files | No | No | Not accessed. |
 | Files and docs | No | No | Not accessed. |
 | Calendar | No | No | Not accessed. |
@@ -83,7 +85,7 @@ In **Google Play Console → Policy and programmes → App content → Data safe
 | --- | --- | --- |
 | `NSLocalNetworkUsageDescription` | `Caskade looks for your paired computers on the local network to sync your library and control your games.` | Present in `ios/Runner/Info.plist`. Required by iOS 14+ for mDNS discovery (`_caskade._udp`) and LAN peer connections to the user's Caskade desktop/console instance. |
 | `NSBonjourServices` | `_caskade._udp`, `_caskade._tcp` | Present in `ios/Runner/Info.plist`. Declares the Bonjour service types advertised by Caskade desktop/console instances on the local network. |
-| `NSCameraUsageDescription` | `Caskade uses the camera only to scan a pairing QR code shown by your Caskade computer. Images are processed on-device and never stored or sent anywhere.` | Required when QR code pairing scanning is enabled (added to `ios/Runner/Info.plist` alongside the camera scanner plugin). Camera input is used exclusively on-device to decode `caskade://pair?t=…` links and is never stored or transmitted. |
+| `NSCameraUsageDescription` | `Caskade uses the camera only to scan QR codes: a pairing code shown by your Caskade computer, or a game link to install on it. Images are processed on-device and never stored or sent anywhere.` | Required for the QR scanner (`ios/Runner/Info.plist`; AVFoundation on iOS, CameraX with on-device ZXing decoding on Android, no ML Kit or Play services). Camera input is used exclusively on-device to decode `caskade://pair?t=…` and install links and is never stored or transmitted. |
 
 ### Android (`android/app/src/main/AndroidManifest.xml`)
 
@@ -92,7 +94,7 @@ In **Google Play Console → Policy and programmes → App content → Data safe
 | `android.permission.INTERNET` | Connect directly to the user's paired Caskade desktop/console instance over `iroh` QUIC/TLS 1.3. |
 | `android.permission.ACCESS_NETWORK_STATE` | Observe local network connectivity changes to update device reachability (`LAN`, `Direct`, `Relay`, `Offline`). |
 | `android.permission.CHANGE_WIFI_MULTICAST_STATE` | Receive mDNS (`_caskade._udp`) advertisements from Caskade instances on the local Wi-Fi network. |
-| `android.permission.CAMERA` *(when QR pairing scanner is enabled)* | Optional runtime permission requested only when the user taps Scan QR code; processed exclusively on-device to decode a `caskade://pair` link. |
+| `android.permission.CAMERA` | Optional runtime permission requested only when the user taps Scan QR code; processed exclusively on-device to decode a `caskade://pair` or install link. |
 
 ---
 
@@ -107,7 +109,7 @@ Copy the block below into **App Store Connect → App Review Information → Not
 >
 > **Permissions explained:**  
 > - **Local Network (`NSLocalNetworkUsageDescription` & `NSBonjourServices`: `_caskade._udp`, `_caskade._tcp`):** Used exclusively to discover nearby Caskade desktop/TV instances on the same local Wi-Fi network and establish encrypted peer-to-peer connections (`iroh` QUIC + TLS 1.3).  
-> - **Camera (`NSCameraUsageDescription`, when QR pairing is enabled):** Used exclusively on-device when the user chooses to scan a single-use `caskade://pair` QR code displayed on their own Caskade computer. Camera frames are never saved, logged, or uploaded.
+> - **Camera (`NSCameraUsageDescription`):** Used exclusively on-device when the user chooses to scan a single-use `caskade://pair` QR code displayed on their own Caskade computer, or a game install link to send to it. Camera frames are never saved, logged, or uploaded.
 >
 > **How pairing works:**  
 > 1. On the same Wi-Fi network, open **Devices** to see nearby Caskade computers discovered over mDNS and tap **Pair…** to verify a matching 6-digit confirmation code on both screens; or  

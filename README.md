@@ -7,6 +7,7 @@ Flutter companion app for **iOS** and **Android** to browse your [Caskade](https
 - **Now Playing & Home**: See what is running on your connected Caskade PC or TV, launch or stop games in one press, toggle console mode, wake sleeping machines, and trigger library sync.
 - **Library**: Search, filter (`All Games`, `Installed`, `Recently Played`, `Emulated`, `Favourites`), sort, star favourites, inspect details, and start games remotely.
 - **Couch Remote**: Drive Caskade's console mode and desktop shell from your phone with a tactile D-pad, `A`/`B`/`X`/`Y`, bumpers, `Guide`, and direct view shortcuts.
+- **Install from QR codes**: Scan a game's QR code, open a `caskade://install?url=…` link, or add a download URL to send it to a paired desktop for confirmation; requests for an offline desktop wait in the **Install queue** and are offered again when it comes back.
 - **Devices & Pairing**: Discover nearby Caskade instances over mDNS, pair with a 6-digit verification code or a single-use `caskade://pair` link, switch between household machines, and forget devices cleanly.
 
 ## Architecture

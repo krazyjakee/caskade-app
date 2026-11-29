@@ -26,18 +26,20 @@ class MainActivity : FlutterActivity() {
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // FlutterActivity calls configureFlutterEngine() inside super.onCreate(),
+        // which binds the handlers to their MethodChannels. Never reassign them
+        // here: permission results, intents and cleanup must reach the same
+        // instances the channels call into.
         super.onCreate(savedInstanceState)
-        activeSessionNotifier = ActiveSessionNotifier(this)
-        secureKeystoreChannelHandler = SecureKeystoreChannel(this)
-        multicastLockChannelHandler = MulticastLockChannel(this)
-        deepLinkChannelHandler = DeepLinkChannel()
-        qrScannerChannelHandler = QrScannerChannel(this)
-        networkMonitorChannelHandler = NetworkMonitorChannel(this)
+        ensureHandlersInitialized()
         handleLaunchIntent(intent, isColdLaunch = true)
     }
 
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
+    /**
+     * Creates each channel handler exactly once per activity; later calls are
+     * no-ops, so every path shares the instance bound to its MethodChannel.
+     */
+    private fun ensureHandlersInitialized() {
         if (!::activeSessionNotifier.isInitialized) {
             activeSessionNotifier = ActiveSessionNotifier(this)
         }
@@ -56,6 +58,11 @@ class MainActivity : FlutterActivity() {
         if (!::networkMonitorChannelHandler.isInitialized) {
             networkMonitorChannelHandler = NetworkMonitorChannel(this)
         }
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        ensureHandlersInitialized()
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             ActiveSessionNotifier.CHANNEL_NAME,
@@ -95,6 +102,10 @@ class MainActivity : FlutterActivity() {
         qrScannerChannelHandler.attach(scannerChannel)
         scannerChannel.setMethodCallHandler(qrScannerChannelHandler::handle)
         qrScannerChannel = scannerChannel
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            QrScannerChannel.PREVIEW_VIEW_TYPE,
+            qrScannerChannelHandler.previewViewFactory,
+        )
 
         val netChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

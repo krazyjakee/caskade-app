@@ -5,8 +5,10 @@ import '../models/device.dart';
 import '../platform/deep_link_handler.dart';
 import '../platform/qr_scanner_bridge.dart';
 import '../state/companion_controller.dart';
+import '../state/install_queue_controller.dart';
 import '../theme/caskade_tokens.dart';
 import '../widgets/hud_panel.dart';
+import '../widgets/install_flow.dart';
 import '../widgets/pairing_sheet.dart';
 import '../widgets/power_action_sheet.dart';
 import '../widgets/qr_scanner_sheet.dart';
@@ -21,12 +23,19 @@ class DevicesScreen extends StatelessWidget {
     required this.controller,
     this.qrScannerBridge,
     this.linkInspector,
+    this.installQueue,
+    this.onOpenInstallQueue,
     super.key,
   });
 
   final CompanionController controller;
   final QrScannerBridge? qrScannerBridge;
   final PairingLinkInspectorCallback? linkInspector;
+
+  /// Takes scanned `caskade://install?url=…` codes; without it they're
+  /// ignored here.
+  final InstallQueueController? installQueue;
+  final VoidCallback? onOpenInstallQueue;
 
   @override
   Widget build(BuildContext context) {
@@ -455,6 +464,19 @@ class DevicesScreen extends StatelessWidget {
     if (result == null || !context.mounted) return;
     if (result.pasteInstead) {
       await _openPairingLinkDialog(context);
+      return;
+    }
+    final installLink = result.installLink;
+    final queue = installQueue;
+    if (installLink != null) {
+      if (queue != null) {
+        await startInstallFlow(
+          context,
+          queue: queue,
+          link: installLink,
+          onOpenQueue: onOpenInstallQueue,
+        );
+      }
       return;
     }
     final rawLink = result.scannedLink;

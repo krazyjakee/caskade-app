@@ -124,6 +124,19 @@ abi_to_clang_triple() {
 
 mkdir -p "$OUT_DIR"
 
+# Google Play requires 16 KB ELF page alignment for 64-bit native libraries
+# (#29). Applied per target so armeabi-v7a keeps the NDK defaults.
+PAGE_SIZE_FLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
+for abi in "${ABIS[@]}"; do
+  case "$abi" in
+    arm64-v8a|x86_64)
+      target_upper="$(abi_to_rust_target "$abi" | tr '[:lower:]-' '[:upper:]_')"
+      flags_var="CARGO_TARGET_${target_upper}_RUSTFLAGS"
+      export "${flags_var}=${!flags_var:+${!flags_var} }${PAGE_SIZE_FLAGS}"
+      ;;
+  esac
+done
+
 if command -v cargo-ndk >/dev/null 2>&1; then
   echo "Building caskade-companion-bridge for Android (${ABIS_CSV}, ${PROFILE}, API ${MIN_SDK}) via cargo-ndk..."
   NDK_ARGS=()

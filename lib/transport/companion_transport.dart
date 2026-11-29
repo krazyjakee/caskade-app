@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show immutable;
+
 import '../data/library_cache.dart';
 import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
+import '../models/install_request.dart';
 import '../models/remote_command.dart';
 
 /// Exception thrown when a paired Caskade host explicitly refuses a remote
@@ -21,6 +24,24 @@ class CommandRefusedException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// A host's refusal of `CompanionCommand::RequestInstall`, with the wire
+/// `code` when it gave one.
+class InstallRequestRefusedException extends CommandRefusedException {
+  const InstallRequestRefusedException(super.message, {this.code});
+
+  final InstallRefusalCode? code;
+}
+
+/// A host's acceptance of `CompanionCommand::RequestInstall`: the install now
+/// waits for confirmation on the desktop.
+@immutable
+class InstallRequestReceipt {
+  const InstallRequestReceipt({this.requestId});
+
+  /// The host's install request id (`CommandResult.requestId`).
+  final String? requestId;
 }
 
 /// Incremental mDNS LAN discovery update streamed by [CompanionTransport].
@@ -56,6 +77,7 @@ class InstanceStatePush {
     this.runningSessionId,
     this.wolMacs = const <String>[],
     this.powerCapabilities = HostPowerCapabilities.none,
+    this.canRequestInstall = false,
     this.link = LinkQuality.lan,
   });
 
@@ -68,6 +90,7 @@ class InstanceStatePush {
   final String? runningSessionId;
   final List<String> wolMacs;
   final HostPowerCapabilities powerCapabilities;
+  final bool canRequestInstall;
   final LinkQuality link;
 }
 
@@ -199,6 +222,16 @@ abstract class CompanionTransport {
     String instanceId,
     HostPowerAction action,
   ) async {}
+
+  /// Asks `instanceId` to queue an install from [link] for its user to
+  /// confirm (`CompanionCommand::RequestInstall`).
+  ///
+  /// Throws [InstallRequestRefusedException] when the host refuses, and
+  /// [StateError] when it can't be reached.
+  Future<InstallRequestReceipt> requestInstall(
+    String instanceId,
+    InstallLink link,
+  );
 
   /// Persists a manual Wake-on-LAN MAC override for `instanceId`, or clears it
   /// when [wakeMacs] is empty so future host-advertised `wolMacs` can be

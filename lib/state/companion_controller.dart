@@ -9,6 +9,7 @@ import '../data/thumbnail_cache.dart';
 import '../models/device.dart';
 import '../models/game.dart';
 import '../models/game_detail.dart';
+import '../models/install_request.dart';
 import '../models/remote_command.dart';
 import '../platform/active_session_controls.dart';
 import '../platform/multicast_lock.dart';
@@ -327,6 +328,7 @@ class CompanionController extends ChangeNotifier {
       _lastRemoteActionFeedback;
   RemoteView get lastRemoteView => _lastRemoteView;
   bool get activeSessionControlsEnabled => _activeSessionControlsEnabled;
+  bool get activeSessionControlsAvailable => _activeSessionBridge.isAvailable;
   bool get activeSessionPermissionDenied => _activeSessionPermissionDenied;
   ActiveSessionSnapshot? get publishedActiveSession => _publishedActiveSession;
   Stream<void> get openRemoteRequests => _openRemoteRequests.stream;
@@ -1066,6 +1068,7 @@ class CompanionController extends ChangeNotifier {
         existing.runningGameTitle == push.runningGameTitle &&
         existing.link == nextLink &&
         existing.powerCapabilities == push.powerCapabilities &&
+        existing.canRequestInstall == push.canRequestInstall &&
         existing.wakeMacsAutoDiscovered == nextAutoDiscovered &&
         listEquals(existing.wakeMacs, nextWakeMacs) &&
         listEquals(existing.discoveredWolMacs, nextDiscovered);
@@ -1079,6 +1082,7 @@ class CompanionController extends ChangeNotifier {
       wakeMacsAutoDiscovered: nextAutoDiscovered,
       discoveredWolMacs: nextDiscovered,
       powerCapabilities: push.powerCapabilities,
+      canRequestInstall: push.canRequestInstall,
       runningGameId: push.runningGameId,
       runningGameTitle: push.runningGameTitle,
       link: nextLink,
@@ -1089,6 +1093,18 @@ class CompanionController extends ChangeNotifier {
       unawaited(_syncActiveSession());
     }
   }
+
+  /// The paired instance with [instanceId], if any.
+  PairedInstance? pairedInstanceById(String instanceId) =>
+      _findInstance(instanceId);
+
+  /// Asks [instanceId] to queue an install from [link] for its user to
+  /// confirm. See [CompanionTransport.requestInstall]; the install queue
+  /// (`InstallQueueController`) decides when to call it.
+  Future<InstallRequestReceipt> requestInstall(
+    String instanceId,
+    InstallLink link,
+  ) => _transport.requestInstall(instanceId, link);
 
   /// Loads full game details (releases, playtime sources, tags, age rating,
   /// recent sessions, read-only saves & achievements) from the active Caskade

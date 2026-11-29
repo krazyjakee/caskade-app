@@ -155,6 +155,7 @@ class PairedInstance {
     this.wakeMacsUserEdited = false,
     this.discoveredWolMacs = const [],
     this.powerCapabilities = HostPowerCapabilities.none,
+    this.canRequestInstall = false,
     this.runningGameId,
     this.runningGameTitle,
     this.lastSync,
@@ -190,6 +191,10 @@ class PairedInstance {
   /// Remote power actions the connected host currently permits.
   final HostPowerCapabilities powerCapabilities;
 
+  /// Whether the host takes `RequestInstall` right now: remote control is on
+  /// and its active account may install (`InstanceState.canRequestInstall`).
+  final bool canRequestInstall;
+
   final String? runningGameId;
   final String? runningGameTitle;
   final DateTime? lastSync;
@@ -197,6 +202,9 @@ class PairedInstance {
   bool get canWake => _canWake || wakeMacs.isNotEmpty;
   String? get primaryWakeMac => wakeMacs.isEmpty ? null : wakeMacs.first;
   bool get canPowerControl => link.isReachable && powerCapabilities.any;
+
+  /// Whether an install request can be sent to this instance right now.
+  bool get canSendInstallRequests => link.isReachable && canRequestInstall;
   bool get isPlaying => runningGameId != null;
 
   PairedInstance copyWith({
@@ -212,6 +220,7 @@ class PairedInstance {
     bool? wakeMacsUserEdited,
     List<String>? discoveredWolMacs,
     HostPowerCapabilities? powerCapabilities,
+    bool? canRequestInstall,
     Object? runningGameId = _unset,
     Object? runningGameTitle = _unset,
     DateTime? lastSync,
@@ -231,6 +240,7 @@ class PairedInstance {
       wakeMacsUserEdited: wakeMacsUserEdited ?? this.wakeMacsUserEdited,
       discoveredWolMacs: discoveredWolMacs ?? this.discoveredWolMacs,
       powerCapabilities: powerCapabilities ?? this.powerCapabilities,
+      canRequestInstall: canRequestInstall ?? this.canRequestInstall,
       runningGameId: identical(runningGameId, _unset)
           ? this.runningGameId
           : runningGameId as String?,

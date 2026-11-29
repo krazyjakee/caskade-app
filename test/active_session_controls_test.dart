@@ -352,6 +352,26 @@ void main() {
       },
     );
 
+    testWidgets(
+      'Home hides the opt-out switch where quick controls are unavailable',
+      (tester) async {
+        await tester.pumpWidget(
+          CaskadeApp(
+            transport: DemoCompanionTransport(),
+            activeSessionBridge: const NoopActiveSessionBridge(
+              available: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.widgetWithText(SwitchListTile, 'Active session controls'),
+          findsNothing,
+        );
+      },
+    );
+
     testWidgets('Home opt-out switch toggles active session controls', (
       tester,
     ) async {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../models/install_request.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
 
@@ -124,6 +125,38 @@ class WakingStatusBadge extends StatelessWidget {
       icon: Icons.power_settings_new_rounded,
       label: label,
       liveRegion: true,
+    );
+  }
+}
+
+/// Displays where a queued install request stands (icon + label, never
+/// colour alone).
+class InstallQueueStatusBadge extends StatelessWidget {
+  const InstallQueueStatusBadge({required this.status, super.key});
+
+  final InstallQueueStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = CaskadePalette.of(context);
+    final l10n = l10nOf(context);
+    final (color, icon) = switch (status) {
+      InstallQueueStatus.queued => (palette.warning, Icons.schedule_rounded),
+      InstallQueueStatus.sending => (palette.accentAlt, Icons.upload_rounded),
+      InstallQueueStatus.sent => (
+        palette.statusInstalled,
+        Icons.check_circle_outline_rounded,
+      ),
+      InstallQueueStatus.failed => (
+        palette.danger,
+        Icons.error_outline_rounded,
+      ),
+    };
+    return _PillBadge(
+      color: color,
+      icon: icon,
+      label: status.localizedLabel(l10n),
+      liveRegion: status == InstallQueueStatus.sending,
     );
   }
 }

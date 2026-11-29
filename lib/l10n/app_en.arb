@@ -376,7 +376,7 @@
   "@homeActiveSessionPermissionDenied": {
     "description": "Warning subtitle shown when active session controls are enabled but OS notification permission is denied."
   },
-  "homeActiveSessionSubtitle": "Show ongoing notification or Live Activity while a game is running",
+  "homeActiveSessionSubtitle": "Show an ongoing notification while a game is running",
   "@homeActiveSessionSubtitle": {
     "description": "Description subtitle explaining what Active session controls do."
   },
@@ -1262,6 +1262,10 @@
   "@qrScannerAlignHint": {
     "description": "Instruction displayed inside the active QR scanner viewfinder."
   },
+  "qrScannerLivePreviewSemantics": "Live camera view",
+  "@qrScannerLivePreviewSemantics": {
+    "description": "Accessible label for the live camera preview shown inside the QR scanner viewfinder while scanning."
+  },
   "stopGameDialogTitle": "Stop {gameTitle}?",
   "@stopGameDialogTitle": {
     "description": "Confirmation dialog title before stopping a running game on the connected host.",
@@ -2107,5 +2111,380 @@
   "devicesWolInvalidMac": "Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.",
   "@devicesWolInvalidMac": {
     "description": "Validation error shown when the entered Wake-on-LAN MAC address is invalid."
+  }
+,
+  "installQueueTitle": "Install queue",
+  "@installQueueTitle": {
+    "description": "Title of the Install queue screen and tooltip of the toolbar button that opens it."
+  },
+  "installQueueButtonSemantics": "{count, plural, =0{Install queue} =1{Install queue, 1 request waiting} other{Install queue, {count} requests waiting}}",
+  "@installQueueButtonSemantics": {
+    "description": "Accessible label of the toolbar button opening the Install queue, including how many install requests still wait to be sent.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "installQueueEmptyTitle": "Nothing waiting to install",
+  "@installQueueEmptyTitle": {
+    "description": "Heading shown when the install queue is empty."
+  },
+  "installQueueEmptyBody": "Scan a game QR code or add a download link. If your computer is offline, Caskade keeps the request here and sends it when the computer is back.",
+  "@installQueueEmptyBody": {
+    "description": "Explanation shown when the install queue is empty."
+  },
+  "installQueueScanButton": "Scan QR code…",
+  "@installQueueScanButton": {
+    "description": "Button opening the camera scanner for game install and pairing QR codes (opens a sheet, so it ends with an ellipsis)."
+  },
+  "installQueueAddUrlButton": "Add URL…",
+  "@installQueueAddUrlButton": {
+    "description": "Button opening a dialog to type or paste a game download link."
+  },
+  "installQueueClearCompleted": "Clear completed",
+  "@installQueueClearCompleted": {
+    "description": "Menu action removing install requests that were already sent to the computer."
+  },
+  "installQueueClearAll": "Clear all…",
+  "@installQueueClearAll": {
+    "description": "Menu action opening a confirmation dialog to remove every install request in the queue."
+  },
+  "installQueueClearAllTitle": "Clear the install queue?",
+  "@installQueueClearAllTitle": {
+    "description": "Title of the dialog confirming that every queued install request is removed."
+  },
+  "installQueueClearAllBody": "This removes every install request saved on this phone. Requests already sent stay on your computer until you confirm or dismiss them there.",
+  "@installQueueClearAllBody": {
+    "description": "Body of the dialog confirming that every queued install request is removed."
+  },
+  "installQueueClearAllConfirm": "Clear all",
+  "@installQueueClearAllConfirm": {
+    "description": "Destructive button confirming that every queued install request is removed."
+  },
+  "installQueueMoreActions": "More actions",
+  "@installQueueMoreActions": {
+    "description": "Tooltip of the Install queue overflow menu."
+  },
+  "installQueueItemActions": "Actions for {label}",
+  "@installQueueItemActions": {
+    "description": "Tooltip of the menu with actions for one queued install request.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Celeste"
+      }
+    }
+  },
+  "installQueueSendAll": "Send all",
+  "@installQueueSendAll": {
+    "description": "Button sending every waiting install request to an online computer."
+  },
+  "installQueueSendNow": "Send now",
+  "@installQueueSendNow": {
+    "description": "Menu action sending one queued install request right away."
+  },
+  "installQueueChangeDevice": "Change device…",
+  "@installQueueChangeDevice": {
+    "description": "Menu action opening a dialog to choose another computer for a queued install request."
+  },
+  "installQueueMoveToTop": "Move to top",
+  "@installQueueMoveToTop": {
+    "description": "Menu action moving a queued install request to the front of the queue."
+  },
+  "installQueueRemove": "Remove",
+  "@installQueueRemove": {
+    "description": "Menu action removing (cancelling) a queued install request."
+  },
+  "installQueueUnknownDevice": "Unpaired device",
+  "@installQueueUnknownDevice": {
+    "description": "Name shown for install requests whose computer is no longer paired."
+  },
+  "installQueueDeviceSelectTitle": "Choose a device",
+  "@installQueueDeviceSelectTitle": {
+    "description": "Title of the dialog choosing which computer gets a queued install request."
+  },
+  "installQueueStatusQueued": "Queued",
+  "@installQueueStatusQueued": {
+    "description": "Status badge for an install request waiting to be sent."
+  },
+  "installQueueStatusSending": "Sending",
+  "@installQueueStatusSending": {
+    "description": "Status badge for an install request being sent right now."
+  },
+  "installQueueStatusSent": "Sent",
+  "@installQueueStatusSent": {
+    "description": "Status badge for an install request the computer received; it now waits for confirmation there."
+  },
+  "installQueueStatusFailed": "Failed",
+  "@installQueueStatusFailed": {
+    "description": "Status badge for an install request the computer refused."
+  },
+  "installQueueAddedAt": "Added {time}",
+  "@installQueueAddedAt": {
+    "description": "When an install request was added to the queue, with a relative time such as 5 min ago.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "5 min ago"
+      }
+    }
+  },
+  "installQueueErrorUnreachable": "Could not reach the computer. Caskade sends it when the computer is back.",
+  "@installQueueErrorUnreachable": {
+    "description": "Shown on a queued install request when the computer was offline or the connection dropped."
+  },
+  "installQueueErrorNotAccepting": "The computer is not taking install requests. Turn on remote control there, sign in with an account that may install games, or update Caskade.",
+  "@installQueueErrorNotAccepting": {
+    "description": "Shown when an online computer does not accept install requests from the companion."
+  },
+  "installQueueErrorDisabled": "Remote control is turned off on the computer.",
+  "@installQueueErrorDisabled": {
+    "description": "Shown when the computer refused an install request because remote control is off."
+  },
+  "installQueueErrorForbidden": "The account signed in on the computer may not install games.",
+  "@installQueueErrorForbidden": {
+    "description": "Shown when the computer refused an install request because its account may not install."
+  },
+  "installQueueErrorInvalidUrl": "The computer cannot install from this link.",
+  "@installQueueErrorInvalidUrl": {
+    "description": "Shown when the computer refused the link of an install request."
+  },
+  "installQueueErrorUnavailable": "The computer could not take the request. Try again.",
+  "@installQueueErrorUnavailable": {
+    "description": "Shown when the computer could not queue an install request."
+  },
+  "installQueueErrorRefused": "The computer refused the request.",
+  "@installQueueErrorRefused": {
+    "description": "Shown when the computer refused an install request without saying why."
+  },
+  "installQueueErrorUnknownDevice": "That computer is no longer paired. Choose another device.",
+  "@installQueueErrorUnknownDevice": {
+    "description": "Shown on an install request whose computer was forgotten."
+  },
+  "installQueueReconnectPrompt": "{count, plural, =1{{deviceName} is back. Send its waiting install?} other{{deviceName} is back. Send its {count} waiting installs?}}",
+  "@installQueueReconnectPrompt": {
+    "description": "Banner offering to send queued install requests to a computer that came back online.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      },
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "installQueueReconnectDismiss": "Not now",
+  "@installQueueReconnectDismiss": {
+    "description": "Button hiding the banner that offers to send queued install requests."
+  },
+  "installQueueSentCount": "{count, plural, =0{Nothing was sent.} =1{Sent 1 install request.} other{Sent {count} install requests.}}",
+  "@installQueueSentCount": {
+    "description": "Confirmation after sending every waiting install request to a computer.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "installResultSent": "Sent to {deviceName}. Confirm the install there.",
+  "@installResultSent": {
+    "description": "Confirmation that an install request reached the computer, which asks its user to confirm.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "installResultQueuedOffline": "{deviceName} is offline. Saved to the install queue.",
+  "@installResultQueuedOffline": {
+    "description": "Confirmation that an install request was saved because the computer is offline.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "installResultQueuedNotAccepting": "{deviceName} is not taking install requests right now. Saved to the install queue.",
+  "@installResultQueuedNotAccepting": {
+    "description": "Confirmation that an install request was saved because the online computer does not accept install requests.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "installResultRefused": "{deviceName} did not take the request. {reason}",
+  "@installResultRefused": {
+    "description": "Shown when the computer refused an install request, followed by the reason.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Remote control is turned off on the computer."
+      }
+    }
+  },
+  "installResultDuplicate": "That link is already waiting in the install queue.",
+  "@installResultDuplicate": {
+    "description": "Shown when the same link is already queued for the same computer."
+  },
+  "installResultViewQueue": "View queue",
+  "@installResultViewQueue": {
+    "description": "Snack bar action opening the Install queue screen."
+  },
+  "installConfirmTitle": "Install this game?",
+  "@installConfirmTitle": {
+    "description": "Title of the sheet confirming an install link before it is sent."
+  },
+  "installConfirmBody": "Caskade on your computer asks you to confirm before anything downloads.",
+  "@installConfirmBody": {
+    "description": "Explanation in the install confirmation sheet that the computer asks again before downloading."
+  },
+  "installConfirmWebSource": "Download from {host}",
+  "@installConfirmWebSource": {
+    "description": "Where an install link downloads from: the web host only, never the full link.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "cdn.example.com"
+      }
+    }
+  },
+  "installConfirmMagnetSource": "Magnet link",
+  "@installConfirmMagnetSource": {
+    "description": "Label for an install link that is a BitTorrent magnet link."
+  },
+  "installConfirmNameLabel": "Name (optional)",
+  "@installConfirmNameLabel": {
+    "description": "Label of the optional name field for an install request."
+  },
+  "installConfirmTargetHeading": "Install on",
+  "@installConfirmTargetHeading": {
+    "description": "Heading above the list of paired computers that can get the install request."
+  },
+  "installConfirmSend": "Send to {deviceName}",
+  "@installConfirmSend": {
+    "description": "Button sending an install request to an online computer right away.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Living room TV"
+      }
+    }
+  },
+  "installConfirmQueue": "Add to queue",
+  "@installConfirmQueue": {
+    "description": "Button saving an install request until the chosen computer can take it."
+  },
+  "installConfirmOfflineNote": "{deviceName} is offline. Caskade saves the request and sends it when the computer is back.",
+  "@installConfirmOfflineNote": {
+    "description": "Note in the install confirmation sheet when the chosen computer is offline.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "installConfirmNotAcceptingNote": "{deviceName} is not taking install requests right now. Caskade saves the request so you can send it later.",
+  "@installConfirmNotAcceptingNote": {
+    "description": "Note in the install confirmation sheet when the chosen computer is online but does not accept install requests.",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "example": "Den PC"
+      }
+    }
+  },
+  "installConfirmNoDevices": "Pair a computer first to install games on it.",
+  "@installConfirmNoDevices": {
+    "description": "Shown in the install confirmation sheet when no computer is paired."
+  },
+  "installUrlDialogTitle": "Add a download link",
+  "@installUrlDialogTitle": {
+    "description": "Title of the dialog for typing or pasting a game download link."
+  },
+  "installUrlDialogBody": "Paste an https, http or magnet link, or a caskade://install link.",
+  "@installUrlDialogBody": {
+    "description": "Explanation of which links the Add URL dialog accepts."
+  },
+  "installUrlFieldLabel": "Link",
+  "@installUrlFieldLabel": {
+    "description": "Label of the download link text field."
+  },
+  "installUrlFieldHint": "https://…",
+  "@installUrlFieldHint": {
+    "description": "Placeholder shown in the download link text field."
+  },
+  "installUrlContinue": "Continue…",
+  "@installUrlContinue": {
+    "description": "Button validating the typed link and opening the install confirmation sheet."
+  },
+  "installLinkErrorEmpty": "Enter a link to install from.",
+  "@installLinkErrorEmpty": {
+    "description": "Validation error when no install link was entered."
+  },
+  "installLinkErrorTooLong": "That link is too long to send.",
+  "@installLinkErrorTooLong": {
+    "description": "Validation error when an install link is too long."
+  },
+  "installLinkErrorMalformed": "That does not look like a link.",
+  "@installLinkErrorMalformed": {
+    "description": "Validation error when the text is not a link."
+  },
+  "installLinkErrorLocalPath": "Caskade cannot install from a file path. Use a web or magnet link.",
+  "@installLinkErrorLocalPath": {
+    "description": "Validation error for file links, file paths and caskade://install?path= links, which the companion may not send."
+  },
+  "installLinkErrorInvalidWebUrl": "That web link needs a host and must not include a user name or password.",
+  "@installLinkErrorInvalidWebUrl": {
+    "description": "Validation error for an http or https link without a host or with credentials."
+  },
+  "installLinkErrorMagnetWithoutHash": "A magnet link needs a BitTorrent info hash (xt=urn:btih:…).",
+  "@installLinkErrorMagnetWithoutHash": {
+    "description": "Validation error for a magnet link without a BitTorrent info hash."
+  },
+  "installLinkErrorInvalidDeepLink": "A caskade://install link needs one ?url= with a web or magnet link.",
+  "@installLinkErrorInvalidDeepLink": {
+    "description": "Validation error for a malformed caskade://install link."
+  },
+  "installLinkErrorUnsupportedScheme": "Caskade can install from https, http and magnet links only.",
+  "@installLinkErrorUnsupportedScheme": {
+    "description": "Validation error for links of other kinds, such as ftp."
+  },
+  "installLinkInvalidTitle": "Cannot install from this link",
+  "@installLinkInvalidTitle": {
+    "description": "Title of the dialog explaining why an opened caskade://install link cannot be used."
+  },
+  "qrScannerInstallTitle": "Scan QR code",
+  "@qrScannerInstallTitle": {
+    "description": "Title of the camera scanner that accepts game install and pairing QR codes."
+  },
+  "qrScannerInstallSubtitle": "Point your camera at a game install QR code or a Caskade pairing code.",
+  "@qrScannerInstallSubtitle": {
+    "description": "Instructions in the camera scanner that accepts game install and pairing QR codes."
+  },
+  "qrScannerNotInstallNotice": "That QR code is not a game download link or a Caskade pairing code.",
+  "@qrScannerNotInstallNotice": {
+    "description": "Notice when the scanned QR code is neither an install link nor a pairing code."
+  },
+  "qrScannerAddUrlInstead": "Add URL instead…",
+  "@qrScannerAddUrlInstead": {
+    "description": "Button closing the scanner and opening the dialog to type a download link."
+  },
+  "qrScannerAddUrlInsteadSemantics": "Add URL instead",
+  "@qrScannerAddUrlInsteadSemantics": {
+    "description": "Accessible label without ellipsis for the Add URL instead button."
   }
 }

@@ -3,6 +3,9 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+import 'qr_scanner_preview.dart';
 
 /// Method channel bridging Dart QR scanner controls and camera permissions to
 /// Android and iOS native handlers.
@@ -101,11 +104,13 @@ QrScannerBridge createDefaultQrScannerBridge() {
   return const NoopQrScannerBridge();
 }
 
-/// Default [QrScannerBridge] backed by Flutter's [MethodChannel].
+/// Default [QrScannerBridge] backed by Flutter's [MethodChannel], with the
+/// native live camera preview ([NativeQrScannerPreview]).
 ///
 /// Catches [MissingPluginException] and uninitialised-binding errors cleanly so
 /// unsupported platforms and tests fall back gracefully to pasting a link.
-class MethodChannelQrScannerBridge extends QrScannerBridge {
+class MethodChannelQrScannerBridge extends QrScannerBridge
+    implements QrScannerPreviewSource {
   MethodChannelQrScannerBridge({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(qrScannerChannelName) {
     _ensureHandlerRegistered();
@@ -119,6 +124,9 @@ class MethodChannelQrScannerBridge extends QrScannerBridge {
 
   @override
   Stream<String> get scannedCodes => _codesController.stream;
+
+  @override
+  Widget buildPreview(BuildContext context) => const NativeQrScannerPreview();
 
   @override
   Future<CameraPermissionState> checkCameraPermission() async {

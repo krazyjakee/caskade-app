@@ -18,6 +18,7 @@ pub mod client;
 #[allow(unsafe_code)]
 mod frb_generated;
 pub mod game_details;
+pub mod install_url;
 pub mod keystore;
 pub mod lan;
 pub mod pairing;

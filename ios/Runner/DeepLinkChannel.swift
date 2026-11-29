@@ -2,12 +2,14 @@ import Flutter
 import Foundation
 import UIKit
 
-/// Platform channel bridge for incoming `caskade://pair` OS deep links
-/// (`dev.caskade.app/deep_links`).
+/// Platform channel bridge for incoming `caskade://pair` and
+/// `caskade://install?url=…` OS deep links (`dev.caskade.app/deep_links`).
 ///
 /// Cooperates cleanly with `ActiveSessionChannel` (which handles
-/// `caskade://session/...` URLs) by returning `false` for non-pairing URLs.
-/// Raw pairing URLs contain single-use capability grants and are never logged.
+/// `caskade://session/...` URLs) by returning `false` for other URLs.
+/// Raw pairing URLs contain single-use capability grants, and install URLs
+/// can carry signed download tokens: neither is ever logged. Dart validates
+/// install URLs before anything is sent.
 public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   private static let channelName = "dev.caskade.app/deep_links"
 
@@ -50,7 +52,7 @@ public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCyc
     didFinishLaunchingWithOptions launchOptions: [AnyHashable: Any] = [:]
   ) -> Bool {
     if let url = launchOptions[UIApplication.LaunchOptionsKey.url] as? URL,
-       isPairingUrl(url) {
+       isCaskadeLinkUrl(url) {
       pendingLink = url.absoluteString
     }
     return true
@@ -61,7 +63,7 @@ public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCyc
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    guard isPairingUrl(url) else {
+    guard isCaskadeLinkUrl(url) else {
       return false
     }
     dispatchOrQueue(url.absoluteString)
@@ -78,7 +80,7 @@ public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCyc
     guard let contexts = connectionOptions?.urlContexts else {
       return false
     }
-    for context in contexts where isPairingUrl(context.url) {
+    for context in contexts where isCaskadeLinkUrl(context.url) {
       pendingLink = context.url.absoluteString
       return true
     }
@@ -90,7 +92,7 @@ public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCyc
     openURLContexts URLContexts: Set<UIOpenURLContext>
   ) -> Bool {
     var handled = false
-    for context in URLContexts where isPairingUrl(context.url) {
+    for context in URLContexts where isCaskadeLinkUrl(context.url) {
       dispatchOrQueue(context.url.absoluteString)
       handled = true
     }
@@ -99,9 +101,12 @@ public final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterSceneLifeCyc
 
   // MARK: - Helpers
 
-  private func isPairingUrl(_ url: URL) -> Bool {
-    return url.scheme?.lowercased() == "caskade" &&
-      url.host?.lowercased() == "pair"
+  private func isCaskadeLinkUrl(_ url: URL) -> Bool {
+    guard url.scheme?.lowercased() == "caskade" else {
+      return false
+    }
+    let host = url.host?.lowercased()
+    return host == "pair" || host == "install"
   }
 
   private func dispatchOrQueue(_ rawLink: String) {

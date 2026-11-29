@@ -7,14 +7,20 @@ import UIKit
 /// pairing scans (`dev.caskade.app/qr_scanner`).
 ///
 /// Camera frames are processed ephemerally on-device via `AVCaptureSession`
-/// and decoded QR payloads are never logged or stored.
+/// and decoded QR payloads are never logged or stored. The live preview is
+/// shown through the `dev.caskade.app/qr_scanner_preview` platform view.
 public final class QrScannerChannel: NSObject, FlutterPlugin, AVCaptureMetadataOutputObjectsDelegate {
   private static let channelName = "dev.caskade.app/qr_scanner"
+  static let previewViewType = "dev.caskade.app/qr_scanner_preview"
 
   private let channel: FlutterMethodChannel
   private let sessionQueue = DispatchQueue(label: "dev.caskade.app.qr_scanner")
   private var captureSession: AVCaptureSession?
   private var isScanning = false
+
+  /// Main-thread copy of the running session for the preview layers.
+  private var previewSession: AVCaptureSession?
+  private let previewViews = NSHashTable<QrScannerPreviewView>.weakObjects()
 
   private init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -28,6 +34,10 @@ public final class QrScannerChannel: NSObject, FlutterPlugin, AVCaptureMetadataO
     )
     let instance = QrScannerChannel(channel: channel)
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.register(
+      QrScannerPreviewFactory(scanner: instance),
+      withId: previewViewType
+    )
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -136,6 +146,9 @@ public final class QrScannerChannel: NSObject, FlutterPlugin, AVCaptureMetadataO
       self.captureSession = session
       self.isScanning = true
       session.startRunning()
+      DispatchQueue.main.async { [weak self] in
+        self?.setPreviewSession(session)
+      }
     }
   }
 
@@ -151,7 +164,24 @@ public final class QrScannerChannel: NSObject, FlutterPlugin, AVCaptureMetadataO
         }
         self.captureSession = nil
       }
+      DispatchQueue.main.async { [weak self] in
+        self?.setPreviewSession(nil)
+      }
     }
+  }
+
+  // MARK: - Live preview (main thread)
+
+  private func setPreviewSession(_ session: AVCaptureSession?) {
+    previewSession = session
+    for view in previewViews.allObjects {
+      view.previewLayer.session = session
+    }
+  }
+
+  fileprivate func attachPreview(_ view: QrScannerPreviewView) {
+    previewViews.add(view)
+    view.previewLayer.session = previewSession
   }
 
   public func metadataOutput(
@@ -174,5 +204,77 @@ public final class QrScannerChannel: NSObject, FlutterPlugin, AVCaptureMetadataO
       }
       break
     }
+  }
+}
+
+/// Creates the live camera preview views Flutter embeds in the scanner sheet.
+final class QrScannerPreviewFactory: NSObject, FlutterPlatformViewFactory {
+  private let scanner: QrScannerChannel
+
+  init(scanner: QrScannerChannel) {
+    self.scanner = scanner
+    super.init()
+  }
+
+  func create(
+    withFrame frame: CGRect,
+    viewIdentifier viewId: Int64,
+    arguments args: Any?
+  ) -> FlutterPlatformView {
+    let view = QrScannerPreviewView(frame: frame)
+    scanner.attachPreview(view)
+    return QrScannerPlatformView(previewView: view)
+  }
+}
+
+/// Platform view wrapper around a `QrScannerPreviewView`.
+final class QrScannerPlatformView: NSObject, FlutterPlatformView {
+  private let previewView: QrScannerPreviewView
+
+  init(previewView: QrScannerPreviewView) {
+    self.previewView = previewView
+    super.init()
+  }
+
+  func view() -> UIView {
+    return previewView
+  }
+}
+
+/// View backed by an `AVCaptureVideoPreviewLayer` showing the scanner session.
+/// Frames are only displayed, never copied or stored.
+final class QrScannerPreviewView: UIView {
+  override class var layerClass: AnyClass {
+    return AVCaptureVideoPreviewLayer.self
+  }
+
+  var previewLayer: AVCaptureVideoPreviewLayer {
+    // layerClass guarantees the backing layer type.
+    return layer as! AVCaptureVideoPreviewLayer
+  }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    backgroundColor = .black
+    previewLayer.videoGravity = .resizeAspectFill
+  }
+
+  required init?(coder: NSCoder) {
+    super.init(coder: coder)
+    previewLayer.videoGravity = .resizeAspectFill
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    // Keep the preview upright when a tablet rotates.
+    guard let connection = previewLayer.connection,
+          connection.isVideoOrientationSupported,
+          let interfaceOrientation = window?.windowScene?.interfaceOrientation,
+          let videoOrientation = AVCaptureVideoOrientation(
+            rawValue: interfaceOrientation.rawValue
+          ) else {
+      return
+    }
+    connection.videoOrientation = videoOrientation
   }
 }

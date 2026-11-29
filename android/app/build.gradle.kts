@@ -69,8 +69,26 @@ android {
                 // Local development fallback; CI release builds always supply key.properties.
                 signingConfigs.getByName("debug")
             }
+            // R8 shrinking stays on for store builds; proguard-rules.pro keeps
+            // the classes Rust reaches over JNI and the platform channels.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
+}
+
+// Google Play's targetSdk floor for new apps and updates (#29).
+val playTargetSdkFloor = 35
+val resolvedTargetSdk = android.defaultConfig.targetSdk ?: 0
+if (resolvedTargetSdk < playTargetSdkFloor) {
+    throw GradleException(
+        "targetSdk $resolvedTargetSdk is below Google Play's floor of $playTargetSdkFloor; " +
+            "upgrade Flutter or set targetSdk explicitly in android/app/build.gradle.kts.",
+    )
 }
 
 kotlin {
@@ -81,6 +99,18 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // QR pairing scanner: CameraX live preview and frame analysis, decoded on
+    // device by ZXing. No ML Kit or Google Play services: they send usage
+    // telemetry, and the store privacy declaration is "Data Not Collected".
+    val cameraxVersion = "1.4.2"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+    implementation("com.google.zxing:core:3.5.3")
 }
 
 val skipRustAndroidBuild = System.getenv("CASKADE_SKIP_RUST_BUILD") == "1"

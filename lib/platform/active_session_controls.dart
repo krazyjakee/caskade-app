@@ -9,9 +9,11 @@ import 'package:flutter/services.dart';
 const String activeSessionChannelName = 'dev.caskade.app/active_session';
 
 /// Whether the current host runtime has a native active-session quick-controls
-/// implementation (Android ongoing notification or iOS Live Activity).
-bool get isActiveSessionPlatformSupported =>
-    !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+/// implementation (Android's ongoing notification).
+///
+/// iOS Live Activities are deferred until the `CaskadeLiveActivity` WidgetKit
+/// extension target is signed and embedded (#31), so iOS hides the toggle.
+bool get isActiveSessionPlatformSupported => !kIsWeb && Platform.isAndroid;
 
 /// Snapshot of the currently running game surfaced in OS quick controls.
 @immutable
@@ -110,6 +112,10 @@ abstract class ActiveSessionBridge {
   /// Consumes a quick action captured during a cold launch, if any.
   Future<ActiveSessionAction?> takePendingAction() async => null;
 
+  /// Whether this platform offers active-session quick controls at all. The
+  /// opt-out switch is hidden when `false`.
+  bool get isAvailable => true;
+
   /// Releases resources owned by this bridge.
   void dispose() {}
 }
@@ -117,7 +123,13 @@ abstract class ActiveSessionBridge {
 /// No-op [ActiveSessionBridge] used on unsupported platforms and headless test
 /// hosts where no native notification or Live Activity channel is attached.
 class NoopActiveSessionBridge extends ActiveSessionBridge {
-  const NoopActiveSessionBridge();
+  const NoopActiveSessionBridge({this.available = true});
+
+  /// Whether the opt-out switch is still shown (headless tests keep it).
+  final bool available;
+
+  @override
+  bool get isAvailable => available;
 
   @override
   Future<bool> requestPermission() async => false;
@@ -136,11 +148,15 @@ class NoopActiveSessionBridge extends ActiveSessionBridge {
       const Stream<ActiveSessionAction>.empty();
 }
 
-/// Returns a [MethodChannelActiveSessionBridge] on Android and iOS, or a
-/// [NoopActiveSessionBridge] on unsupported platforms and test hosts.
+/// Returns a [MethodChannelActiveSessionBridge] on Android, an unavailable
+/// [NoopActiveSessionBridge] on iOS (Live Activities deferred, #31), or a
+/// [NoopActiveSessionBridge] on other platforms and test hosts.
 ActiveSessionBridge createDefaultActiveSessionBridge() {
   if (isActiveSessionPlatformSupported) {
     return MethodChannelActiveSessionBridge();
+  }
+  if (!kIsWeb && Platform.isIOS) {
+    return const NoopActiveSessionBridge(available: false);
   }
   return const NoopActiveSessionBridge();
 }

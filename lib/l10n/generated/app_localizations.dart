@@ -605,7 +605,7 @@ abstract class AppLocalizations {
   /// Description subtitle explaining what Active session controls do.
   ///
   /// In en, this message translates to:
-  /// **'Show ongoing notification or Live Activity while a game is running'**
+  /// **'Show an ongoing notification while a game is running'**
   String get homeActiveSessionSubtitle;
 
   /// Button label on Home to jump directly to the Remote tab.
@@ -1494,6 +1494,12 @@ abstract class AppLocalizations {
   /// **'Align the QR code inside the frame'**
   String get qrScannerAlignHint;
 
+  /// Accessible label for the live camera preview shown inside the QR scanner viewfinder while scanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Live camera view'**
+  String get qrScannerLivePreviewSemantics;
+
   /// Confirmation dialog title before stopping a running game on the connected host.
   ///
   /// In en, this message translates to:
@@ -2291,6 +2297,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid MAC address such as aa:bb:cc:dd:ee:ff.'**
   String get devicesWolInvalidMac;
+
+  /// Title of the Install queue screen and tooltip of the toolbar button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Install queue'**
+  String get installQueueTitle;
+
+  /// Accessible label of the toolbar button opening the Install queue, including how many install requests still wait to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Install queue} =1{Install queue, 1 request waiting} other{Install queue, {count} requests waiting}}'**
+  String installQueueButtonSemantics(int count);
+
+  /// Heading shown when the install queue is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting to install'**
+  String get installQueueEmptyTitle;
+
+  /// Explanation shown when the install queue is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a game QR code or add a download link. If your computer is offline, Caskade keeps the request here and sends it when the computer is back.'**
+  String get installQueueEmptyBody;
+
+  /// Button opening the camera scanner for game install and pairing QR codes (opens a sheet, so it ends with an ellipsis).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code…'**
+  String get installQueueScanButton;
+
+  /// Button opening a dialog to type or paste a game download link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add URL…'**
+  String get installQueueAddUrlButton;
+
+  /// Menu action removing install requests that were already sent to the computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed'**
+  String get installQueueClearCompleted;
+
+  /// Menu action opening a confirmation dialog to remove every install request in the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all…'**
+  String get installQueueClearAll;
+
+  /// Title of the dialog confirming that every queued install request is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the install queue?'**
+  String get installQueueClearAllTitle;
+
+  /// Body of the dialog confirming that every queued install request is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes every install request saved on this phone. Requests already sent stay on your computer until you confirm or dismiss them there.'**
+  String get installQueueClearAllBody;
+
+  /// Destructive button confirming that every queued install request is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get installQueueClearAllConfirm;
+
+  /// Tooltip of the Install queue overflow menu.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get installQueueMoreActions;
+
+  /// Tooltip of the menu with actions for one queued install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {label}'**
+  String installQueueItemActions(String label);
+
+  /// Button sending every waiting install request to an online computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send all'**
+  String get installQueueSendAll;
+
+  /// Menu action sending one queued install request right away.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get installQueueSendNow;
+
+  /// Menu action opening a dialog to choose another computer for a queued install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Change device…'**
+  String get installQueueChangeDevice;
+
+  /// Menu action moving a queued install request to the front of the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to top'**
+  String get installQueueMoveToTop;
+
+  /// Menu action removing (cancelling) a queued install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get installQueueRemove;
+
+  /// Name shown for install requests whose computer is no longer paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaired device'**
+  String get installQueueUnknownDevice;
+
+  /// Title of the dialog choosing which computer gets a queued install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a device'**
+  String get installQueueDeviceSelectTitle;
+
+  /// Status badge for an install request waiting to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get installQueueStatusQueued;
+
+  /// Status badge for an install request being sent right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get installQueueStatusSending;
+
+  /// Status badge for an install request the computer received; it now waits for confirmation there.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get installQueueStatusSent;
+
+  /// Status badge for an install request the computer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get installQueueStatusFailed;
+
+  /// When an install request was added to the queue, with a relative time such as 5 min ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {time}'**
+  String installQueueAddedAt(String time);
+
+  /// Shown on a queued install request when the computer was offline or the connection dropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the computer. Caskade sends it when the computer is back.'**
+  String get installQueueErrorUnreachable;
+
+  /// Shown when an online computer does not accept install requests from the companion.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer is not taking install requests. Turn on remote control there, sign in with an account that may install games, or update Caskade.'**
+  String get installQueueErrorNotAccepting;
+
+  /// Shown when the computer refused an install request because remote control is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote control is turned off on the computer.'**
+  String get installQueueErrorDisabled;
+
+  /// Shown when the computer refused an install request because its account may not install.
+  ///
+  /// In en, this message translates to:
+  /// **'The account signed in on the computer may not install games.'**
+  String get installQueueErrorForbidden;
+
+  /// Shown when the computer refused the link of an install request.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer cannot install from this link.'**
+  String get installQueueErrorInvalidUrl;
+
+  /// Shown when the computer could not queue an install request.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer could not take the request. Try again.'**
+  String get installQueueErrorUnavailable;
+
+  /// Shown when the computer refused an install request without saying why.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer refused the request.'**
+  String get installQueueErrorRefused;
+
+  /// Shown on an install request whose computer was forgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'That computer is no longer paired. Choose another device.'**
+  String get installQueueErrorUnknownDevice;
+
+  /// Banner offering to send queued install requests to a computer that came back online.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{deviceName} is back. Send its waiting install?} other{{deviceName} is back. Send its {count} waiting installs?}}'**
+  String installQueueReconnectPrompt(int count, String deviceName);
+
+  /// Button hiding the banner that offers to send queued install requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get installQueueReconnectDismiss;
+
+  /// Confirmation after sending every waiting install request to a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing was sent.} =1{Sent 1 install request.} other{Sent {count} install requests.}}'**
+  String installQueueSentCount(int count);
+
+  /// Confirmation that an install request reached the computer, which asks its user to confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {deviceName}. Confirm the install there.'**
+  String installResultSent(String deviceName);
+
+  /// Confirmation that an install request was saved because the computer is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} is offline. Saved to the install queue.'**
+  String installResultQueuedOffline(String deviceName);
+
+  /// Confirmation that an install request was saved because the online computer does not accept install requests.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} is not taking install requests right now. Saved to the install queue.'**
+  String installResultQueuedNotAccepting(String deviceName);
+
+  /// Shown when the computer refused an install request, followed by the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} did not take the request. {reason}'**
+  String installResultRefused(String deviceName, String reason);
+
+  /// Shown when the same link is already queued for the same computer.
+  ///
+  /// In en, this message translates to:
+  /// **'That link is already waiting in the install queue.'**
+  String get installResultDuplicate;
+
+  /// Snack bar action opening the Install queue screen.
+  ///
+  /// In en, this message translates to:
+  /// **'View queue'**
+  String get installResultViewQueue;
+
+  /// Title of the sheet confirming an install link before it is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Install this game?'**
+  String get installConfirmTitle;
+
+  /// Explanation in the install confirmation sheet that the computer asks again before downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Caskade on your computer asks you to confirm before anything downloads.'**
+  String get installConfirmBody;
+
+  /// Where an install link downloads from: the web host only, never the full link.
+  ///
+  /// In en, this message translates to:
+  /// **'Download from {host}'**
+  String installConfirmWebSource(String host);
+
+  /// Label for an install link that is a BitTorrent magnet link.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnet link'**
+  String get installConfirmMagnetSource;
+
+  /// Label of the optional name field for an install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get installConfirmNameLabel;
+
+  /// Heading above the list of paired computers that can get the install request.
+  ///
+  /// In en, this message translates to:
+  /// **'Install on'**
+  String get installConfirmTargetHeading;
+
+  /// Button sending an install request to an online computer right away.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {deviceName}'**
+  String installConfirmSend(String deviceName);
+
+  /// Button saving an install request until the chosen computer can take it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to queue'**
+  String get installConfirmQueue;
+
+  /// Note in the install confirmation sheet when the chosen computer is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} is offline. Caskade saves the request and sends it when the computer is back.'**
+  String installConfirmOfflineNote(String deviceName);
+
+  /// Note in the install confirmation sheet when the chosen computer is online but does not accept install requests.
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} is not taking install requests right now. Caskade saves the request so you can send it later.'**
+  String installConfirmNotAcceptingNote(String deviceName);
+
+  /// Shown in the install confirmation sheet when no computer is paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a computer first to install games on it.'**
+  String get installConfirmNoDevices;
+
+  /// Title of the dialog for typing or pasting a game download link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a download link'**
+  String get installUrlDialogTitle;
+
+  /// Explanation of which links the Add URL dialog accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an https, http or magnet link, or a caskade://install link.'**
+  String get installUrlDialogBody;
+
+  /// Label of the download link text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get installUrlFieldLabel;
+
+  /// Placeholder shown in the download link text field.
+  ///
+  /// In en, this message translates to:
+  /// **'https://…'**
+  String get installUrlFieldHint;
+
+  /// Button validating the typed link and opening the install confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue…'**
+  String get installUrlContinue;
+
+  /// Validation error when no install link was entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a link to install from.'**
+  String get installLinkErrorEmpty;
+
+  /// Validation error when an install link is too long.
+  ///
+  /// In en, this message translates to:
+  /// **'That link is too long to send.'**
+  String get installLinkErrorTooLong;
+
+  /// Validation error when the text is not a link.
+  ///
+  /// In en, this message translates to:
+  /// **'That does not look like a link.'**
+  String get installLinkErrorMalformed;
+
+  /// Validation error for file links, file paths and caskade://install?path= links, which the companion may not send.
+  ///
+  /// In en, this message translates to:
+  /// **'Caskade cannot install from a file path. Use a web or magnet link.'**
+  String get installLinkErrorLocalPath;
+
+  /// Validation error for an http or https link without a host or with credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That web link needs a host and must not include a user name or password.'**
+  String get installLinkErrorInvalidWebUrl;
+
+  /// Validation error for a magnet link without a BitTorrent info hash.
+  ///
+  /// In en, this message translates to:
+  /// **'A magnet link needs a BitTorrent info hash (xt=urn:btih:…).'**
+  String get installLinkErrorMagnetWithoutHash;
+
+  /// Validation error for a malformed caskade://install link.
+  ///
+  /// In en, this message translates to:
+  /// **'A caskade://install link needs one ?url= with a web or magnet link.'**
+  String get installLinkErrorInvalidDeepLink;
+
+  /// Validation error for links of other kinds, such as ftp.
+  ///
+  /// In en, this message translates to:
+  /// **'Caskade can install from https, http and magnet links only.'**
+  String get installLinkErrorUnsupportedScheme;
+
+  /// Title of the dialog explaining why an opened caskade://install link cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot install from this link'**
+  String get installLinkInvalidTitle;
+
+  /// Title of the camera scanner that accepts game install and pairing QR codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get qrScannerInstallTitle;
+
+  /// Instructions in the camera scanner that accepts game install and pairing QR codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at a game install QR code or a Caskade pairing code.'**
+  String get qrScannerInstallSubtitle;
+
+  /// Notice when the scanned QR code is neither an install link nor a pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code is not a game download link or a Caskade pairing code.'**
+  String get qrScannerNotInstallNotice;
+
+  /// Button closing the scanner and opening the dialog to type a download link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add URL instead…'**
+  String get qrScannerAddUrlInstead;
+
+  /// Accessible label without ellipsis for the Add URL instead button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add URL instead'**
+  String get qrScannerAddUrlInsteadSemantics;
 }
 
 class _AppLocalizationsDelegate

@@ -3,7 +3,8 @@
 
 Checks bundle identity, URL scheme, and version alignment across pubspec.yaml,
 rust/Cargo.toml, AndroidManifest.xml, android/app/build.gradle.kts, and
-ios/Runner/Info.plist. Pass an optional expected version (e.g. `0.1.0`) to
+ios/Runner/Info.plist, plus the iOS privacy manifest and Xcode project
+integrity. Pass an optional expected version (e.g. `0.1.0`) to
 verify a release tag matches.
 """
 
@@ -117,6 +118,53 @@ def check_ios() -> None:
         fail(f"ios/Runner/Info.plist must register CFBundleURLSchemes {EXPECTED_SCHEME!r}")
     if not plist.get("NSLocalNetworkUsageDescription"):
         fail("ios/Runner/Info.plist must declare NSLocalNetworkUsageDescription for LAN discovery")
+    if plist.get("ITSAppUsesNonExemptEncryption") is not False:
+        fail(
+            "ios/Runner/Info.plist must declare ITSAppUsesNonExemptEncryption = false "
+            "(exempt TLS/QUIC only; see docs/STORE-PRIVACY.md)"
+        )
+
+    pbxproj = (ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+    check_pbxproj_unique_ids(pbxproj)
+    check_privacy_manifest(pbxproj)
+    # Live Activities need a signed WidgetKit extension target; declaring them
+    # without one gets the build rejected in App Review (#31).
+    has_extension = "com.apple.product-type.app-extension" in pbxproj
+    if plist.get("NSSupportsLiveActivities") and not has_extension:
+        fail(
+            "ios/Runner/Info.plist declares NSSupportsLiveActivities but Runner.xcodeproj "
+            "has no app extension target; remove the key or add the CaskadeLiveActivity target"
+        )
+
+
+def check_pbxproj_unique_ids(pbxproj: str) -> None:
+    ids = re.findall(r"^\t\t([0-9A-F]{24}) /\*.*?\*/ = \{", pbxproj, re.M)
+    seen: set[str] = set()
+    for object_id in ids:
+        if object_id in seen:
+            fail(f"ios/Runner.xcodeproj/project.pbxproj defines object {object_id} more than once")
+        seen.add(object_id)
+
+
+def check_privacy_manifest(pbxproj: str) -> None:
+    path = ROOT / "ios/Runner/PrivacyInfo.xcprivacy"
+    if not path.exists():
+        fail("ios/Runner/PrivacyInfo.xcprivacy is missing")
+    try:
+        with path.open("rb") as fh:
+            manifest = plistlib.load(fh)
+    except Exception as err:  # noqa: BLE001 - report any parse failure
+        fail(f"ios/Runner/PrivacyInfo.xcprivacy is not a valid plist: {err}")
+    if manifest.get("NSPrivacyTracking") is not False:
+        fail("PrivacyInfo.xcprivacy must set NSPrivacyTracking = false")
+    for key in ("NSPrivacyTrackingDomains", "NSPrivacyCollectedDataTypes"):
+        if manifest.get(key) != []:
+            fail(f"PrivacyInfo.xcprivacy must declare an empty {key} (docs/STORE-PRIVACY.md)")
+    for entry in manifest.get("NSPrivacyAccessedAPITypes") or []:
+        if not entry.get("NSPrivacyAccessedAPIType") or not entry.get("NSPrivacyAccessedAPITypeReasons"):
+            fail("PrivacyInfo.xcprivacy accessed-API entries need a type and at least one reason")
+    if "PrivacyInfo.xcprivacy in Resources" not in pbxproj:
+        fail("PrivacyInfo.xcprivacy must be in the Runner target's Resources build phase")
 
 
 def main() -> None:
