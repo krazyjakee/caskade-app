@@ -6,6 +6,44 @@ import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:caskade_app/transport/ffi_companion_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _OfflineThenOnlinePairingTransport extends DemoCompanionTransport {
+  int resumeCalls = 0;
+
+  @override
+  Future<PairedInstance> acceptPairingLink(String rawLink) async {
+    final paired = await super.acceptPairingLink(rawLink);
+    return paired.copyWith(link: LinkQuality.offline);
+  }
+
+  @override
+  Future<PairedInstance> confirmCodePairing(String deviceId) async {
+    final paired = await super.confirmCodePairing(deviceId);
+    return paired.copyWith(link: LinkQuality.offline);
+  }
+
+  @override
+  Future<PairedInstance?> resumeConnection(String instanceId) async {
+    resumeCalls++;
+    final resumed = await super.resumeConnection(instanceId);
+    return resumed?.copyWith(link: LinkQuality.lan);
+  }
+}
+
+class _RePairSameIdTransport extends _OfflineThenOnlinePairingTransport {
+  PairedInstance? _lastPaired;
+
+  @override
+  Future<PairedInstance> acceptPairingLink(String rawLink) async {
+    final existing = _lastPaired;
+    if (existing != null) {
+      return existing.copyWith(link: LinkQuality.offline);
+    }
+    final paired = await super.acceptPairingLink(rawLink);
+    _lastPaired = paired;
+    return paired;
+  }
+}
+
 void main() {
   group('PairingLinkParser', () {
     test('accepts valid caskade://pair URLs and bare tickets', () {
@@ -108,6 +146,64 @@ void main() {
       expect(err, isNull);
       expect(controller.activeInstance?.name, 'Studio Laptop');
     });
+
+    test(
+      'automatically reconnects and syncs when a newly paired device starts offline',
+      () async {
+        final transport = _RePairSameIdTransport();
+        final controller = CompanionController(
+          transport: transport,
+          reconnectRetryDelay: const Duration(milliseconds: 5),
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+
+        final err = await controller.acceptPairingLink(
+          'caskade://pair?t=caskadepairabcdefghijklmnopqrstuvwxyz234567',
+        );
+        expect(err, isNull);
+        await controller.activeReconnect;
+        await controller.activeLibrarySync;
+
+        expect(transport.resumeCalls, greaterThanOrEqualTo(1));
+        expect(controller.activeInstance?.name, 'Studio Laptop');
+        expect(controller.activeInstance?.link, LinkQuality.lan);
+        expect(controller.totalCachedGames, greaterThan(0));
+
+        // Re-pairing the same instance updates it in place without duplicating.
+        final countBefore = controller.pairedInstances.length;
+        final secondErr = await controller.acceptPairingLink(
+          'caskade://pair?t=caskadepairabcdefghijklmnopqrstuvwxyz234567',
+        );
+        expect(secondErr, isNull);
+        await controller.activeReconnect;
+        expect(controller.pairedInstances.length, equals(countBefore));
+        expect(controller.activeInstance?.link, LinkQuality.lan);
+      },
+    );
+
+    test(
+      'automatically reconnects when nearby code pairing starts offline',
+      () async {
+        final transport = _RePairSameIdTransport();
+        final controller = CompanionController(
+          transport: transport,
+          reconnectRetryDelay: const Duration(milliseconds: 5),
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+
+        final session = await controller.startCodePairing('demo-steam-deck');
+        expect(session, isNotNull);
+        final ok = await controller.confirmCodePairing();
+        expect(ok, isTrue);
+        await controller.activeReconnect;
+        await controller.activeLibrarySync;
+
+        expect(controller.activeInstance?.id, 'demo-steam-deck');
+        expect(controller.activeInstance?.link, LinkQuality.lan);
+      },
+    );
 
     test(
       'FfiCompanionTransport reports missing native bridge in plain English',

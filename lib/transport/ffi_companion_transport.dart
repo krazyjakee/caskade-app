@@ -247,11 +247,17 @@ class FfiCompanionTransport implements CompanionTransport {
     Future<bridge_api.CompanionClientHandle> Function()? clientFactory,
     SecureKeystoreBridge? keystoreBridge,
     String deviceName = 'Caskade Companion',
+    List<Duration> postPairRetryDelays = const <Duration>[
+      Duration(milliseconds: 150),
+      Duration(milliseconds: 350),
+      Duration(milliseconds: 700),
+    ],
   }) : _client = client,
        _ownsClient = client == null,
        _clientFactory = clientFactory,
        _keystoreBridge = keystoreBridge,
-       _deviceName = deviceName {
+       _deviceName = deviceName,
+       _postPairRetryDelays = postPairRetryDelays {
     if (client != null) {
       _attachClientStreams(client);
     }
@@ -265,6 +271,7 @@ class FfiCompanionTransport implements CompanionTransport {
   final Future<bridge_api.CompanionClientHandle> Function()? _clientFactory;
   final SecureKeystoreBridge? _keystoreBridge;
   final String _deviceName;
+  final List<Duration> _postPairRetryDelays;
 
   final Map<String, PairedInstance> _pairedById = <String, PairedInstance>{};
   final Map<String, NearbyInstance> _nearbyById = <String, NearbyInstance>{};
@@ -1077,12 +1084,20 @@ class FfiCompanionTransport implements CompanionTransport {
     _pairedById[key] = instance;
     _activeId = key;
     _attachControlEventStream(client, key);
-    try {
-      final state = await client.connectControl(endpointId: key);
-      instance = _applyState(instance, state, lastSync: DateTime.now());
-      _pairedById[key] = instance;
-    } catch (_) {
-      // Pairing succeeded; control session can connect on selection or retry.
+    for (var attempt = 0; attempt <= _postPairRetryDelays.length; attempt++) {
+      if (_disposed) break;
+      try {
+        final state = await client.connectControl(endpointId: key);
+        instance = _applyState(instance, state, lastSync: DateTime.now());
+        _pairedById[key] = instance;
+        break;
+      } catch (_) {
+        if (attempt == _postPairRetryDelays.length) {
+          // Pairing succeeded; control session can connect on selection or retry.
+          break;
+        }
+        await Future<void>.delayed(_postPairRetryDelays[attempt]);
+      }
     }
     return instance;
   }

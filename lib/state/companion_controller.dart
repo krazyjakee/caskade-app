@@ -892,7 +892,7 @@ class CompanionController extends ChangeNotifier {
       final paired = await _transport.confirmCodePairing(session.deviceId);
       if (_disposed) return false;
       _activePairing = null;
-      _pairedInstances = [..._pairedInstances, paired];
+      _upsertInstance(paired);
       _rebuildNearbyInstances();
       _cancelLibrarySync();
       _activeInstanceId = paired.id;
@@ -902,6 +902,8 @@ class CompanionController extends ChangeNotifier {
       notifyListeners();
       if (paired.link.isReachable) {
         unawaited(_startLibrarySync(paired.id, quiet: true));
+      } else {
+        unawaited(_reconnectActiveInstance(notifyNetwork: false));
       }
       await _syncActiveSession();
       return true;
@@ -926,7 +928,7 @@ class CompanionController extends ChangeNotifier {
     try {
       final paired = await _transport.acceptPairingLink(rawLink);
       if (_disposed) return null;
-      _pairedInstances = [..._pairedInstances, paired];
+      _upsertInstance(paired);
       _rebuildNearbyInstances();
       _cancelLibrarySync();
       _activeInstanceId = paired.id;
@@ -936,6 +938,8 @@ class CompanionController extends ChangeNotifier {
       notifyListeners();
       if (paired.link.isReachable) {
         unawaited(_startLibrarySync(paired.id, quiet: true));
+      } else {
+        unawaited(_reconnectActiveInstance(notifyNetwork: false));
       }
       await _syncActiveSession();
       return null;
@@ -1673,6 +1677,12 @@ class CompanionController extends ChangeNotifier {
         _replaceInstance(resumed);
         _statusMessage = 'Reconnected to ${resumed.name}';
         notifyListeners();
+        if (resumed.link.isReachable &&
+            resumed.id == activeInstance?.id &&
+            _totalCachedGames == 0 &&
+            !_isSyncingLibrary) {
+          unawaited(_startLibrarySync(resumed.id, quiet: true));
+        }
         await _syncActiveSession();
         return;
       } catch (error) {
@@ -2160,6 +2170,15 @@ class CompanionController extends ChangeNotifier {
       for (final item in _pairedInstances)
         if (item.id == updated.id) updated else item,
     ];
+  }
+
+  void _upsertInstance(PairedInstance instance) {
+    final exists = _pairedInstances.any((item) => item.id == instance.id);
+    if (exists) {
+      _replaceInstance(instance);
+    } else {
+      _pairedInstances = [..._pairedInstances, instance];
+    }
   }
 
   String _formatError(Object error) {
