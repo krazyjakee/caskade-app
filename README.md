@@ -1,5 +1,7 @@
 # Caskade Companion (`caskade-app`)
 
+[![Discord](https://img.shields.io/discord/1089846386566111322?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/3bRsXswsfv)
+
 Flutter companion app for **iOS** and **Android** to browse your [Caskade](https://github.com/krazyjakee/caskade) library and control a connected desktop or living-room instance.
 
 ## What it does
