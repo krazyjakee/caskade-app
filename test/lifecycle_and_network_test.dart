@@ -11,6 +11,7 @@ import 'package:caskade_app/platform/network_monitor.dart';
 import 'package:caskade_app/state/companion_controller.dart';
 import 'package:caskade_app/theme/caskade_theme.dart';
 import 'package:caskade_app/theme/caskade_tokens.dart';
+import 'package:caskade_app/transport/companion_transport.dart';
 import 'package:caskade_app/transport/demo_companion_transport.dart';
 import 'package:caskade_app/transport/ffi_companion_transport.dart';
 import 'package:caskade_app/widgets/status_badge.dart';
@@ -72,7 +73,16 @@ class _FakeMulticastLockBridge extends MulticastLockBridge {
 }
 
 class _ControllableLifecycleTransport extends DemoCompanionTransport {
+  Completer<CompanionSnapshot>? nextStartup;
   Completer<PairedInstance?>? nextResumeCompleter;
+
+  @override
+  Future<CompanionSnapshot> loadInitial() {
+    final pending = nextStartup;
+    nextStartup = null;
+    return pending?.future ?? super.loadInitial();
+  }
+
   bool failResume = false;
   int failFirstNAttempts = 0;
   LinkQuality? overrideResumedLink;
@@ -382,6 +392,97 @@ void main() {
         );
       },
     );
+  });
+
+  testWidgets('stalled startup offers retry and ignores a late snapshot', (
+    tester,
+  ) async {
+    final startup = Completer<CompanionSnapshot>();
+    final transport = _ControllableLifecycleTransport()..nextStartup = startup;
+    addTearDown(transport.dispose);
+    await tester.pumpWidget(CaskadeApp(transport: transport));
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Couldn’t load your devices'), findsOneWidget);
+    expect(find.text('Pair with your Caskade PC'), findsNothing);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('LAN'), findsOneWidget);
+    startup.complete(
+      const CompanionSnapshot(
+        pairedInstances: [],
+        nearbyInstances: [],
+        games: [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LAN'), findsOneWidget);
+  });
+
+  testWidgets('failed startup can retry into first-time pairing', (
+    tester,
+  ) async {
+    final startup = Completer<CompanionSnapshot>();
+    final transport = _ControllableLifecycleTransport()..nextStartup = startup;
+    addTearDown(transport.dispose);
+    await tester.pumpWidget(CaskadeApp(transport: transport));
+    startup.completeError(StateError('bridge details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t load your devices'), findsOneWidget);
+    expect(find.textContaining('bridge details'), findsNothing);
+    transport.nextStartup = Completer<CompanionSnapshot>()
+      ..complete(
+        const CompanionSnapshot(
+          pairedInstances: [],
+          nearbyInstances: [],
+          games: [],
+        ),
+      );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pair with your Caskade PC'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('a stalled reconnect returns to Offline and can be retried', (
+    tester,
+  ) async {
+    final transport = _ControllableLifecycleTransport();
+    final monitor = _FakeNetworkMonitorBridge();
+    addTearDown(transport.dispose);
+    addTearDown(monitor.dispose);
+    await tester.pumpWidget(
+      CaskadeApp(transport: transport, networkMonitorBridge: monitor),
+    );
+    await tester.pumpAndSettle();
+    monitor.emit(NetworkInterfaceKind.none);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connect to a network'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+
+    final pending = Completer<PairedInstance?>();
+    transport.nextResumeCompleter = pending;
+    monitor.emit(NetworkInterfaceKind.wifi);
+    await tester.pumpAndSettle();
+    expect(find.text('Reconnecting'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Check that Living room TV is awake'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('LAN'), findsOneWidget);
+    pending.complete(
+      (await transport.loadInitial()).pairedInstances.first.copyWith(
+        link: LinkQuality.offline,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LAN'), findsOneWidget);
   });
 
   group('Network interface transitions', () {
@@ -694,6 +795,15 @@ void main() {
           await postHandoffPush.future.timeout(const Duration(seconds: 2));
           controller.removeListener(onPostHandoffChange);
           expect(controller.activeInstance?.isPlaying, isFalse);
+
+          // On the next startup the paired host may already be switched off.
+          // Its saved identity must survive the bounded control dial.
+          final pairedId = controller.activeInstance!.id;
+          await host.shutdown();
+          await controller.initialize();
+          expect(controller.startupFailed, isFalse);
+          expect(controller.activeInstance?.id, pairedId);
+          expect(controller.activeInstance?.link, LinkQuality.offline);
         } finally {
           controller.dispose();
           networkMonitor.dispose();

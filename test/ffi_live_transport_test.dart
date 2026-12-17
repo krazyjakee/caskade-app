@@ -115,10 +115,12 @@ void main() {
         await tester.pumpWidget(const CaskadeApp());
         await tester.pumpAndSettle();
 
-        // Zero demo fixtures when starting in default live mode.
+        // The widget harness has no bundled mobile bridge. A failed device
+        // lookup should offer recovery without suggesting a new pairing.
         expect(find.text('Living room TV'), findsNothing);
         expect(find.text('Hades II'), findsNothing);
-        expect(find.text('Pair with your Caskade PC'), findsOneWidget);
+        expect(find.text('Couldn’t load your devices'), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
 
         // Open Appearance sheet and enable Demo preview mode.
         await tester.tap(find.byTooltip('Appearance…'));
@@ -161,7 +163,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Living room TV'), findsNothing);
-        expect(find.text('Pair with your Caskade PC'), findsOneWidget);
+        expect(find.text('Couldn’t load your devices'), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
       },
     );
 

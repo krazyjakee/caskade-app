@@ -35,6 +35,12 @@ caskade-companion-bridge (rust/)
 2. **Pairing link:** Opening a `caskade://pair?t=caskadepair…` deep link (registered, with `caskade://install`, in `AndroidManifest.xml` and `ios/Runner/Info.plist`) or pasting it in **Devices → Pair with link…** spends the single-use 10-minute pairing grant over `Purpose::Pair`.
 3. **Unauthorised peers:** Every unknown peer, revoked grant, or disallowed purpose receives the same byte-identical refusal (`{"answer":"refused"}\n`).
 
+## Connection recovery
+
+On startup the live transport reads saved peers and uses the bridge’s bounded `resumeControlSession` to contact the active computer. An unreachable computer stays in the snapshot as offline. The controller allows eight seconds for the complete snapshot, including bridge initialisation. Home distinguishes a missing snapshot from a successful load with no pairings. Cached games remain available during startup and offline.
+
+Home retries a missing snapshot through `initialize` and an offline computer through the same three-second reconnect path used after a network change. The controller ignores results from expired attempts.
+
 ## Remote control protocol (`Purpose::Control`)
 
 Desktop Caskade already implements `Purpose::Play` for starting a game on another paired device. To support full companion control, desktop Caskade adds `Purpose::Control` on `caskade/sync/1` using the same line-framed JSON (`FrameReader` / `FrameWriter`) with strict per-frame byte limits (`rust/src/protocol.rs`):

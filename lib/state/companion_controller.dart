@@ -127,6 +127,8 @@ final class TextEntryRemoteActionFeedback extends RemoteActionFeedback {
   final String? preview;
 }
 
+enum _Startup { pending, loading, ready, failed }
+
 /// Application state controller coordinating the active Caskade instance,
 /// synced library summaries, pairing sessions, and remote control actions.
 class CompanionController extends ChangeNotifier {
@@ -237,7 +239,8 @@ class CompanionController extends ChangeNotifier {
   DateTime? _trackedSessionStartedAt;
   int _activeSessionSyncSeq = 0;
 
-  bool _loading = true;
+  static const _startupTimeout = Duration(seconds: 8);
+  _Startup _startup = _Startup.pending;
   bool _disposed = false;
   String? _statusMessage;
   String? _noticeMessage;
@@ -290,7 +293,11 @@ class CompanionController extends ChangeNotifier {
   RemoteView _lastRemoteView = RemoteView.home;
 
   bool get isDemoMode => _transport.isDemoMode;
-  bool get isLoading => _loading;
+  bool get isLoading =>
+      _startup == _Startup.pending ||
+      (isInitializing && _totalCachedGames == 0);
+  bool get isInitializing => _startup == _Startup.loading;
+  bool get startupFailed => _startup == _Startup.failed;
   String? get statusMessage => _statusMessage;
   String? get noticeMessage => _noticeMessage;
   String? get errorMessage => _errorMessage;
@@ -566,6 +573,8 @@ class CompanionController extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
+    if (_disposed || isInitializing) return;
+    _startup = _Startup.loading;
     _errorMessage = null;
 
     // Local-first startup: if SQLite already holds a cached snapshot, show it
@@ -577,16 +586,11 @@ class CompanionController extends ChangeNotifier {
         _libraryCache.countGames(cachedInstanceId) > 0) {
       _cachedFallbackInstanceId = cachedInstanceId;
       _refreshWindowFromCache();
-      _loading = false;
-      notifyListeners();
-    } else {
-      _loading = true;
-      notifyListeners();
     }
+    notifyListeners();
 
-    var loaded = false;
     try {
-      final snapshot = await _transport.loadInitial();
+      final snapshot = await _transport.loadInitial().timeout(_startupTimeout);
       if (_disposed) return;
       _pairedInstances = List.of(snapshot.pairedInstances);
       for (final instance in snapshot.nearbyInstances) {
@@ -616,18 +620,14 @@ class CompanionController extends ChangeNotifier {
       } else if (_cachedFallbackInstanceId == null) {
         _refreshWindowFromCache();
       }
-      loaded = true;
-    } catch (error) {
+      _startup = _Startup.ready;
+    } catch (_) {
       if (_disposed) return;
-      _errorMessage = _formatError(error);
-    } finally {
-      if (!_disposed) {
-        _loading = false;
-        notifyListeners();
-      }
+      _startup = _Startup.failed;
     }
+    notifyListeners();
 
-    if (loaded && !_disposed) {
+    if (!startupFailed && !_disposed) {
       final current = activeInstance;
       if (current != null && current.link.isReachable) {
         unawaited(_startLibrarySync(current.id, quiet: true));
@@ -1589,7 +1589,7 @@ class CompanionController extends ChangeNotifier {
         _shouldReconnectOnResume = true;
       }
       _connectionsSuspended = true;
-      if (_markReachableInstancesOffline()) {
+      if (_markReachableInstancesOffline() || previous != event.kind) {
         notifyListeners();
       }
       unawaited(_safeSuspendTransport());
@@ -1617,6 +1617,12 @@ class CompanionController extends ChangeNotifier {
     unawaited(_reconnectActiveInstance(notifyNetwork: true));
   }
 
+  Future<void> retryConnection() async {
+    if (startupFailed) return initialize();
+    if (activeInstance?.link != LinkQuality.offline) return;
+    await _reconnectActiveInstance(notifyNetwork: false);
+  }
+
   Future<void> _reconnectActiveInstance({required bool notifyNetwork}) {
     final target = activeInstance;
     if (_disposed || _isBackgrounded || target == null) {
@@ -1640,11 +1646,26 @@ class CompanionController extends ChangeNotifier {
       notifyListeners();
     }
 
-    final future = _runReconnect(
-      targetId: targetId,
-      token: token,
-      notifyNetwork: notifyNetwork,
-    );
+    final future =
+        _runReconnect(
+          targetId: targetId,
+          token: token,
+          notifyNetwork: notifyNetwork,
+        ).timeout(
+          _reconnectBudget,
+          onTimeout: () {
+            // A bridge call can outlive the retry budget. Ignore its late result.
+            if (_disposed ||
+                token != _reconnectSeq ||
+                activeInstance?.link != LinkQuality.reconnecting) {
+              return;
+            }
+            ++_reconnectSeq;
+            if (_setInstanceLink(targetId, LinkQuality.offline)) {
+              notifyListeners();
+            }
+          },
+        );
     _activeReconnect = future;
     return future;
   }

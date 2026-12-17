@@ -297,8 +297,22 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String homeOfflineWakeHint(String instanceName) {
-    return '$instanceName är offline. Skicka ett Wake-on-LAN-paket över ditt lokala nätverk.';
+  String get homeConnecting => 'Ansluter…';
+
+  @override
+  String get homeStartupFailure => 'Kunde inte läsa in dina enheter';
+
+  @override
+  String get homeStartupHint =>
+      'Kontrollera nätverksanslutningen och försök igen.';
+
+  @override
+  String get homeNoNetwork =>
+      'Anslut till ett nätverk. Caskade försöker igen automatiskt.';
+
+  @override
+  String homeOfflineHint(String instanceName) {
+    return 'Kontrollera att $instanceName är vaken, ansluten till nätverket och kör Caskade.';
   }
 
   @override

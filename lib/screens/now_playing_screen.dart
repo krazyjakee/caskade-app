@@ -6,6 +6,7 @@ import '../data/thumbnail_cache.dart';
 import '../l10n/l10n.dart';
 import '../models/device.dart';
 import '../models/game.dart';
+import '../platform/network_monitor.dart';
 import '../state/companion_controller.dart';
 import '../theme/caskade_theme.dart';
 import '../theme/caskade_tokens.dart';
@@ -37,12 +38,23 @@ class NowPlayingScreen extends StatelessWidget {
     final l10n = l10nOf(context);
     final instance = controller.activeInstance;
     if (instance == null) {
-      return _EmptyNoDevices(onOpenDevices: onOpenDevices);
+      if (controller.isInitializing) {
+        return Center(child: Text(l10n.homeConnecting));
+      }
+      final failed = controller.startupFailed;
+      return _EmptyHome(
+        title: failed ? l10n.homeStartupFailure : l10n.homeEmptyTitle,
+        body: failed ? l10n.homeStartupHint : l10n.homeEmptyBody,
+        icon: failed ? Icons.link_off_rounded : Icons.devices_other_rounded,
+        action: failed ? l10n.actionTryAgain : l10n.homePairDeviceButton,
+        actionIcon: failed ? Icons.refresh_rounded : Icons.link_rounded,
+        onPressed: failed ? controller.retryConnection : onOpenDevices,
+      );
     }
 
     final pendingLaunch = controller.activePendingLaunch;
     final launchingGame = controller.launchingGame;
-    final running = controller.runningGame;
+    final running = instance.link.isReachable ? controller.runningGame : null;
     final recent = controller.recentlyPlayed;
     final heroGame =
         launchingGame ?? running ?? (recent.isNotEmpty ? recent.first : null);
@@ -218,7 +230,9 @@ class NowPlayingScreen extends StatelessWidget {
           CaskadeBreakpoints.maxContentWidth,
         );
         final useTwoColumnHero =
-            heroCard != null && innerWidth >= CaskadeBreakpoints.homeTwoColumn;
+            instance.link.isReachable &&
+            heroCard != null &&
+            innerWidth >= CaskadeBreakpoints.homeTwoColumn;
         final useGridShelf = innerWidth >= CaskadeBreakpoints.homeGridShelf;
 
         return ListView(
@@ -236,6 +250,10 @@ class NowPlayingScreen extends StatelessWidget {
               isWaking: isWakingInstance,
               wakingElapsed: isWakingInstance ? controller.wakingElapsed : null,
               onOpenDevices: onOpenDevices,
+              onRetry:
+                  controller.currentNetworkKind == NetworkInterfaceKind.none
+                  ? null
+                  : controller.retryConnection,
               onWake:
                   !isWakingInstance &&
                       instance.canWake &&
@@ -271,7 +289,7 @@ class NowPlayingScreen extends StatelessWidget {
                 heroCard,
                 SizedBox(height: palette.sectionSpacing),
               ],
-              controlsPanel,
+              if (instance.link.isReachable) controlsPanel,
             ],
             if (shelfGames.isNotEmpty) ...[
               SizedBox(height: palette.isCompact ? 16 : 22),
@@ -357,6 +375,7 @@ class _InstanceBanner extends StatelessWidget {
     required this.isDemoMode,
     required this.isWaking,
     required this.onOpenDevices,
+    required this.onRetry,
     this.wakingElapsed,
     this.onWake,
     this.onCancelWake,
@@ -368,6 +387,7 @@ class _InstanceBanner extends StatelessWidget {
   final bool isWaking;
   final Duration? wakingElapsed;
   final VoidCallback onOpenDevices;
+  final VoidCallback? onRetry;
   final VoidCallback? onWake;
   final VoidCallback? onCancelWake;
   final VoidCallback? onPower;
@@ -491,14 +511,16 @@ class _InstanceBanner extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      l10n.homeSignedInSubtitle(
-                        instance.os.label,
-                        instance.activeAccount,
+                    if (instance.link.isReachable) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        l10n.homeSignedInSubtitle(
+                          instance.os.label,
+                          instance.activeAccount,
+                        ),
+                        style: TextStyle(color: palette.fgMuted, fontSize: 12),
                       ),
-                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -583,49 +605,45 @@ class _InstanceBanner extends StatelessWidget {
                       ],
                     ),
             ),
-          ] else if (onWake != null) ...[
+          ] else if (instance.link == LinkQuality.offline) ...[
             const SizedBox(height: 10),
-            if (stackTight)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                onRetry == null
+                    ? l10n.homeNoNetwork
+                    : l10n.homeOfflineHint(instance.name),
+                style: TextStyle(
+                  color: palette.fgMuted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
                 children: [
-                  Text(
-                    l10n.homeOfflineWakeHint(instance.name),
-                    style: TextStyle(color: palette.fgMuted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: onWake,
+                  FilledButton.icon(
+                    onPressed: onRetry,
                     icon: const ExcludeSemantics(
-                      child: Icon(Icons.power_settings_new_rounded, size: 16),
+                      child: Icon(Icons.refresh_rounded, size: 18),
                     ),
-                    label: Text(l10n.actionWake),
+                    label: Text(l10n.actionTryAgain),
                   ),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.homeOfflineWakeHint(instance.name),
-                      style: TextStyle(color: palette.fgMuted, fontSize: 12),
+                  if (onWake != null)
+                    OutlinedButton.icon(
+                      onPressed: onWake,
+                      icon: const ExcludeSemantics(
+                        child: Icon(Icons.power_settings_new_rounded, size: 16),
+                      ),
+                      label: Text(l10n.actionWake),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton.icon(
-                    onPressed: onWake,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    icon: const ExcludeSemantics(
-                      child: Icon(Icons.power_settings_new_rounded, size: 16),
-                    ),
-                    label: Text(l10n.actionWake),
-                  ),
                 ],
               ),
+            ],
           ] else if (onPower != null) ...[
             const SizedBox(height: 10),
             Align(
@@ -1000,15 +1018,27 @@ class _ShelfCard extends StatelessWidget {
   }
 }
 
-class _EmptyNoDevices extends StatelessWidget {
-  const _EmptyNoDevices({required this.onOpenDevices});
+class _EmptyHome extends StatelessWidget {
+  const _EmptyHome({
+    required this.title,
+    required this.body,
+    required this.icon,
+    required this.action,
+    required this.actionIcon,
+    required this.onPressed,
+  });
 
-  final VoidCallback onOpenDevices;
+  final String title;
+  final String body;
+  final IconData icon;
+  final String action;
+  final IconData actionIcon;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final palette = CaskadePalette.of(context);
-    final l10n = l10nOf(context);
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -1021,17 +1051,13 @@ class _EmptyNoDevices extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ExcludeSemantics(
-                  child: Icon(
-                    Icons.devices_other_rounded,
-                    size: 40,
-                    color: palette.accentAlt,
-                  ),
+                  child: Icon(icon, size: 40, color: palette.accentAlt),
                 ),
                 const SizedBox(height: 12),
                 Semantics(
                   header: true,
                   child: Text(
-                    l10n.homeEmptyTitle,
+                    title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: CaskadeTokens.fontDisplay,
@@ -1043,7 +1069,7 @@ class _EmptyNoDevices extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.homeEmptyBody,
+                  body,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: palette.fgMuted,
@@ -1053,11 +1079,9 @@ class _EmptyNoDevices extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 FilledButton.icon(
-                  onPressed: onOpenDevices,
-                  icon: const ExcludeSemantics(
-                    child: Icon(Icons.link_rounded, size: 18),
-                  ),
-                  label: Text(l10n.homePairDeviceButton),
+                  onPressed: onPressed,
+                  icon: ExcludeSemantics(child: Icon(actionIcon, size: 18)),
+                  label: Text(action),
                 ),
               ],
             ),

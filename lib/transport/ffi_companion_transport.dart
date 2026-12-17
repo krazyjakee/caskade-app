@@ -479,7 +479,11 @@ class FfiCompanionTransport implements CompanionTransport {
     if (initialActiveId != null) {
       _attachControlEventStream(client, initialActiveId);
       try {
-        final state = await client.connectControl(endpointId: initialActiveId);
+        // Use the same bounded dial and initial state read as foreground
+        // reconnects so an absent host still yields the saved device list.
+        final state = await client.resumeControlSession(
+          endpointId: initialActiveId,
+        );
         final current = _pairedById[initialActiveId];
         if (current != null) {
           _pairedById[initialActiveId] = _applyState(

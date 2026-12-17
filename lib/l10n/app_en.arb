@@ -416,9 +416,25 @@
       }
     }
   },
-  "homeOfflineWakeHint": "{instanceName} is offline. Send a Wake-on-LAN packet over your local network.",
-  "@homeOfflineWakeHint": {
-    "description": "Hint text shown when the active paired device is offline and supports Wake-on-LAN.",
+  "homeConnecting": "Connecting…",
+  "@homeConnecting": {
+    "description": "Home status while starting the companion with a cached library."
+  },
+  "homeStartupFailure": "Couldn’t load your devices",
+  "@homeStartupFailure": {
+    "description": "Home heading when the companion cannot load its initial device list."
+  },
+  "homeStartupHint": "Check your network connection and try again.",
+  "@homeStartupHint": {
+    "description": "Recovery step when the companion cannot load devices."
+  },
+  "homeNoNetwork": "Connect to a network. Caskade will try again automatically.",
+  "@homeNoNetwork": {
+    "description": "Shown when the phone has no network connection."
+  },
+  "homeOfflineHint": "Check that {instanceName} is awake, connected to the network and running Caskade.",
+  "@homeOfflineHint": {
+    "description": "Recovery steps when the active paired device cannot be reached.",
     "placeholders": {
       "instanceName": {
         "type": "String",

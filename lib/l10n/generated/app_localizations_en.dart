@@ -297,8 +297,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeOfflineWakeHint(String instanceName) {
-    return '$instanceName is offline. Send a Wake-on-LAN packet over your local network.';
+  String get homeConnecting => 'Connecting…';
+
+  @override
+  String get homeStartupFailure => 'Couldn’t load your devices';
+
+  @override
+  String get homeStartupHint => 'Check your network connection and try again.';
+
+  @override
+  String get homeNoNetwork =>
+      'Connect to a network. Caskade will try again automatically.';
+
+  @override
+  String homeOfflineHint(String instanceName) {
+    return 'Check that $instanceName is awake, connected to the network and running Caskade.';
   }
 
   @override

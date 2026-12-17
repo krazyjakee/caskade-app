@@ -638,11 +638,35 @@ abstract class AppLocalizations {
   /// **'Waiting for {instanceName} to respond on LAN…'**
   String homeWaitingForLan(String instanceName);
 
-  /// Hint text shown when the active paired device is offline and supports Wake-on-LAN.
+  /// Home status while starting the companion with a cached library.
   ///
   /// In en, this message translates to:
-  /// **'{instanceName} is offline. Send a Wake-on-LAN packet over your local network.'**
-  String homeOfflineWakeHint(String instanceName);
+  /// **'Connecting…'**
+  String get homeConnecting;
+
+  /// Home heading when the companion cannot load its initial device list.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your devices'**
+  String get homeStartupFailure;
+
+  /// Recovery step when the companion cannot load devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your network connection and try again.'**
+  String get homeStartupHint;
+
+  /// Shown when the phone has no network connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a network. Caskade will try again automatically.'**
+  String get homeNoNetwork;
+
+  /// Recovery steps when the active paired device cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that {instanceName} is awake, connected to the network and running Caskade.'**
+  String homeOfflineHint(String instanceName);
 
   /// Uppercase HUD eyebrow label on the Home hero card while a game is starting.
   ///

@@ -905,8 +905,13 @@ class _CompanionShellState extends State<_CompanionShell>
                           Expanded(
                             child: controller.isLoading
                                 ? Center(
-                                    child: CircularProgressIndicator(
-                                      semanticsLabel: l10n.semanticsLoading,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const CircularProgressIndicator(),
+                                        const SizedBox(height: 12),
+                                        Text(l10n.homeConnecting),
+                                      ],
                                     ),
                                   )
                                 : IndexedStack(
